@@ -313,11 +313,12 @@ function tickKeep(){
 }
 
 // what the player may learn about the enemy (hint line and defeat explanation)
-function keepSummary(){
-  const k=state.keep; if(!k) return '';
+function keepSummaryParts(){
+  const k=state.keep; if(!k) return [];
   const r=keepRoomCounts();
   const names=KEEP_ROOM_NAMES;
   const parts=Object.keys(r).map(t=>`${names[t]||t} ${r[t]}`);
   const wk=keepWorkers().length, food=Math.floor(k.food);
-  return `${k.recruited}/${k.total} Rekruten${wk?' · Handwerker '+wk:''} · Nahrung ${food}${parts.length?' · '+parts.join(' · '):''}`;
+  return [`${k.recruited}/${k.total} Rekruten`].concat(wk?[`Handwerker ${wk}`]:[],[`Nahrung ${food}`],parts);
 }
+const keepSummary=()=>keepSummaryParts().join(' · ');

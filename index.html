@@ -1065,7 +1065,7 @@ function dropLoot(c){
     const ids=knownAbilities(c).filter(id=>!ABILITIES[id].passive);
     if(ids.length){ const id=ids[Math.floor(Math.random()*ids.length)]; state.looseItems.push({ kind:'book', label:'Schriftrolle: '+ABILITIES[id].name, ability:id, x:c.x, y:c.y, reservedBy:null }); }
   }
-  if(c.loot){ state.gold+=c.loot; logEvent(`${actorLabel(c)} lässt ${c.loot} gestohlenes Gold fallen.`, c.x, c.y); c.loot=0; }
+  if(c.loot){ state.gold+=c.loot; logEvent(`${actorLabel(c)} lässt ${gd(c.loot)} gestohlenes Gold fallen.`, c.x, c.y); c.loot=0; }
   if(c.kind==='imp' || !c.inventory || !c.inventory.length) return;
   const kept=[];
   c.inventory.forEach(inst=>{
@@ -1096,7 +1096,7 @@ function killCreature(c, killer){
     state.war.heroKills=(state.war.heroKills||0)+1; if(c.name==='Der Ritter') state.war.knightDead=true;
     const bounty=HERO_GOLD_REWARD*(c.level||1);
     state.gold+=bounty;
-    logEvent(`Kopfgeld: ${bounty} Gold für ${actorLabel(c)}.`, c.x, c.y);
+    logEvent(`Kopfgeld: ${gd(bounty)} Gold für ${actorLabel(c)}.`, c.x, c.y);
   }
   dropLoot(c);
   state.creatures=state.creatures.filter(o=>o!==c);
@@ -5417,7 +5417,7 @@ function rx(e){ return e.renderX!==undefined ? e.renderX : e.x; }
 function ry(e){ return e.renderY!==undefined ? e.renderY : e.y; }
 
 const GOLD_DISPLAY_FACTOR=100; // rein kosmetisch: 1 interne Einheit = 100 angezeigtes Gold
-function gd(amount){ return (amount*GOLD_DISPLAY_FACTOR).toLocaleString('de-DE'); }
+function gd(amount){ return (amount*GOLD_DISPLAY_FACTOR).toLocaleString(typeof LANG!=='undefined'&&LANG==='en'?'en-US':'de-DE'); }
 
 const GOLD_PILE_MAX=3; // pro Kachel stapelbar - passt zu 🪙/💰/💎
 
@@ -7039,11 +7039,10 @@ function updateUI(){
   let marked=0, queued=0;
   for(const row of state.grid) for(const t of row){ if(t.marked) marked++; if(t.queuedRoom) queued++; }
   const parts=[];
-  if(marked>0) parts.push(marked+' Kachel(n) zum Graben markiert.');
+  if(marked>0) parts.push(`${marked} Kachel(n) zum Graben markiert.`);
   if(queued>0) parts.push(queued+' Kachel(n) für Bau vorgemerkt.');
-  statusEl.textContent = (parts.length ? parts.join(' ')+' ' : '') + (inspectMode
-    ? '🔍 Untersuchen-Modus: Klick zeigt Details.'
-    : '⛏️ Grab-Modus: Klick/Ziehen markiert. Rechtsklick untersucht.');
+  parts.push(inspectMode ? '🔍 Untersuchen-Modus: Klick zeigt Details.' : '⛏️ Grab-Modus: Klick/Ziehen markiert. Rechtsklick untersucht.');
+  statusEl.textContent=''; parts.forEach((t,i)=>statusEl.appendChild(document.createTextNode((i?' ':'')+t)));       // each sentence its own text, so each is translated on its own
 }
 
 function markDirty(){ dirty=true; }
@@ -7393,9 +7392,12 @@ function updateWarUI(){
     } else box.hidden=true; }
   const total=waveTotal(w), alive=state.creatures.filter(h=>h.category==='hero'&&!h.unconscious).length;
   const k=state.keep, gathering=state.creatures.filter(h=>h.category==='hero'&&h.post&&!h.unconscious).length;
-  hintEl.textContent = w.wave>=total ? (alive>0 ? `🔥 Alle ${total} Rekruten sind angeworben, noch ${alive} Helden im Dungeon.` : '🔥 Der Nachschub der Gegner ist erschöpft. Erobert jetzt das Weltportal!')
-    : (w.wave===0 ? `🔥 Die Provinz reagiert auf euch: erste Rekruten in ${secs} s.` : `🔥 Rekrut ${w.wave+1}/${total} in ${secs} s`)
-      + (k ? ` · ${keepSummary()}${gathering?` · ${gathering} sammeln sich`:''}` : '');
+  // the pieces apart, each its own text (so each is translated on its own)
+  const hintParts=[w.wave>=total ? (alive>0 ? `🔥 Alle ${total} Rekruten sind angeworben, noch ${alive} Helden im Dungeon.` : '🔥 Der Nachschub der Gegner ist erschöpft. Erobert jetzt das Weltportal!')
+    : (w.wave===0 ? `🔥 Die Provinz reagiert auf euch: erste Rekruten in ${secs} s.` : `🔥 Rekrut ${w.wave+1}/${total} in ${secs} s`)];
+  if(k){ hintParts.push(...keepSummaryParts()); if(gathering) hintParts.push(`${gathering} sammeln sich`); }
+  const hintKey=hintParts.join(' · ');
+  if(hintEl._key!==hintKey){ hintEl._key=hintKey; hintEl.textContent=''; hintParts.forEach((t,i)=>{ if(i) hintEl.appendChild(document.createTextNode(' · ')); hintEl.appendChild(document.createTextNode(t)); }); }
   const overlay=document.getElementById('endOverlay');
   if(w.over){
     document.getElementById('endTitle').textContent = w.over==='won' ? 'Sieg!' : 'Niederlage';
@@ -7822,8 +7824,9 @@ function statBlock(c){
   lines.push(`Stärke ${statStrength(c)} · Verteidigung ${statDefense(c)} (${Math.round(100*defenseReduction(c))}% weniger Schaden) · Geschick ${statDex(c)}%`);
   lines.push(`Tempo ${statSpeed(c).toFixed(1)}`);
   if((SPECIES[c.kind]||{}).canFight){ lines.push(`Kampfstil: ${STANCES[stanceOf(c)].label} — ${STANCES[stanceOf(c)].text}`); lines.push(`Schadensart: ${profileText(attackProfile(c))}`); const tv=takenVs(c), ref=(1-defenseReduction(c)); lines.push('Schaden erleidet er '+DMG_KINDS.map((k,i)=>`${DMG_LABEL[k]} ×${(tv[i]/Math.max(0.01,ref)).toFixed(1)}`).join(' · ')+' (gegenüber einem mittleren Treffer)'); }
-  if(c.needsFood) lines.push(`Hunger ${c.hunger}/${HUNGER_MAX} · Energie ${c.energy}/${ENERGY_MAX}`);
-  else lines.push(`Energie ${c.energy}/${ENERGY_MAX}`);
+  const en=Number.isFinite(c.energy)?` · Energie ${Math.round(c.energy)}/${ENERGY_MAX}`:'';       // (imps and others without the need have no energy)
+  if(c.needsFood) lines.push(`Hunger ${c.hunger}/${HUNGER_MAX}${en}`);
+  else if(en) lines.push(en.slice(3));
   if(c.happiness!==undefined){
     lines.push(`Zufriedenheit ${Math.round(c.happiness)}/100 · Loyalität ${c.loyalty}/100 (${loyaltyLabel(c)})`);
     const prefs=JOB_PREFS[c.kind];
@@ -8355,7 +8358,7 @@ function tickPossessed(c){
     if(c.hungerTick>=HUNGER_DECAY_INTERVAL){ c.hungerTick=0; c.hunger=Math.max(0,c.hunger-1); }
   }
   c.energyTick=(c.energyTick||0)+1;
-  if(c.energyTick>=ENERGY_DECAY_INTERVAL){ c.energyTick=0; c.energy=Math.max(0,c.energy-1); }
+  if(c.energyTick>=ENERGY_DECAY_INTERVAL&&Number.isFinite(c.energy)){ c.energyTick=0; c.energy=Math.max(0,c.energy-1); }       // (an imp has no energy to lose)
   if(c.hasteCooldown>0) c.hasteCooldown--;
   if(c.hasteTicks>0) c.hasteTicks--;
   if(fpHeld && fpActive() && !(c.path&&c.path.length)) fpActStep(c);

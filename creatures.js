@@ -82,7 +82,7 @@ const ABILITIES={
               run:c=>{ const o=state.creatures.find(o=>o!==c&&o.faction===c.faction&&o.unconscious&&!o.imprisoned&&nearD(o,c)<=4); if(!o) return false; o.unconscious=false; o.hp=Math.max(1,Math.round(o.maxHp*0.4)); } },
   pilfer:   { name:'Stehlen',       icon:'🧦', target:'self', range:99, cooldown:50, power:2, text:'', quiet:true,
               auto:c=>c.faction==='good'&&(state.gold||0)>0&&!!state.grid[c.y]&&state.grid[c.y][c.x].owned,
-              run:c=>{ const g=Math.min(state.gold,25); if(g<=0) return false; state.gold-=g; c.loot=(c.loot||0)+g; logEvent(`${actorLabel(c)} stiehlt ${g} Gold!`, c.x, c.y); } },
+              run:c=>{ const g=Math.min(state.gold,25); if(g<=0) return false; state.gold-=g; c.loot=(c.loot||0)+g; logEvent(`${actorLabel(c)} stiehlt ${gd(g)} Gold!`, c.x, c.y); } },
   ward:     { name:'Schutz',        icon:'😇', passive:true, power:5, text:'fängt einmal einen tödlichen Schlag für einen Verbündeten ab' },
   rebirth:  { name:'Wiedergeburt',  icon:'🔥', passive:true, power:5, text:'steigt einmal aus der Asche wieder auf' }
 };
