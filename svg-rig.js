@@ -656,7 +656,7 @@ const SvgRig=(()=>{
       // the neck: seven vertebrae from under the skull down to the shoulders (the upper ones hidden by the jaw)
       const n0=top+h*0.82, n1=topY+0.2*u, nh=(n1-n0)/7; for(let i=0;i<7;i++) vert(n0+i*nh,0.62*u,nh*0.78,0.5*u);
       // the spine behind the ribs (the thoracic vertebrae show between them)
-      const t0=topY+0.3*u, t1=topY+bodyH*0.47, th=(t1-t0)/12;       // (the ribcage ends at the waist: below it only the lumbar spine, then the pelvis) for(let i=0;i<12;i++) vert(t0+i*th,(0.55+0.03*i)*u,th*0.8,0);
+      const t0=topY+0.3*u, t1=topY+bodyH*0.47, th=(t1-t0)/12; for(let i=0;i<12;i++) vert(t0+i*th,(0.55+0.03*i)*u,th*0.8,0);       // (the ribcage ends at the waist: below it only the lumbar spine, then the pelvis)
       // the shoulder blades behind the ribcage (from behind: over it, below)
       const blades=()=>[-1,1].forEach(s=>{ out.push([sp([[s*wSh*0.92,topY+0.2*u],[s*wSh*0.55,topY+1.2*u],[s*wC*0.62,topY+bodyH*0.38],[s*wC*0.8,topY+bodyH*0.36],[s*wSh*0.9,topY+2.6*u]],2),back?'skin':'boneDeep',BL,'line']); if(back) out.push([`M${f2(s*wC*0.65)} ${f2(topY+bodyH*0.12)} L${f2(s*wSh*0.9)} ${f2(topY+0.4*u)}`,null,0.9*u,'line'],[`M${f2(s*wC*0.65)} ${f2(topY+bodyH*0.12)} L${f2(s*wSh*0.9)} ${f2(topY+0.4*u)}`,null,0.9*u-0.8,'skin']); });
       if(!back) blades();

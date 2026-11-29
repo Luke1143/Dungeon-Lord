@@ -5985,7 +5985,7 @@ function spriteDark(c){ const m=/^#([0-9a-f]{6})$/i.exec(c); if(!m) return '#000
 // A creature's picture. Most are one cell (16x16); a figure with parts that reach beyond it (wings, tails, hats) comes on a bigger square
 // with its cell in the bottom middle: spriteK(cv) says how many cells wide the picture is, spriteCell(cv) gives the cell alone (for icons).
 // Graphics options (the options dialog, options.js): kept in the browser; the 3D view and its picture effect have keys of their own
-const OPTIONS=Object.assign({ mood:true, shadows:true, depth:true, relief:1, figLook:0, outline:false, figSmooth:false, figures:'svg', hand:true },(()=>{ try{ return JSON.parse(localStorage.getItem('dungeon-lord-options')||'{}'); }catch(e){ return {}; } })());
+const OPTIONS=Object.assign({ mood:true, shadows:true, depth:true, relief:1, figLook:1, outline:false, figSmooth:false, figures:'svg', hand:true },(()=>{ try{ return JSON.parse(localStorage.getItem('dungeon-lord-options')||'{}'); }catch(e){ return {}; } })());
 const spriteK=cv=>cv._cells||cv.width/16;       // an SVG figure's picture says how many tiles it covers (svg-figures.js)
 function spriteCell(cv){
   if(cv.width===16) return cv;

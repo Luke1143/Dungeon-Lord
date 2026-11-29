@@ -579,7 +579,7 @@ function makeView3D(){
   function setHand(at,ctx){ handAt=at; if(ctx) handCtx=ctx; }
   function placeHand(now){
     if(!handSprite){ handCv=document.createElement('canvas'); handCv.width=handCv.height=128; handTex=new T.CanvasTexture(handCv); handTex.colorSpace=T.SRGBColorSpace; handTex.magFilter=T.LinearFilter; handTex.minFilter=T.LinearFilter;
-      handSprite=new T.Sprite(new T.SpriteMaterial({ map:handTex, transparent:true, depthTest:false })); handSprite.center.set(0.35,0.88);       // the index claw's tip (hand.js) on the point handSprite.renderOrder=10; scene.add(handSprite);
+      handSprite=new T.Sprite(new T.SpriteMaterial({ map:handTex, transparent:true, depthTest:false })); handSprite.center.set(0.35,0.88); handSprite.renderOrder=10; scene.add(handSprite);       // the index claw's tip (hand.js) on the point
       const geo=new T.RingGeometry(0.16,0.24,24); geo.rotateX(-Math.PI/2); handRing=new T.Mesh(geo,new T.MeshBasicMaterial({ color:0xc8a6ff, transparent:true, opacity:0.55, depthWrite:false })); scene.add(handRing); }
     const on=!!handAt&&!fp; handSprite.visible=on; handRing.visible=on; if(!on) return;
     if(now-handDrawn>30&&typeof HandArt!=='undefined'){ handDrawn=now; HandArt.draw(handCv.getContext('2d'),128,{ pose:handCtx.pose, color:handCtx.color, press:handCtx.press, t:now/1000 }); handTex.needsUpdate=true; }
@@ -616,7 +616,7 @@ function makeView3D(){
     cand.forEach(({it},i)=>{
       const l=lights[i];
       const [col,inten,dist]=LIGHT_KEYS[it.key];
-      l.color.setHex(col); if(it.key==='hand'&&handCtx.color) l.color.set(handCtx.color); l.distance=dist*(mood?1.25:1);       // the hand shines in the colour of what a click would do l.intensity=(inten+Math.sin(now/130+i*2)*0.3+Math.sin(now/53+i)*0.15)*(mood?1.5:1);
+      l.color.setHex(col); if(it.key==='hand'&&handCtx.color) l.color.set(handCtx.color); l.distance=dist*(mood?1.25:1); l.intensity=(inten+Math.sin(now/130+i*2)*0.3+Math.sin(now/53+i)*0.15)*(mood?1.5:1);       // the hand shines in the colour of what a click would do
       { const [lx,lz]=lp(it); l.position.set(lx, it.wy!==undefined?it.wy:0.8, lz); activeLights.push({ x:lx, z:lz, dist:l.distance, inten:inten }); }
     });
     for(let i=cand.length;i<lights.length;i++) lights[i].intensity=0;   // keep all lights alive: toggling them would recompile the shaders

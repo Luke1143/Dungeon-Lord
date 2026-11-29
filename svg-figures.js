@@ -73,15 +73,18 @@ const SvgFigures=(()=>{
   // view ('front' | 'back'), turn (-1, 0, 1), pose (the action's pose of anim.js, or null), left (the action aims to the left; aiming right the figure is turned that way)
   // the 2.5D test (Rig3D in svg-rig.js): the figure seen from its eighth of a turn and the camera's height (the 3D view looks down 49 degrees; the flat map not at all)
   const plans=new Map();
+  // how finely the figures are drawn for the 3D view (user, November 2026: "the creatures are too blurry"): they are vectors, so they are drawn as big as the
+  // zoom shows them, in steps of 1 to 4 (each step its own pictures in the cache), instead of a small picture stretched over the screen
+  function figRes(){ const z=(typeof zoom!=='undefined'?zoom:1)*(typeof viewDpr!=='undefined'?viewDpr:1); return Math.max(1,Math.min(4,Math.ceil(z*0.9))); }
   function canvas3d(c,now,moving,extra,pose,KD,fix){       // (fix: a given eighth of a turn from the eye's height: the profile of a kind without a flat one, or every view of a kind drawn only from the kit)
     const yaw8=fix?fix.yaw8:(c._yaw8||0), pitch=fix?0:((typeof capture!=='undefined'&&capture)?0.85:0), gear=gearOf(c,extra), b=baseSpec(c), pk=c.kind+'|'+(c.id||0)+'|'+(c.level||1)+'|'+(b.outfit||'')+'|'+JSON.stringify(gear);
     let pl=plans.get(pk); if(!pl){ pl=SvgRig.plan(Object.assign({},b,{ level:c.level||1, traits:traitsOf(c,b), gear:Object.assign({},b.gear,gear) })); if(plans.size>300) plans.delete(plans.keys().next().value); plans.set(pk,pl); }
-    const off=(c.id||0)*0.37, step=moving?Math.floor(now/140+off)%4:0, swing=pose?swingOf(pose):(!moving&&WORK.has(c.state)?SWING[Math.floor(now/150+off)%4]:0), fkey='3d|'+pk+'|'+yaw8+'|'+pitch+'|'+step+'|'+swing+'|'+(c.handTurn?1:0);
+    const R=figRes(), off=(c.id||0)*0.37, step=moving?Math.floor(now/140+off)%4:0, swing=pose?swingOf(pose):(!moving&&WORK.has(c.state)?SWING[Math.floor(now/150+off)%4]:0), fkey='3d|'+pk+'|'+yaw8+'|'+pitch+'|'+step+'|'+swing+'|'+(c.handTurn?1:0)+'|'+R;
     let cv=cache.get(fkey); if(cv){ cache.delete(fkey); cache.set(fkey,cv); return cv; }
-    const st={ phase:step*Math.PI/2+0.4, walking:moving, t:0.3, swing, roar:0, hand:c.handTurn?'L':'R' }, px=KD.px, N=Math.round(px/(0.92*(KD.tall||1))*KD.cells), small=document.createElement('canvas'); small.width=small.height=N;
+    const st={ phase:step*Math.PI/2+0.4, walking:moving, t:0.3, swing, roar:0, hand:c.handTurn?'L':'R' }, px=KD.px*R, N=Math.round(px/(0.92*(KD.tall||1))*KD.cells), small=document.createElement('canvas'); small.width=small.height=N;
     const g=small.getContext('2d'); Rig3D.canvas(g,pl,st,yaw8*Math.PI/4,pitch,px/pl.H,N/2,N-1);
     const im=g.getImageData(0,0,N,N), d=im.data; for(let i=3;i<d.length;i+=4) d[i]=d[i]>110?255:0; g.putImageData(im,0,0);
-    cv=epx2(small); cv._svg=true; cv._cells=KD.cells; cache.set(fkey,cv);
+    cv=R>1?small:epx2(small); cv._svg=true; cv._cells=KD.cells; cache.set(fkey,cv);       // (drawn big enough, the edges need no smoothing)
     if(cache.size>MAX){ const old=cache.keys().next().value, oc=cache.get(old); cache.delete(old); if(typeof VIEW3D_ALL!=='undefined') VIEW3D_ALL.forEach(v=>v.dropCanvas&&v.dropCanvas(oc)); }
     return cv;
   }
