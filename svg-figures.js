@@ -117,5 +117,34 @@ const SvgFigures=(()=>{
     c._yaw8=((Math.round(Math.atan2(side,-along)/(Math.PI/4))%8)+8)%8;       // for the 2.5D test: the way it faces, in eighths (0 towards the camera, 2 to the right)
   }
   const active=kind=>!!KINDS[kind]&&typeof OPTIONS!=='undefined'&&OPTIONS.figures!=='pixel'&&typeof SvgRig!=='undefined';
-  return { active, canvasFor, viewOf, KINDS, get size(){ return cache.size; } };
+  // the hatchery's chickens and chicks (props of the beasts' body plan): each its own colouring by where it sits, now and then a peck; cached per look and frame
+  const PROP_SIZE={ chicken:22, chick:11 };
+  function propCanvas(key,seed,now){
+    if(!PROP_SIZE[key]||typeof Rig3D==='undefined') return null; const v=Math.abs(seed|0)%3, f=Math.floor(now/240+seed)%8, ck='prop|'+key+'|'+v+'|'+(seed%8)+'|'+f;
+    let cv=cache.get(ck); if(cv) return cv;
+    const pl=SvgRig.plan({ kind:key, genes:{ haut:(v+0.5)/3 } }), N=48, small=document.createElement('canvas'); small.width=small.height=N; const g=small.getContext('2d');
+    Rig3D.canvas(g,pl,{ t:f*0.4, swing:f===5?0.9:(f===6?0.4:0) },((seed%8)+8)%8*Math.PI/4,0,N*0.82/PROP_SIZE[key],N/2,N-2);
+    const im=g.getImageData(0,0,N,N), d=im.data; for(let i=3;i<d.length;i+=4) d[i]=d[i]>110?255:0; g.putImageData(im,0,0);
+    cv=epx2(small); cv._svg=true; cv._cells=1; cache.set(ck,cv); return cv;
+  }
+  // a corpse: the fallen creature's own figure, lying on its side, a little darker; cached per corpse
+  function corpseCanvas(co){
+    if(!co||!co.kind||!active(co.kind)) return null; const ck='corpse|'+co.id+'|'+co.kind; let cv=cache.get(ck); if(cv) return cv;
+    const beast=!!(KINDS[co.kind]&&KINDS[co.kind].beast), src=beast?canvasFor({ kind:co.kind, id:co.id, level:co.level||1 },0,true,null,'front',1):canvasFor({ kind:co.kind, id:co.id, level:co.level||1 },0,false,null,'front',0);
+    const W=src.width, tmp=document.createElement('canvas'); tmp.width=tmp.height=W; const t=tmp.getContext('2d');
+    t.translate(W/2,W/2); t.rotate(beast?Math.PI:-Math.PI/2); t.drawImage(src,-W/2,-W/2); t.setTransform(1,0,0,1,0,0);       // a man on his side; a beast in profile on its back, its legs up
+    const a=t.getImageData(0,0,W,W).data; let x0=W,x1=0,y0=W,y1=0; for(let y=0;y<W;y++) for(let x=0;x<W;x++) if(a[(y*W+x)*4+3]>0){ x0=Math.min(x0,x); x1=Math.max(x1,x); y0=Math.min(y0,y); y1=Math.max(y1,y); }
+    cv=document.createElement('canvas'); cv.width=cv.height=W; const g=cv.getContext('2d');
+    if(x1>=x0) g.drawImage(tmp,x0,y0,x1-x0+1,y1-y0+1,Math.round((W-(x1-x0+1))/2),W-2-(y1-y0+1),x1-x0+1,y1-y0+1);
+    g.globalCompositeOperation='source-atop'; g.fillStyle='rgba(20,14,10,0.38)'; g.fillRect(0,0,W,W);       // the colour gone out of it
+    cv._svg=true; cv._cells=src._cells||1; cache.set(ck,cv); return cv;
+  }
+  // a small picture of a creature (lists, the combat bar): its figure cropped to itself, standing in a square
+  function iconCanvas(c,extra,px){
+    const src=canvasFor(c,0,false,extra,'front',0), W=src.width, H=src.height, a=src.getContext('2d').getImageData(0,0,W,H).data; let x0=W,x1=0,y0=H,y1=0;
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(a[(y*W+x)*4+3]>0){ x0=Math.min(x0,x); x1=Math.max(x1,x); y0=Math.min(y0,y); y1=Math.max(y1,y); }
+    const n=px||40, cv=document.createElement('canvas'); cv.width=cv.height=n; const g=cv.getContext('2d'); if(x1<x0) return cv;
+    const w=x1-x0+1, h=y1-y0+1, k=Math.min(n/w,n/h); g.imageSmoothingEnabled=true; g.drawImage(src,x0,y0,w,h,(n-w*k)/2,n-h*k,w*k,h*k); return cv;
+  }
+  return { active, canvasFor, viewOf, propCanvas, corpseCanvas, iconCanvas, KINDS, get size(){ return cache.size; } };
 })();

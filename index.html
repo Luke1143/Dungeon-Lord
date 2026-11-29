@@ -1098,7 +1098,7 @@ function killCreature(c, killer){
   dropLoot(c);
   state.creatures=state.creatures.filter(o=>o!==c);
   state.imps=state.imps.filter(o=>o!==c);
-  state.corpses.push({ id: corpseIdCounter++, x:c.x, y:c.y, decayTimer:CORPSE_DECAY_TICKS, reservedBy:null });
+  state.corpses.push({ id: corpseIdCounter++, x:c.x, y:c.y, kind:c.kind, level:c.level, decayTimer:CORPSE_DECAY_TICKS, reservedBy:null });
   logEvent(`${actorLabel(c)} wurde erschlagen.`, c.x, c.y);
 }
 
@@ -4956,7 +4956,7 @@ function processDeaths(){
       const t=state.grid[c.lairTile.y][c.lairTile.x];
       if(t.lairOwner===c.id) t.lairOwner=null;
     }
-    state.corpses.push({ id: corpseIdCounter++, x:c.x, y:c.y, decayTimer:CORPSE_DECAY_TICKS });
+    state.corpses.push({ id: corpseIdCounter++, x:c.x, y:c.y, kind:c.kind, level:c.level, decayTimer:CORPSE_DECAY_TICKS });
     const label = c.kind==='fly' ? 'Eine Fliege' : 'Eine Kreatur';
     logEvent(`${label} ist verhungert.`, c.x, c.y);
   });
@@ -5387,7 +5387,7 @@ const CARGO={
     },
     abandon(imp){
       if(imp.carryingCorpse){
-        state.corpses.push({ id: corpseIdCounter++, x:imp.x, y:imp.y, decayTimer:CORPSE_DECAY_TICKS, reservedBy:null });
+        state.corpses.push({ id: corpseIdCounter++, x:imp.x, y:imp.y, kind:'imp', level:imp.level, decayTimer:CORPSE_DECAY_TICKS, reservedBy:null });
         imp.carryingCorpse=false;
       }
     }
@@ -6020,8 +6020,9 @@ function creatureIconURL(c){
   if(typeof ZOO==='undefined') return null;
   const baseKey=c.kind||'imp', key=(c.faction==='evil' && ZOO[baseKey+'_ally']) ? baseKey+'_ally' : baseKey, z=ZOO[key]; if(!z) return null;
   const extra=key==='imp'?null:(z.humanoid?equipLook(c):undefined), id=key+'|'+JSON.stringify(extra||null);
-  if(ICON_CACHE.has(id)) return ICON_CACHE.get(id);
-  const cv=spriteCell(spriteCanvas(key,0,false,false,extra)), url=cv.toDataURL(); ICON_CACHE.set(id,url); return url;
+  const sid=typeof SvgFigures!=='undefined'&&SvgFigures.active(baseKey)?id+'|'+(c.id||0):id; if(ICON_CACHE.has(sid)) return ICON_CACHE.get(sid);       // (every SVG creature looks its own)
+  const svg=typeof SvgFigures!=='undefined'&&SvgFigures.active(baseKey);       // an SVG figure: its own picture, cropped to itself
+  const cv=svg?SvgFigures.iconCanvas(c,baseKey==='imp'?null:(z.humanoid?equipLook(c):undefined),40):spriteCell(spriteCanvas(key,0,false,false,extra)), url=cv.toDataURL(); ICON_CACHE.set(svg?id+'|'+(c.id||0):id,url); return url;
 }
 function creatureIconHTML(c,px){ const u=creatureIconURL(c); return u?`<img class="spIcon" src="${u}" width="${px}" height="${px}" alt="">`:escapeHtmlText(creatureEmoji(c)); }
 function escapeHtmlText(s){ return String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m])); }
@@ -6549,7 +6550,7 @@ function draw2d(){
       h.chickens.forEach((ch,i)=>{
         const sx = ch.x!==undefined ? ch.x : (spots[i]||anchor).x;
         const sy = ch.y!==undefined ? ch.y : (spots[i]||anchor).y;
-        drawEmoji(ch.stage==='adult' ? '🐔' : '🐣', sx, sy, false);
+        if(!drawProp(ch.stage==='adult'?'chicken':'chick', sx, sy, { seed:ch.id })) drawEmoji(ch.stage==='adult' ? '🐔' : '🐣', sx, sy, false);       // (each chicken its own look, by its id)
       });
     }
   });
@@ -6603,7 +6604,7 @@ function draw2d(){
     drawActor(c, creatureEmoji(c));
   });
 
-  state.corpses.forEach(c=> drawEmoji(CORPSE_ICON, c.x, c.y, false));
+  state.corpses.forEach(c=> drawCorpse(c));
 
   // Feinde bekommen eine rote Markierung, damit sie sofort auffallen
   state.creatures.forEach(c=>{
@@ -6684,11 +6685,22 @@ function propFacing(x,y){
 function drawProp(key,x,y,o){
   if(fogHidden(x,y)) return true;
   if(typeof ZOO==='undefined' || !ZOO['prop_'+key]) return false;
-  const cv=spriteCanvas('prop_'+key, Math.floor(Date.now()/280), false, false), op=o||{};
+  const sv=typeof SvgFigures!=='undefined'&&OPTIONS.figures!=='pixel'&&SvgFigures.propCanvas?SvgFigures.propCanvas(key,(o&&o.seed!==undefined)?o.seed*5+1:Math.round(x)*7+Math.round(y)*13,Date.now()):null;       // the chickens and chicks as figures
+  const cv=sv||spriteCanvas('prop_'+key, Math.floor(Date.now()/280), false, false), op=o||{};
   if(capture){ capture.push({ kind:'prop', key, canvas:cv, x, y, ox:op.offsetX, oy:op.offsetY, scale:op.scale||1, face:FACING_PROPS.has(key)?propFacing(x,y):undefined }); return true; }
   const size=TILE*(op.scale||1), sx=(x-camX)*TILE+TILE/2-size/2+(op.offsetX||0), sy=(y-camY)*TILE+TILE/2-size/2+(op.offsetY||0);
-  ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(cv,sx,sy,size,size); ctx.restore();
+  ctx.save(); ctx.imageSmoothingEnabled=!!cv._svg; ctx.drawImage(cv,sx,sy,size,size); ctx.restore();
   return true;
+}
+// a corpse: the fallen creature lying where it fell (its figure, svg-figures.js); the old skull and bones when it has none
+function drawCorpse(co){
+  const cv=typeof SvgFigures!=='undefined'&&co.kind?SvgFigures.corpseCanvas(co):null;
+  if(!cv){ drawEmoji(CORPSE_ICON, co.x, co.y, false); return; }
+  if(fogHidden(co.x,co.y)) return;
+  const scale=(cv._cells||1)*creatureScale({ kind:co.kind });
+  if(capture){ capture.push({ kind:'prop', key:'corpse', canvas:cv, x:co.x, y:co.y, scale }); return; }
+  const size=TILE*scale, sx=(co.x-camX)*TILE+TILE/2-size/2, sy=(co.y-camY)*TILE+TILE-size;
+  ctx.save(); ctx.imageSmoothingEnabled=true; ctx.drawImage(cv,sx,sy,size,size); ctx.restore();
 }
 function drawEmoji(char,x,y,isImp){
   if(fogHidden(x,y)) return;
@@ -9260,8 +9272,10 @@ function heldGhostPicture(){
   const o=h.obj;
   if(o && o.kind && typeof ZOO!=='undefined' && (ZOO[o.kind] || ZOO[o.kind+'_ally']) && (state.imps.includes(o)||state.creatures.includes(o))){
     const key=(o.faction==='evil' && ZOO[o.kind+'_ally'])?o.kind+'_ally':o.kind, z=ZOO[key];
+    if(typeof SvgFigures!=='undefined'&&SvgFigures.active(o.kind)) return { sprite:SvgFigures.canvasFor(o,Date.now(),true,o.kind==='imp'?null:equipLook(o),'front',0), scale:creatureScale(o) };       // held up by the scruff, its legs still walking
     return { sprite:spriteCanvas(key, Math.floor(Date.now()/200), heldGhost.face, false, z.humanoid?equipLook(o):undefined), scale:creatureScale(o) };
   }
+  if(h.kind==='corpse'&&o&&typeof SvgFigures!=='undefined'){ const cc=SvgFigures.corpseCanvas(o); if(cc) return { sprite:cc, scale:creatureScale(o) }; }
   const icon=h.kind==='corpse'?'💀':(h.kind==='book'?'📖':(h.kind==='chicken'?'🐔':(h.kind==='gold'?'💰':((o&&o.itemId&&ITEMS[o.itemId]&&ITEMS[o.itemId].icon)||'🎁'))));
   return { icon };
 }

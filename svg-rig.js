@@ -960,6 +960,14 @@ const SvgRig=(()=>{
         ears:[{ pts:[[2,-28,13],[4.5,-35,12],[4.5,-28,11]] }], mouth:[[2,-23.2,16],[1.6,-23,19],[0.9,-22.8,21.5]] },
       tail:{ from:[-20,-12], len:18, lift:-6, curl:-8, r:2.6, kind:'bushy', tip:'light', count:3 }, shadow:[7,14],
       skins:BK([['#d8762a','#ec9040','#8a4414'],['#e8e0d0','#f6f0e6','#a8a090'],['#c05a2a','#d8723a','#7a3214']]), base:{ eye:'#ffe080', glow:'rgba(255,200,100,0.5)' } },
+    // the hatchery's chickens and their chicks (pecking: their blow is a peck)
+    chicken:{ body:[[[0,-9,4,4.2,5.5]]], legs:[{ at:[1.5,-6,0], len:[3.5,3.6], r:[0.7,0.45,0.35], foot:'talon', claw:'beak', pole:[0,0,1], ph:0, lift:1.5, stride:1.5 }],
+      neck:[[-12,3,2.1],[-14.5,4.2,1.8]], head:{ at:[-15.5,5.2], r:[1.8,2,2.1], beak:{ at:[-15,7.2], len:1.7, r:0.8 }, eyes:{ kind:'beady', at:[1.2,-16,6], r:0.45, side:0.8 }, crest:[[-17.3,4.6,1.5,0.6],[-17.4,5.8,1.3,0.55],[-17.1,3.6,1.2,0.5]] },
+      tail:{ from:[-11,-4.5], len:4.5, lift:-4.5, curl:-2, r:1.3, count:3 }, shadow:[4,6],
+      skins:BK([['#ece6da','#faf6ee','#b0a896'],['#a8683a','#c0804a','#6a3e1e'],['#2a2624','#3e3a36','#141210']]), base:{ eye:'#1a1008', crest:'#c81e1e', beak:'#e0a830', claw:'#e0a830' } },
+    chick:{ body:[[[0,-3.6,2.2,2.1,2.6]]], legs:[{ at:[0.8,-2,0], len:[1.2,1.3], r:[0.3,0.22,0.18], foot:'tip', pole:[0,0,1], ph:0, lift:0.8, stride:0.8 }],
+      head:{ at:[-6.2,2], r:[1.4,1.4,1.4], beak:{ at:[-6,3.3], len:0.9, r:0.45 }, eyes:{ kind:'beady', at:[0.8,-6.5,2.8], r:0.3, side:0.8 } }, shadow:[2.4,3],
+      skins:BK([['#f0d040','#f8e070','#b8981c'],['#e8c860','#f4dc88','#ac9030'],['#d8b850','#ecd078','#a08428']]), base:{ eye:'#1a1008', beak:'#e08a30' } },
     wisp:{ hover:26, body:[], legs:[], head:null, glow:{ at:[0,-30,0], r:4 }, tail:{ from:[-30,-2], len:10, lift:4, curl:2, r:1.6, count:3, fill:'glowOuter' }, shadow:[3,3],
       skins:BK([['#a0e0ff','#c8f0ff','#5aa0c8'],['#c0ffb0','#e0ffd8','#70c060'],['#ffe0a0','#fff0c8','#c8a050']]), base:{ eye:'#ffffff', glow:'rgba(180,240,255,0.65)', glowOuter:'rgba(160,220,255,0.3)' } }
   };
