@@ -963,6 +963,9 @@ const SvgRig=(()=>{
     wisp:{ hover:26, body:[], legs:[], head:null, glow:{ at:[0,-30,0], r:4 }, tail:{ from:[-30,-2], len:10, lift:4, curl:2, r:1.6, count:3, fill:'glowOuter' }, shadow:[3,3],
       skins:BK([['#a0e0ff','#c8f0ff','#5aa0c8'],['#c0ffb0','#e0ffd8','#70c060'],['#ffe0a0','#fff0c8','#c8a050']]), base:{ eye:'#ffffff', glow:'rgba(180,240,255,0.65)', glowOuter:'rgba(160,220,255,0.3)' } }
   };
+  // one way for every figure (user, November 2026): the human, the ork and the fantasy skeleton too are drawn only from the kit of parts in space, like all the
+  // others; the flat drawings (realShapes, humanoidShapes) stay for the imp and the old kinds of the workshop, and as the body plan's measures
+  HUMANOIDS.human.only3d=true; HUMANOIDS.orkB.only3d=true; HUMANOIDS.skeleton2.only3d=true; HUMANOIDS.skeleton2.side=false;
   // ---- what a figure wears (user, November 2026: a class has no look of its own; the look follows diegetically from what a creature wears: a warlock takes a robe
   // and a pointed hat from the storage, a warrior the plate, a hunter leather; the class only sets what it prefers). An outfit is a set of worn things on a body of any
   // race: a robe, a hood or a hat, a stole, plate, a quiver, their colours; the hair under them only on a race with a man's hair (a monk's tonsure). A figure is its
