@@ -1,40 +1,44 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
-  <!-- Werewolf mock 3b: a narrower torso, a dog's long muzzle with a nose, a few big flat shapes, readable at 64 px. Own drawing (CC0). -->
+  <!-- Werewolf mock 3c: half beast, half man. Stands more upright, human shoulders, arms and hands, a shorter muzzle, a brow, torn trousers; the wolf stays in head, fur, tail and claws. Own drawing (CC0). -->
   <g stroke="#140d08" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
-    <!-- tail: a heavy brush with a ragged edge -->
-    <path d="M31 47 C19 44 9 52 3 70 L9 66 L8 75 L16 68 L16 77 L24 67 C31 63 35 55 33 48Z" fill="#6b4f38"/>
-    <path d="M3 70 L9 66 L8 75 L12 71 C8 71 5 71 3 70Z" fill="#b89a6c" stroke="none"/>
-    <!-- far leg and far arm, darker and a step forward -->
-    <path d="M38 50 C46 50 53 57 53 66 L47 69 L43 63 C41 69 41 75 43 80 L53 88 L53 91 L36 91 L39 85 L36 78 C34 70 35 58 38 50Z" fill="#3e2c1e"/>
-    <path d="M56 30 C62 31 65 38 64 47 L67 58 L65 68 L58 65 L59 57 L57 48 C53 43 53 35 56 30Z" fill="#3e2c1e"/>
-    <path d="M58 66 L58 75 L62 67Z M62 67 L64 75 L66 68Z" fill="#cfc6ae" stroke-width="1"/>
-    <!-- body: a deep chest narrowing to the waist -->
-    <path d="M28 50 C25 38 32 26 42 20 C48 17 54 19 57 25 L58 38 C54 50 44 56 36 55 C31 54 28 53 28 50Z" fill="#6b4f38"/>
-    <!-- mane: big jags lying back along the spine -->
-    <path d="M28 48 L21 46 L29 42 L24 38 L32 35 L28 29 L36 30 L34 24 L42 25 L41 18 L49 21 L51 15 L58 22 C54 17 48 16 42 20 C32 26 25 38 28 48Z" fill="#b89a6c"/>
-    <path d="M50 44 C55 42 58 40 58 38 C54 50 44 56 36 55 C42 55 47 51 50 44Z" fill="#8a6a48" stroke="none"/>
-    <!-- near leg -->
-    <path d="M30 46 C40 44 47 52 47 62 L40 65 L37 60 C35 66 35 72 37 78 L48 88 L48 91 L28 91 L31 85 L29 78 C26 68 27 56 30 46Z" fill="#6b4f38"/>
-    <!-- torn trousers -->
-    <path d="M29 46 L42 48 L41 55 L38 52 L36 60 L33 54 L30 59 L28 53Z" fill="#33302c"/>
+    <!-- tail: shorter, hanging -->
+    <path d="M33 58 C24 58 17 66 14 82 L19 78 L19 86 L25 78 C31 74 35 66 35 60Z" fill="#6b4f38"/>
+    <path d="M14 82 L19 78 L19 86 L16 84Z" fill="#b89a6c" stroke="none"/>
+    <!-- far leg and far arm, darker -->
+    <path d="M45 62 C52 62 55 70 53 78 L51 86 L61 90 L61 92 L44 92 L46 86 C46 78 43 70 45 62Z" fill="#3e2c1e"/>
+    <path d="M50 32 C58 34 61 42 60 50 L59 58 L63 62 L60 67 L54 63 L55 52 C52 46 48 40 50 32Z" fill="#3e2c1e"/>
+    <path d="M60 66 L60 72 L63 66Z M63 64 L65 70 L66 63Z" fill="#cfc6ae" stroke-width="1"/>
+    <!-- torso: human shoulders and chest, a waist -->
+    <path d="M32 58 C30 48 31 38 37 31 L43 26 L53 30 C56 38 54 47 49 54 L45 60 C38 61 33 60 32 58Z" fill="#6b4f38"/>
+    <!-- mane: fur on the neck and a few jags down the back -->
+    <path d="M40 28 L33 29 L38 25 L34 20 L41 21 L41 14 L47 19 L49 13 L54 20 C49 20 45 24 41 28Z" fill="#b89a6c"/>
+    <path d="M35 33 L29 34 L34 30 L31 26 L37 27 L37 31Z M33 45 L27 46 L32 42 L29 38 L34 39 L34 43Z" fill="#b89a6c"/>
+    <!-- chest fur, lighter -->
+    <path d="M47 36 C52 38 52 46 49 52 C46 46 45 40 47 36Z" fill="#8a6a48" stroke="none"/>
+    <!-- near leg: thigh, knee, a hock only slightly back, a long foot -->
+    <path d="M38 70 C45 70 47 77 45 83 L43 88 L53 90 L53 92 L34 92 L37 87 C36 81 36 75 38 70Z" fill="#6b4f38"/>
+    <!-- torn trousers to the knee -->
+    <path d="M32 57 L47 59 L47 70 L44 68 L42 73 L38 68 L35 72 L33 66 L31 68Z" fill="#33302c"/>
+    <path d="M32 57 L47 59 L47 60 L32 58.5Z" fill="#5a4a38" stroke="none"/>
     <!-- neck -->
-    <path d="M50 22 C56 20 62 22 66 28 L66 40 C60 40 54 36 52 30Z" fill="#6b4f38" stroke="none"/>
-    <!-- head: a round skull, the stop, a long narrow muzzle, pointed ear laid back -->
-    <path d="M58 25 C58 15 69 14 73 20 L76 25 L89 28 C93 29 93 33 89 35 L82 36 L72 38 C63 38 58 33 58 25Z" fill="#6b4f38"/>
-    <path d="M60 19 L61 5 L69 15Z" fill="#6b4f38"/>
-    <path d="M62 11 L64 16 L61 17Z" fill="#2a1a10" stroke="none"/>
-    <!-- open maw, lower jaw hanging -->
-    <path d="M72 38 L88 36 L84 44 L74 45Z" fill="#2a0e0c"/>
-    <path d="M70 41 L86 42 L82 47 L68 47Z" fill="#6b4f38"/>
-    <!-- nose, fangs, eye -->
-    <ellipse cx="91" cy="30.5" rx="2.6" ry="2.2" fill="#140d08"/>
-    <path d="M79 36 L81 41 L83 36Z M85 35 L86.5 39 L88 35Z M78 42 L80 38 L82 42Z" fill="#efe6cf" stroke="none"/>
-    <path d="M67 22 L74 24 L69 26Z" fill="#ffb020" stroke="none"/>
-    <!-- cheek ruff -->
-    <path d="M62 36 L59 45 L66 42 L65 49 L71 44Z" fill="#b89a6c"/>
-    <!-- near arm: long, to a big clawed paw -->
-    <path d="M48 28 C54 26 58 32 57 42 L55 50 L53 62 L46 60 L48 50 L47 40 C44 36 44 30 48 28Z" fill="#6b4f38"/>
-    <path d="M48 28 C53 26 56 29 56 33 C52 32 49 31 48 28Z" fill="#b89a6c" stroke="none"/>
-    <path d="M46 60 L43 70 L49 64Z M50 61 L49 72 L54 64Z M54 62 L55 72 L58 63Z" fill="#efe6cf" stroke-width="1"/>
+    <path d="M43 22 C50 22 56 24 58 28 L56 35 L46 33Z" fill="#6b4f38" stroke="none"/>
+    <!-- head: a round skull with a brow, a short muzzle, pointed ear -->
+    <path d="M46 15 C46 6 56 4 62 10 L64 15 L75 19 C78 20 78 24 75 25 L70 26 L62 28 C52 28 46 22 46 15Z" fill="#6b4f38"/>
+    <path d="M48 10 L49 1 L57 8Z" fill="#6b4f38"/>
+    <path d="M50 4 L51 8 L49 9Z" fill="#2a1a10" stroke="none"/>
+    <!-- maw: a short jaw with a chin, fangs -->
+    <path d="M62 27 L75 26 L72 32 L63 32Z" fill="#2a0e0c"/>
+    <path d="M60 29 L73 30 L70 35 L59 34Z" fill="#6b4f38"/>
+    <path d="M67 26.5 L68.5 31 L70 26.5Z M72 26 L73 29 L74.5 25.5Z M65 32 L66.5 28.5 L68 32Z" fill="#efe6cf" stroke="none"/>
+    <ellipse cx="77" cy="21.5" rx="2.2" ry="2" fill="#140d08"/>
+    <!-- heavy brow and a glowing eye under it -->
+    <path d="M55 12 L67 16" stroke-width="2.6" fill="none"/>
+    <path d="M58 15 L64 16.4 L59 18Z" fill="#ffb020" stroke="none"/>
+    <!-- near arm: a man's arm, a hand with fingers and claws -->
+    <path d="M44 30 C50 28 54 32 54 40 L54 50 L53 59 L46 59 L48 50 L46 42 C42 38 42 33 44 30Z" fill="#6b4f38"/>
+    <path d="M44 30 C49 28 52 31 52 35 C48 34 45 33 44 30Z" fill="#b89a6c" stroke="none"/>
+    <path d="M46 59 L53 59 L54 66 L51 68 L46 67Z" fill="#6b4f38"/>
+    <path d="M48.5 60 L49 67 M51.5 60 L52 67" stroke-width="0.9" fill="none"/>
+    <path d="M46 67 L45 72 L48.5 68 M49.5 67.5 L50 73 L52 68 M52 67 L55 71 L54 66" fill="#efe6cf" stroke-width="0.9"/>
   </g>
 </svg>

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Werewolf mock 3b: a narrower torso, a dog's long muzzle with a nose, a few big flat shapes, readable at 64 px. Own drawing (CC0). -->
+  <g stroke="#140d08" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+    <!-- tail: a heavy brush with a ragged edge -->
+    <path d="M31 47 C19 44 9 52 3 70 L9 66 L8 75 L16 68 L16 77 L24 67 C31 63 35 55 33 48Z" fill="#6b4f38"/>
+    <path d="M3 70 L9 66 L8 75 L12 71 C8 71 5 71 3 70Z" fill="#b89a6c" stroke="none"/>
+    <!-- far leg and far arm, darker and a step forward -->
+    <path d="M38 50 C46 50 53 57 53 66 L47 69 L43 63 C41 69 41 75 43 80 L53 88 L53 91 L36 91 L39 85 L36 78 C34 70 35 58 38 50Z" fill="#3e2c1e"/>
+    <path d="M56 30 C62 31 65 38 64 47 L67 58 L65 68 L58 65 L59 57 L57 48 C53 43 53 35 56 30Z" fill="#3e2c1e"/>
+    <path d="M58 66 L58 75 L62 67Z M62 67 L64 75 L66 68Z" fill="#cfc6ae" stroke-width="1"/>
+    <!-- body: a deep chest narrowing to the waist -->
+    <path d="M28 50 C25 38 32 26 42 20 C48 17 54 19 57 25 L58 38 C54 50 44 56 36 55 C31 54 28 53 28 50Z" fill="#6b4f38"/>
+    <!-- mane: big jags lying back along the spine -->
+    <path d="M28 48 L21 46 L29 42 L24 38 L32 35 L28 29 L36 30 L34 24 L42 25 L41 18 L49 21 L51 15 L58 22 C54 17 48 16 42 20 C32 26 25 38 28 48Z" fill="#b89a6c"/>
+    <path d="M50 44 C55 42 58 40 58 38 C54 50 44 56 36 55 C42 55 47 51 50 44Z" fill="#8a6a48" stroke="none"/>
+    <!-- near leg -->
+    <path d="M30 46 C40 44 47 52 47 62 L40 65 L37 60 C35 66 35 72 37 78 L48 88 L48 91 L28 91 L31 85 L29 78 C26 68 27 56 30 46Z" fill="#6b4f38"/>
+    <!-- torn trousers -->
+    <path d="M29 46 L42 48 L41 55 L38 52 L36 60 L33 54 L30 59 L28 53Z" fill="#33302c"/>
+    <!-- neck -->
+    <path d="M50 22 C56 20 62 22 66 28 L66 40 C60 40 54 36 52 30Z" fill="#6b4f38" stroke="none"/>
+    <!-- head: a round skull, the stop, a long narrow muzzle, pointed ear laid back -->
+    <path d="M58 25 C58 15 69 14 73 20 L76 25 L89 28 C93 29 93 33 89 35 L82 36 L72 38 C63 38 58 33 58 25Z" fill="#6b4f38"/>
+    <path d="M60 19 L61 5 L69 15Z" fill="#6b4f38"/>
+    <path d="M62 11 L64 16 L61 17Z" fill="#2a1a10" stroke="none"/>
+    <!-- open maw, lower jaw hanging -->
+    <path d="M72 38 L88 36 L84 44 L74 45Z" fill="#2a0e0c"/>
+    <path d="M70 41 L86 42 L82 47 L68 47Z" fill="#6b4f38"/>
+    <!-- nose, fangs, eye -->
+    <ellipse cx="91" cy="30.5" rx="2.6" ry="2.2" fill="#140d08"/>
+    <path d="M79 36 L81 41 L83 36Z M85 35 L86.5 39 L88 35Z M78 42 L80 38 L82 42Z" fill="#efe6cf" stroke="none"/>
+    <path d="M67 22 L74 24 L69 26Z" fill="#ffb020" stroke="none"/>
+    <!-- cheek ruff -->
+    <path d="M62 36 L59 45 L66 42 L65 49 L71 44Z" fill="#b89a6c"/>
+    <!-- near arm: long, to a big clawed paw -->
+    <path d="M48 28 C54 26 58 32 57 42 L55 50 L53 62 L46 60 L48 50 L47 40 C44 36 44 30 48 28Z" fill="#6b4f38"/>
+    <path d="M48 28 C53 26 56 29 56 33 C52 32 49 31 48 28Z" fill="#b89a6c" stroke="none"/>
+    <path d="M46 60 L43 70 L49 64Z M50 61 L49 72 L54 64Z M54 62 L55 72 L58 63Z" fill="#efe6cf" stroke-width="1"/>
+  </g>
+</svg>
