@@ -14,6 +14,7 @@ NODE_PATH=$(npm root -g) node tests/shots.js arena,ludus   # only some pictures 
 | `smoke.js` | menu, a campaign level (400 ticks, 2D and 3D, the imps as SVG figures front and back, the legacy pixel sprites), an arena match in 3D with fog, a Ludus bout to the end, no missing translations (`I18N_MISSES`) |
 | `work.js` | forge station, smelter (bellows, anvil) and digging at work; their effects (sparks, embers, chips) are emitted |
 | `ludus.js` | the Ludus tour without the match screen: ladder, pit (no gold, loot), arena, rent paid and unpaid, a whole tournament, travelling on; the living world runs along (gladiators fight each other every evening) |
+| `comments.js` | no comment after code swallows more code on its line (it hid the 3D hand, the lights and parts of figures) |
 | `agent.js` | the agent mode: menu, world map, a level by press/place/drag/step, look() holds map and creatures, time moves only by step, a recorded run replays to the same state |
 | `emoji.js` | which emojis still reach the screen as emojis on the main screens (`STRICT=1` fails on any) |
 | `ludus-walk.js` | the Ludus through its real page (clicks): new school, map, ladder, arena, pit, a bout, a tournament with its rounds, the map, a debt, the region's dungeon (all rooms, everyone in it, a real click on a stranger), a gladiator's card, the sheet, temple and bath, an offer, a stranger asking to join, the end of a run; pictures `walk-*.png` (part of `run.sh shots`) |
