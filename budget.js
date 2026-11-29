@@ -11,19 +11,19 @@ const BUDGET_TIERS=[
 ];
 const CREATURE_TIER={
   goblin:'minor', warlock:'minor', priest:'minor', skeleton:'minor', thief:'minor', wisp:'minor', fairy:'minor', hound:'minor', brood:'minor',
-  ork:'common', barbarian:'common', zombie:'common', lizard:'common', spider:'common', yule:'common', succubus:'common', wizard:'common', banshee:'common', ghost:'common', monk:'common', archer:'common', darkelf:'common', dryad:'common', elf:'common',
+  ork:'common', barbarian:'common', zombie:'common', lizard:'common', spider:'common', yule:'common', gnome:'common', succubus:'common', wizard:'common', banshee:'common', ghost:'common', monk:'common', archer:'common', darkelf:'common', dryad:'common', elf:'common',
   beetle:'strong', ghoul:'strong', troll:'strong', knight:'strong', dwarf:'strong', golem:'strong', kitsune:'strong', paladin:'strong', giant:'strong', guardian:'strong',
   darkknight:'epic', werewolf:'epic', vampire:'epic', phoenix:'epic', unicorn:'epic', griffin:'epic', lich:'epic', demon:'epic',
   angel:'legendary', dragon:'legendary'
 };
 // measured worth in orks at level 1 (the ork itself is the unit)
-const CREATURE_WORTH={ beetle:1.5, hound:0.56, warlock:0.38, barbarian:1.06, thief:0.55, wizard:0.84, elf:1.15, archer:0.77, monk:0.92, paladin:1.9, dwarf:1.4, giant:2.1, ork:1, goblin:0.42, troll:1.5, skeleton:0.55, ghoul:1.5, priest:0.45, darkelf:0.77, vampire:2.7, dryad:0.71, golem:1.6, lizard:1.05, brood:0.6, darkknight:2.4, succubus:1, demon:3.1, banshee:0.84, zombie:1.08, spider:1, ghost:0.85, werewolf:2.7, lich:2.6, dragon:12, yule:1, fairy:0.62, griffin:2.8, unicorn:2.8, kitsune:1.7, wisp:0.55, angel:5.7, phoenix:2.7, guardian:1.2, knight:1.5 };
+const CREATURE_WORTH={ gnome:0.83, beetle:1.5, hound:0.56, warlock:0.38, barbarian:1.06, thief:0.55, wizard:0.84, elf:1.15, archer:0.77, monk:0.92, paladin:1.9, dwarf:1.4, giant:2.1, ork:1, goblin:0.42, troll:1.5, skeleton:0.55, ghoul:1.5, priest:0.45, darkelf:0.77, vampire:2.7, dryad:0.71, golem:1.6, lizard:1.05, brood:0.6, darkknight:2.4, succubus:1, demon:3.1, banshee:0.84, zombie:1.08, spider:1, ghost:0.85, werewolf:2.7, lich:2.6, dragon:12, yule:1, fairy:0.62, griffin:2.8, unicorn:2.8, kitsune:1.7, wisp:0.55, angel:5.7, phoenix:2.7, guardian:1.2, knight:1.5 };
 const creatureTier=k=>BUDGET_TIERS.find(t=>t.id===CREATURE_TIER[k])||BUDGET_TIERS[1];
 const creatureBudget=k=>creatureTier(k).budget;
 const creatureWorth=k=>CREATURE_WORTH[k]||creatureBudget(k);
 // measured at level 4 with plain gear against orks of the same (tools/worth-measure.js, 30 fights a probe; the ork is 1 by definition). Armed kinds grow with their gear,
 // beasts do not: an epic beast is worth less against equipped orks than at level 1 with crude gear (docs/budget.md)
-const CREATURE_WORTH_L4={ angel:3, archer:0.61, banshee:0.57, barbarian:1.35, beetle:0.94, brood:0.67, darkelf:0.59, darkknight:2.14, demon:1.67, dragon:8.33, dryad:0.53, dwarf:1.58, elf:0.94, fairy:0.34, ghost:0.66, ghoul:0.83, giant:2, goblin:0.61, golem:1.5, griffin:1.8, guardian:0.82, hound:0.63, kitsune:0.83, knight:1.4, lich:1.71, lizard:0.74, monk:1.4, ork:1, paladin:1.44, phoenix:1.41, priest:0.42, skeleton:1.06, spider:0.65, succubus:0.69, thief:0.76, troll:1.48, unicorn:1.63, vampire:2.73, warlock:0.15, werewolf:1.8, wisp:0.35, wizard:0.45, yule:0.62, zombie:1.25 };
+const CREATURE_WORTH_L4={ gnome:0.88, angel:3, archer:0.61, banshee:0.57, barbarian:1.35, beetle:0.94, brood:0.67, darkelf:0.59, darkknight:2.14, demon:1.67, dragon:8.33, dryad:0.53, dwarf:1.58, elf:0.94, fairy:0.34, ghost:0.66, ghoul:0.83, giant:2, goblin:0.61, golem:1.5, griffin:1.8, guardian:0.82, hound:0.63, kitsune:0.83, knight:1.4, lich:1.71, lizard:0.74, monk:1.4, ork:1, paladin:1.44, phoenix:1.41, priest:0.42, skeleton:1.06, spider:0.65, succubus:0.69, thief:0.76, troll:1.48, unicorn:1.63, vampire:2.73, warlock:0.15, werewolf:1.8, wisp:0.35, wizard:0.45, yule:0.62, zombie:1.25 };
 // the worth of a kind before the levels' growth: the level-1 measurement, moving to the level-4 one over levels 1 to 4, held from there
 const creatureWorthBase=(k,level)=>{ const a=creatureWorth(k), b=CREATURE_WORTH_L4[k]; if(!b) return a; const t=Math.max(0,Math.min(1,((level||1)-1)/3)); return a+(b-a)*t; };
 // what a kind at a level is worth: the levels multiply life and strength, so the worth grows with the square

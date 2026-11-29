@@ -94,7 +94,7 @@ const SPECIES_ABILITIES={
   banshee:['paralyze','curse'], ghost:['curse','teleport'], vampire:['lunge','charm'], werewolf:['rage','lunge'], lich:['fireball','summon'], dragon:['breath','sweep'],
   barbarian:['rage','sweep'], thief:['haste','lunge'], wizard:['fireball','teleport'], knight:['sweep','rage'], paladin:['heal','blessing'], archer:['lunge','fireball'],
   monk:['haste','sweep'], elf:['thorns','heal'], dwarf:['guard','wallbreak'], giant:['sweep','wallbreak'], golem:['guard','sweep'], dryad:['thorns','heal'],
-  yule:['haste','lunge'], fairy:['heal','haste_others'], griffin:['swoop','sweep'], unicorn:['heal','revive'], kitsune:['curse','charm'], wisp:['haste_others','paralyze'],
+  yule:['haste','lunge'], gnome:['haste','wallbreak'], fairy:['heal','haste_others'], griffin:['swoop','sweep'], unicorn:['heal','revive'], kitsune:['curse','charm'], wisp:['haste_others','paralyze'],
   angel:['heal','smite'], phoenix:['fireball','rebirth'], guardian:['ward','heal']
 };
 // known from the start and outside the slots: the creature's nature
@@ -117,7 +117,7 @@ const STANCE_OF={ barbarian:'aggressive', ork:'aggressive', goblin:'aggressive',
   griffin:'aggressive', vampire:'aggressive', ghoul:'aggressive', phoenix:'aggressive', kitsune:'aggressive', unicorn:'aggressive', fly:'aggressive', succubus:'aggressive', yule:'aggressive',
   troll:'steadfast', golem:'steadfast', knight:'steadfast', paladin:'steadfast', dwarf:'steadfast', giant:'steadfast', skeleton:'steadfast', zombie:'steadfast', darkknight:'steadfast', dragon:'steadfast',
   dwarfking:'steadfast', arthur:'steadfast', herakles:'steadfast', guardian:'steadfast', angel:'steadfast', monk:'steadfast', beetle:'steadfast', ghost:'steadfast', warlock:'kite',
-  archer:'kite', wizard:'kite', elf:'kite', darkelf:'kite', priest:'kite', lich:'kite', banshee:'kite', dryad:'kite', wisp:'kite', fairy:'kite', oberon:'kite' };
+  archer:'kite', wizard:'kite', elf:'kite', darkelf:'kite', priest:'kite', lich:'kite', banshee:'kite', dryad:'kite', gnome:'kite', wisp:'kite', fairy:'kite', oberon:'kite' };
 function stanceOf(c){ if(giftOn(c,'lunger')) return 'aggressive'; if(giftOn(c,'sniper')) return 'kite'; return STANCE_OF[c.kind] || (reachOf(c)>1 ? 'kite' : 'aggressive'); }
 
 const ABILITY_LEVELS=[5,10];

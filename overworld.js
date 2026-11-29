@@ -50,7 +50,7 @@ const OW=(()=>{
     // Two ways through: the frontal assault (beat the boss in an epic fight) or the cunning way (a special goal with a bigger reward).
     gate_dwarf:   { label:'Pforte: Alberichs Hallen', ai:'greedy', build:['storage','forge','dormitory','forge','hatchery','storage'], playable:true, gate:true, race:'dwarf', fixedName:'Alberichs Hallen', terrain:'mountain', prod:{ iron:3 }, local:{ waves:2, gearTier:1 },
       gen:{ lava:[3,5], dims:'L', layout:'tunnels',  caveDensity:0.46, oreVeins:5, goldVeins:4, bedrock:2 },
-      boss:{ name:'Alberich, der Zwergenkönig' }, setup:'dwarf_hoard', heroPool:['dwarf','dwarf','dwarf','barbarian','archer','golem','yule'],
+      boss:{ name:'Alberich, der Zwergenkönig' }, setup:'dwarf_hoard', heroPool:['dwarf','dwarf','dwarf','gnome','gnome','barbarian','archer','golem','yule'],
       goals:[ { id:'defeat_boss', way:'frontal', bossName:'Alberich' }, { id:'steal_gold', way:'cunning', amount:15 } ],
       paths:{ frontal:'Alberich im Kampf besiegen und die Halle erobern.', cunning:'Ihm das geliebte Gold stehlen und ihn korrumpieren: er dient dir dann als mächtige Einheit.' },
       desc:'Tief im Berg liegt der Hort des Zwergenkönigs. Der einzige Weg nach Osten führt durch seine Hallen.', side:'Das Gold des Königs rauben.', suffixes:[] },

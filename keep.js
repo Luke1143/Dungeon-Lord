@@ -174,7 +174,7 @@ function keepPickKind(rooms,mods){
   if((rooms.arena||0)>=1) bag.push('archer','archer');
   if((rooms.library||0)>=1) for(let i=0;i<1+mods.wizards;i++) bag.push('wizard');
   if((rooms.library||0)>=1) bag.push('monk');
-  if((rooms.forge||0)>=1) bag.push('dwarf');
+  if((rooms.forge||0)>=1) bag.push('dwarf','gnome');
   if((rooms.library||0)>=2) bag.push('dryad');
   if((rooms.library||0)>=1) bag.push('fairy','wisp');
   if((rooms.dormitory||0)>=4) bag.push('kitsune');

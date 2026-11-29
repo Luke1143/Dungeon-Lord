@@ -816,6 +816,9 @@ const SPECIES={
   yule:    { label:'Yule',         category:'hero',    hp:18, strength:3, defense:2, dex:34, dexGrowth:0.05, speed:1.6, tempo:1.4,
              needsFood:false, avoidsWater:false, intellectual:false, canFight:true, usesEquipment:false, inventoryBase:0, loyalty:100,
              style:'assassin', icon:'🐈‍⬛', passive:'Stiehlt Gold aus eurer Schatzkammer, gibt es her, wenn er fällt' },
+  gnome:   { label:'Gnom',         category:'hero',    hp:20, strength:3, defense:4, dex:26, dexGrowth:0.05, speed:1.2, tempo:1.2, plural:'Gnome',
+             needsFood:false, avoidsWater:false, intellectual:true, canFight:true, usesEquipment:false, inventoryBase:0, loyalty:100,
+             style:'fighter', icon:'🔨', passive:'Klein und flink, schießt mit der Armbrust und sprengt Mauern auf' },
   fairy:   { label:'Fee',          category:'hero',    hp:14, strength:2, defense:0, dex:38, dexGrowth:0.05, speed:1.5, tempo:1.4,
              needsFood:false, avoidsWater:false, intellectual:false, canFight:true, usesEquipment:false, inventoryBase:0, loyalty:100,
              style:'support', icon:'🧚', passive:'Heilt Verbündete in der Nähe' },
@@ -855,7 +858,7 @@ const SPECIES={
 // as they are. Later a creature changes its class by what it does (the rooms are the foremen); c.race and c.cls then hold its own.
 const RACES={ human:'Mensch', ork:'Ork', goblin:'Goblin', troll:'Troll', elf:'Elf', darkelf:'Dunkelelf', dwarf:'Zwerg', giant:'Riese', vampire:'Vampir', skeleton:'Skelett',
   lich:'Lich', ghoul:'Ghul', zombie:'Zombie', demon:'Dämon', succubus:'Succubus', werewolf:'Werwolf', banshee:'Banshee', ghost:'Geist', dryad:'Dryade', angel:'Engel', fairy:'Fee',
-  gnome:'Wichtel', golem:'Golem' };
+  gnome:'Gnom', golem:'Golem' };
 const CLASSES={ warrior:'Krieger', barbarian:'Barbar', warlock:'Warlock', wizard:'Zauberer', priest:'Priester', shaman:'Schamane', knight:'Ritter', darkknight:'Dunkler Ritter',
   paladin:'Paladin', thief:'Dieb', archer:'Bogenschütze', ranger:'Waldläufer', monk:'Mönch', worker:'Handwerker' };
 const RACE_CLASS={ warlock:['human','warlock'], wizard:['human','wizard'], priest:['human','priest'], darkknight:['human','darkknight'], knight:['human','knight'],
@@ -863,13 +866,13 @@ const RACE_CLASS={ warlock:['human','warlock'], wizard:['human','wizard'], pries
   elf:['elf','ranger'], dwarf:['dwarf','warrior'], giant:['giant','warrior'], ork:['ork','warrior'], goblin:['goblin','warrior'], troll:['troll','warrior'], darkelf:['darkelf','warrior'],
   skeleton:['skeleton','warrior'], vampire:['vampire',null], lich:['lich',null], ghoul:['ghoul',null], zombie:['zombie',null], demon:['demon',null], succubus:['succubus',null], werewolf:['werewolf',null],
   dwarfking:['dwarf','warrior'], arthur:['human','knight'], herakles:['human','barbarian'], oberon:['elf','ranger'], dungeonlord:['human',null], banshee:['banshee',null], ghost:['ghost',null],
-  dryad:['dryad',null], angel:['angel','priest'], guardian:['angel','paladin'], fairy:['fairy',null], yule:['gnome','thief'], golem:['golem',null] };
+  dryad:['dryad',null], angel:['angel','priest'], guardian:['angel','paladin'], fairy:['fairy',null], yule:['gnome','thief'], gnome:['gnome','worker'], golem:['golem',null] };
 // A class has no look of its own (user, November 2026): the look follows from what a creature wears; the class will only set what it prefers to take from the storage
 // (a warlock robe and pointed hat, a warrior plate, a hunter leather). Until clothes are things in the storage, what a creature wears comes from its kind (KIND_OUTFIT,
 // the outfits of svg-rig.js); c.outfit then holds what it has put on.
 const KIND_OUTFIT={ warlock:'warlock', wizard:'wizard', priest:'priest', darkknight:'darkknight', knight:'knight', paladin:'paladin', thief:'thief', archer:'archer', monk:'monk',
   worker:'worker', barbarian:'barbarian', elf:'ranger', dwarfking:'king', arthur:'king', oberon:'elfking', herakles:'lionpelt', dungeonlord:'darklord', angel:'whiterobe',
-  guardian:'paladin', yule:'yule' };
+  guardian:'paladin', yule:'yule', gnome:'tinker' };
 const outfitOf=c=>c.outfit!==undefined?c.outfit:(KIND_OUTFIT[c.kind]||null);
 const raceOf=c=>c.race||(RACE_CLASS[c.kind]||[])[0]||null;       // null: a creature without a race of its own (a beast, the imp)
 const classOf=c=>c.cls!==undefined?c.cls:((RACE_CLASS[c.kind]||[])[1]||null);
@@ -2369,7 +2372,7 @@ function restoreStats(obj, data){
 
 // Three sizes (small, normal, large): imps and flies are small, people and skeletons normal, dragons, giants and trolls large.
 const SIZE_SCALE={ small:0.7, normal:1, large:1.4 };
-const SIZE_CLASS={ imp:'small', fly:'small', goblin:'small', brood:'small', fairy:'small', wisp:'small', yule:'small',
+const SIZE_CLASS={ imp:'small', fly:'small', goblin:'small', brood:'small', fairy:'small', wisp:'small', yule:'small', gnome:'small',
   dragon:'large', giant:'large', troll:'large', golem:'large', demon:'large', griffin:'large', unicorn:'large', herakles:'large' };
 const sizeClassOf=kind=> SIZE_CLASS[kind]||'normal';
 const creatureScale=c=> SIZE_SCALE[sizeClassOf(c.kind||'imp')];
@@ -6161,7 +6164,7 @@ function drawParticles(){
 function emitFx(type,x,y,opts){ if(typeof FX!=='undefined') FX.emit(type,x,y,opts); }
 if(typeof FX!=='undefined') FX.solidAt=(tx,ty)=>{ if(!state||tx<0||ty<0||tx>=WORLD_COLS||ty>=WORLD_ROWS) return true; const ty_=state.grid[ty][tx].type; return ty_!=='floor' && ty_!=='water'; };
 // what comes out of a creature when it is hit: blood colour per kind (null = bone chips)
-const BLOOD={ imp:'#7a2a12', hound:'#8a1212', beetle:'#6a9a2c', fly:'#a0b030', warlock:'#7a3a9a', skeleton:null, ghoul:'#4a6a2a', zombie:'#4a6a2a', banshee:null, ghost:null, lich:null, lizard:'#4a7a2a', spider:'#5a8a3a', brood:'#8a2a4a', demon:'#c43a1c', dragon:'#8a2a24', unicorn:'#e8e0f0', angel:'#f0e8c0', fairy:'#ffe27a', wisp:null, phoenix:'#ff8a30', griffin:'#a02828', kitsune:'#a02828', yule:'#a02828', guardian:'#f0e8c0', darkelf:'#7a1a1a', vampire:'#5a0a0a', dryad:'#8ab030', golem:null, priest:'#7a1a1a', barbarian:'#b01818', thief:'#b01818', worker:'#b01818', wizard:'#b01818', knight:'#b01818' };
+const BLOOD={ imp:'#7a2a12', hound:'#8a1212', beetle:'#6a9a2c', fly:'#a0b030', warlock:'#7a3a9a', skeleton:null, ghoul:'#4a6a2a', zombie:'#4a6a2a', banshee:null, ghost:null, lich:null, lizard:'#4a7a2a', spider:'#5a8a3a', brood:'#8a2a4a', demon:'#c43a1c', dragon:'#8a2a24', unicorn:'#e8e0f0', angel:'#f0e8c0', fairy:'#ffe27a', wisp:null, phoenix:'#ff8a30', griffin:'#a02828', kitsune:'#a02828', yule:'#a02828', gnome:'#a02828', guardian:'#f0e8c0', darkelf:'#7a1a1a', vampire:'#5a0a0a', dryad:'#8ab030', golem:null, priest:'#7a1a1a', barbarian:'#b01818', thief:'#b01818', worker:'#b01818', wizard:'#b01818', knight:'#b01818' };
 function bloodOf(c){ const k=c.kind||'imp'; return k in BLOOD ? BLOOD[k] : '#b01818'; }
 // ---- feedback on every blow: a number (or "daneben") over the one struck, a marker on the crosshair when you strike in first person, a red flash when you are hit ----
 function combatText(att,def,kind,val,crit){
@@ -7241,6 +7244,7 @@ function heroGear(kind, level, boss, tierIdx){
   else if(kind==='dwarf'){ add('axe'); add(level>=4?'heavyArmor':'mediumArmor'); add('buckler'); }
   else if(kind==='giant'){ add('hammer'); }
   else if(kind==='dryad'){ add('wandBolt'); }
+  else if(kind==='gnome'){ add('crossbow'); add('lightArmor'); }
   return items;
 }
 

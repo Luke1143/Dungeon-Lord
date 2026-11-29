@@ -52,7 +52,7 @@ function arenaGear(c,g,i){
   const inst=id=>({ id, q:1, s:Math.floor(Math.random()*1e9) });
   if(g.gear==='none') return [];
   if(g.gear==='custom') return arenaSeedGear([g.weapon,g.weapon2,g.armor,g.shield].filter(id=>id&&ITEMS[id]).map(inst),g,i);
-  const geared=['barbarian','thief','elf','wizard','knight','archer','monk','paladin','dwarf','giant','dryad'];
+  const geared=['barbarian','thief','elf','wizard','knight','archer','monk','paladin','dwarf','giant','dryad','gnome'];
   if(geared.includes(c.kind)) return arenaSeedGear(heroGear(c.kind,c.level||1,false,Math.max(0,Math.min(3,g.tier===undefined?1:g.tier))),g,i);
   // the dark side's fighters get their usual pieces in the group's quality too (not always the crude starter), and whoever bears a weapon a light armour from plain quality on:
   // the same quality for everybody, whichever side the kind comes from

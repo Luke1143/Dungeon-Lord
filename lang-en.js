@@ -1333,4 +1333,8 @@ i18nRegister({"Thronsaal":"Throne Room",
 "Kopie ins Team legen":"Put a copy into the team",
 "Aussehen der Ausrüstung neu würfeln":"Reroll the look of the equipment",
 "Kämpfer entfernen":"Remove fighter",
-"+20 Erz & Eisen":"+20 ore & iron"});
+"+20 Erz & Eisen":"+20 ore & iron",
+"Gnom":"Gnome",
+"Gnome":"Gnomes",
+"Klein und flink, schießt mit der Armbrust und sprengt Mauern auf":"Small and quick, shoots a crossbow and blasts walls open",
+"Zipfelmütze und Kittel":"Pointed cap and smock"});
