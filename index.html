@@ -2991,7 +2991,8 @@ function warnStorageFull(goodId){
   state.storageWarnings[key]=true;
   const names={gold:'Gold', ore:'Erz', iron:'Eisen'};
   const throne=(()=>{ for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++) if(state.grid[y][x].room==='throne') return {x,y}; return {x:2,y:2}; })();
-  logEvent(`Euer Lager ist voll - ${names[goodId]||goodId} kann nicht mehr eingelagert werden!`, throne.x, throne.y);
+  if(!computeStorageSlots(goodId).length) logEvent(`Kein Lager nimmt ${names[goodId]||goodId} an — baut einen Lagerraum.`, throne.x, throne.y);       // (none at all is not full)
+  else logEvent(`Euer Lager ist voll - ${names[goodId]||goodId} kann nicht mehr eingelagert werden!`, throne.x, throne.y);
 }
 
 function clearStorageWarning(goodId){
@@ -8885,6 +8886,18 @@ canvas.addEventListener('mousemove', e=>{
 });
 // A drag marks the rock in its frame; it takes the marks away only when everything diggable in it is marked already (playtests, November 2026:
 // a second drag that started on a marked tile used to unmark the whole area without a word). A single click still toggles one tile.
+// Do the marks in this frame lead to the player's ground? Marked rock that touches own floor (side by side), or touches other marks that do, can be dug;
+// a mark out in the rock alone waits for ever (playtests: "marked tiles without a connection are ignored without a word")
+function marksReachable(x0,y0,x1,y1){
+  const seen=new Set(), q=[];
+  for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const t=state.grid[y][x]; if(t.marked){ seen.add(x+','+y); q.push([x,y]); } }
+  if(!q.length) return true;
+  while(q.length){ const [x,y]=q.pop();
+    for(const [nx,ny] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){ if(!inBounds(nx,ny)) continue; const t=state.grid[ny][nx];
+      if(t.type==='floor'&&t.owned) return true;
+      if(t.marked&&!seen.has(nx+','+ny)){ seen.add(nx+','+ny); q.push([nx,ny]); } } }
+  return false;
+}
 function digDragMode(a,b){
   const x0=Math.min(a.x,b.x), x1=Math.max(a.x,b.x), y0=Math.min(a.y,b.y), y1=Math.max(a.y,b.y);
   for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const t=state.grid[y]&&state.grid[y][x]; if(t&&isDiggable(t)&&!isHidden(x,y)&&!t.marked) return 'mark'; }
@@ -8951,7 +8964,7 @@ window.addEventListener('mouseup', e=>{
         }
       }
     }
-    setInspect(wantMark ? 'Bereich zum Graben markiert.' : 'Markierungen im Bereich entfernt.'); holdInspect(2500);
+    setInspect(wantMark ? (marksReachable(x0,y0,x1,y1) ? 'Bereich zum Graben markiert.' : 'Markiert, aber die Imps kommen nicht heran: die Markierung muss an euren Boden grenzen (nicht nur über Eck).') : 'Markierungen im Bereich entfernt.'); holdInspect(wantMark?4000:2500);
     draw(); updateUI(); markDirty();
   }
   dragStart=null; dragCurrent=null; dragMode=null;

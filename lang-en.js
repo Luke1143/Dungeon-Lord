@@ -1361,4 +1361,6 @@ i18nRegister({"Thronsaal":"Throne Room",
 "· {0} Ausrüstung (Rüstung {1})":"· {0} equipment (armor {1})",
 "· {0} zusätzliche Zauberer (Magie {1})":"· {0} extra mages (magic {1})",
 "Gold liegt jetzt im Hort des Thronsaals.":"The gold now lies in the throne room's hoard.",
-"Thronsaal — der Hort des Dungeon Lords: {0} von {1} Gold. Imps bringen Gold hierher oder ins Lager.":"Throne room — the Dungeon Lord's hoard: {0} of {1} gold. Imps bring gold here or to the storeroom."});
+"Thronsaal — der Hort des Dungeon Lords: {0} von {1} Gold. Imps bringen Gold hierher oder ins Lager.":"Throne room — the Dungeon Lord's hoard: {0} of {1} gold. Imps bring gold here or to the storeroom.",
+"Kein Lager nimmt {0} an — baut einen Lagerraum.":"No storeroom takes {0} — build a storeroom.",
+"Markiert, aber die Imps kommen nicht heran: die Markierung muss an euren Boden grenzen (nicht nur über Eck).":"Marked, but the imps cannot reach it: the marks must touch your ground (side by side, not just at a corner)."});
