@@ -2731,6 +2731,7 @@ function updateFog(){
   const see=(cx,cy,r)=>{ for(let y=Math.max(0,cy-r);y<=Math.min(WORLD_ROWS-1,cy+r);y++) for(let x=Math.max(0,cx-r);x<=Math.min(WORLD_COLS-1,cx+r);x++){ vis[y*WORLD_COLS+x]=1; g[y][x].seen=true; } };
   for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){ const t=g[y][x]; if(t.type==='floor'&&t.owned) see(x,y,FOG_TILE_RADIUS); }
   for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){ const t=g[y][x]; if(t.room==='portal'||t.room==='entrance'){ t.seen=true; vis[y*WORLD_COLS+x]=1; } }   // the way in is always in plain sight
+  for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){ const t=g[y][x]; if(t.type==='rock'&&t.gold) t.seen=true; }       // gold veins glitter through the dark: always seen (user, November 2026)
   state.imps.forEach(i=>see(Math.round(i.x),Math.round(i.y),FOG_UNIT_RADIUS));
   state.creatures.forEach(c=>{ if(c.faction!=='good') see(Math.round(c.x),Math.round(c.y),FOG_UNIT_RADIUS); });
   // A cave that still looks like rock must not hide a body walking in it: a creature standing in a lit, undiscovered cave tile, or any
@@ -2887,8 +2888,14 @@ function storageRoomTier(room){
   return roomWallReinforcement(room)>=0.9 ? 3 : 2; // 💎 wenn größtenteils verstärkt, sonst 💰
 }
 
+// The throne room is the Dungeon Lord's hoard (user, November 2026: "every dark lord is glad of gold in his hoard"): it keeps gold, nothing else, before any storeroom
+const THRONE_GOLD_CAP=3;
+const isGoldStore=t=>!!t&&(t.room==='storage'||t.room==='throne');
 function computeStorageSlots(goodId){
   const slots=[];
+  if(!goodId||goodId==='gold') computeRooms().filter(r=>r.type==='throne').forEach(room=>{
+    room.tiles.slice().sort((a,b)=> a.y-b.y || a.x-b.x).forEach(t=> slots.push({ x:t.x, y:t.y, cap:THRONE_GOLD_CAP, room, hoard:true }));
+  });
   computeRooms().filter(r=>r.type==='storage').forEach(room=>{
     if(goodId && !storageAccepts(room, goodId)) return;
     const tier=storageRoomTier(room);
@@ -2955,6 +2962,7 @@ function findStorageTile(imp, goodId){
   const test = goodId
     ? (x,y)=>{
         const t=state.grid[y][x];
+        if(goodId==='gold'&&t.room==='throne') return true;       // the hoard
         if(t.room!=='storage') return false;
         const room=computeRooms().find(r=>r.type==='storage' && r.tiles.some(ti=>ti.x===x&&ti.y===y));
         return room && storageAccepts(room, goodId);
@@ -4377,7 +4385,7 @@ function handleDemolishClick(x,y){
 
 function findStorageWithGold(c){
   if(state.gold<=0) return null;
-  return bfsFind(c.x, c.y, (x,y)=> state.grid[y][x].room==='storage');
+  return bfsFind(c.x, c.y, (x,y)=> isGoldStore(state.grid[y][x]));
 }
 
 // ===== Freizeit-Framework =====
@@ -8013,6 +8021,10 @@ function describeTile(t,x,y){
       const room=computeRooms().find(r=>r.type==='storage' && r.tiles.some(ti=>ti.x===x&&ti.y===y));
       return room ? describeStorage(room) : ROOM_TYPES.storage.label;
     }
+    if(t.room==='throne'){       // the hoard: what lies here, and how much it holds
+      const slots=computeStorageSlots('gold').filter(s=>s.hoard), cap=slots.reduce((n,s)=>n+s.cap,0), here=Math.min(cap,state.gold||0);
+      return `Thronsaal — der Hort des Dungeon Lords: ${gd(here)} von ${gd(cap)} Gold. Imps bringen Gold hierher oder ins Lager.`;
+    }
     if(t.room && ROOM_TYPES[t.room]){
       const def=ROOM_TYPES[t.room];
       if(t.room==='entrance'){
@@ -8498,7 +8510,7 @@ function handlePickClick(x,y){
       setInspect('Ihr haltet Gold in der Hand — legt es ins Lager oder belohnt damit eine Kreatur.');
       draw(); updateUI(); markDirty(); return;
     }
-    if(t.room==='storage' && state.gold>0){
+    if(isGoldStore(t) && state.gold>0){
       state.gold-=1;
       heldEntity={kind:'gold', obj:{kind:'gold'}};
       setInspect('Ihr habt Gold aus dem Lager genommen.');
@@ -8593,9 +8605,9 @@ function handlePickClick(x,y){
         state.looseItems.push(item);
         setInspect('Die Bestie beachtet das Gold gar nicht — es liegt jetzt am Boden.');
       }
-    } else if(target.room==='storage'){
+    } else if(isGoldStore(target)){
       state.gold+=1;
-      setInspect('Gold wurde ins Lager eingezahlt.');
+      setInspect(target.room==='throne'?'Gold liegt jetzt im Hort des Thronsaals.':'Gold wurde ins Lager eingezahlt.');
     } else {
       dropGold(x, y, 1);
       setInspect('Das Gold liegt nun auf dem Boden — Imps werden es einsammeln.');
@@ -8869,7 +8881,15 @@ canvas.addEventListener('mousemove', e=>{
   const {x,y}=tileFromEvent(e);
   if(!inBounds(x,y)) return;
   dragCurrent={x,y};
+  if(dragMode && !buildMode && !pickMode && !demolishMode) dragMode=digDragMode(dragStart,dragCurrent);       // the frame's colour says what the drag will do
 });
+// A drag marks the rock in its frame; it takes the marks away only when everything diggable in it is marked already (playtests, November 2026:
+// a second drag that started on a marked tile used to unmark the whole area without a word). A single click still toggles one tile.
+function digDragMode(a,b){
+  const x0=Math.min(a.x,b.x), x1=Math.max(a.x,b.x), y0=Math.min(a.y,b.y), y1=Math.max(a.y,b.y);
+  for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const t=state.grid[y]&&state.grid[y][x]; if(t&&isDiggable(t)&&!isHidden(x,y)&&!t.marked) return 'mark'; }
+  return 'unmark';
+}
 
 window.addEventListener('mouseup', e=>{
   if(e.button===0) fpHeld=false;
@@ -8912,7 +8932,7 @@ window.addEventListener('mouseup', e=>{
   } else if(!buildMode && !pickMode && !demolishMode && dragMode){
     const x0=Math.min(dragStart.x,end.x), x1=Math.max(dragStart.x,end.x);
     const y0=Math.min(dragStart.y,end.y), y1=Math.max(dragStart.y,end.y);
-    const wantMark = dragMode==='mark';
+    const wantMark = digDragMode(dragStart,end)==='mark';
     for(let yy=y0; yy<=y1; yy++){
       for(let xx=x0; xx<=x1; xx++){
         const t=state.grid[yy][xx];

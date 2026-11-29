@@ -1359,4 +1359,6 @@ i18nRegister({"Thronsaal":"Throne Room",
 "· Heldenstufe +{0} (Ausbildung {1})":"· Hero level +{0} (training {1})",
 "· {0} Wellen (Befestigung {1})":"· {0} waves (fortification {1})",
 "· {0} Ausrüstung (Rüstung {1})":"· {0} equipment (armor {1})",
-"· {0} zusätzliche Zauberer (Magie {1})":"· {0} extra mages (magic {1})"});
+"· {0} zusätzliche Zauberer (Magie {1})":"· {0} extra mages (magic {1})",
+"Gold liegt jetzt im Hort des Thronsaals.":"The gold now lies in the throne room's hoard.",
+"Thronsaal — der Hort des Dungeon Lords: {0} von {1} Gold. Imps bringen Gold hierher oder ins Lager.":"Throne room — the Dungeon Lord's hoard: {0} of {1} gold. Imps bring gold here or to the storeroom."});
