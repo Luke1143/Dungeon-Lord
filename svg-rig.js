@@ -971,6 +971,14 @@ const SvgRig=(()=>{
     wisp:{ hover:26, body:[], legs:[], head:null, glow:{ at:[0,-30,0], r:4 }, tail:{ from:[-30,-2], len:10, lift:4, curl:2, r:1.6, count:3, fill:'glowOuter' }, shadow:[3,3],
       skins:BK([['#a0e0ff','#c8f0ff','#5aa0c8'],['#c0ffb0','#e0ffd8','#70c060'],['#ffe0a0','#fff0c8','#c8a050']]), base:{ eye:'#ffffff', glow:'rgba(180,240,255,0.65)', glowOuter:'rgba(160,220,255,0.3)' } }
   };
+  // the imp in the kit (user, November 2026: "convert the imp, but keep its style as well as you can"): small, a big round head sunk between the shoulders,
+  // big glowing amber eyes in dark sockets, heavy brows, pointed ears that grow with its level, claws, a tail with a spade, a ragged loincloth, the sack on its back
+  // (gold or ore in it) and the pick in its hand
+  HUMANOIDS.impB=KIT_BASE({ px:48, height:0.6, hipY:-13, bodyH:[17,2], hip:[6.4,1], sh:[7.4,1], legW:[5.8,0.8], head:{ w:[6.6,0.5], h:[16,1] }, hand:[2.8,0.3], handOut:0, handGap:1, neckK:0.05, neckW:1.7, headSink:4.5, armK:0.9, pad:4, weaponK:0.95,
+    face:'imp', ears:'imp', hair:null, beard:false, coif:false, clothed:false, kit3d:{ muscles:false, belly:true }, feet3d:['claws'], tail:'spade', sack:true, worker:true, cloth:true, belt:'rope', helm:'plain',
+    weapons:['pick','club'], weapon:'pick', presets:IMP_PRESETS, base:Object.assign({},HUMAN_BASE,{ cloth:'#2e140c', leather:'#3a2014', belt:'#5a4228', sack:'#8a7452', rope:'#8a1a10', gold:'#d8a838', ore:'#8a929c', socket:'#120604', bone:'#d2c29a', brow:'#260a04', mouth:'#160403', faceLine:'rgba(40,10,4,0.55)', line:'#080403' }),
+    skins:[{ skin:'#8c3a1c', light:'#a8522a', dark:'#46160a', leg:'#7a3018', brow:'#2a0c06' },{ skin:'#7a3219', light:'#94431f', dark:'#3e140a', leg:'#6a2b15', brow:'#260a04' },{ skin:'#5a3a34', light:'#6e4a42', dark:'#2a1714', leg:'#4e322d', brow:'#1a0d0b' }],
+    hairs:null, eye:['#ffb020','#c4f4ff'], glow:[[255,150,30],[120,220,255]], glowA:0.48 });
   // one way for every figure (user, November 2026): the human, the ork and the fantasy skeleton too are drawn only from the kit of parts in space, like all the
   // others; the flat drawings (realShapes, humanoidShapes) stay for the imp and the old kinds of the workshop, and as the body plan's measures
   HUMANOIDS.human.only3d=true; HUMANOIDS.orkB.only3d=true; HUMANOIDS.skeleton2.only3d=true; HUMANOIDS.skeleton2.side=false;
@@ -1547,6 +1555,7 @@ const Rig3D=(()=>{
     }
     F.solid(up,'skin',{ bias:-1.2*u, sw:0.9 }); F.solid(lo,'skin',{ bias:-1.3*u, sw:0.9 });
     const kt=K.kit3d||(K.feral?{ strap:true, teeth:true, wrap:true }:{});       // what the bare trunk shows and wears (the kind's entry)
+    if(kt.belly){ const b=by([0,topY+bodyH*0.62,1.6*u]); F.solid([[b,[wC*0.95,bodyH*0.3,3.6*u]]],'light',{ bias:-1.1*u, sw:0.8 }); }       // a round belly (the imp's)
     // the muscles' edges on the chest's ellipsoid (where they face us), or the ribs of a thin one
     const [cc,cr]=ch, on=(x,y)=>{ const q=1-Math.pow(x/cr[0],2)-Math.pow((y-cc[1])/cr[1],2), z=cc[2]+cr[2]*Math.sqrt(Math.max(0.02,q)); return [[x,y,z],norm([x/cr[0]/cr[0],(y-cc[1])/cr[1]/cr[1],(z-cc[2])/cr[2]/cr[2]])]; };
     const edge=(f,n)=>{ const P=[], N=[]; for(let i=0;i<=n;i++){ const [p,m]=f(i/n); P.push(p); N.push(m); } F.thin(P,N,0.5,'faceLine',-1.2*u+0.05); };
@@ -1608,6 +1617,7 @@ const Rig3D=(()=>{
   const HEAD3D={
     human:(X,Yh,Z,h,hc)=>[[hc,[X(1.0),0.44*h,Z(0.56)-hc[2]]],[[0,Yh(0.74),Z(0.2)],[X(0.8),0.22*h,Z(0.44)-hc[2]]]],       // the vault and the face, the jaw narrower
     goblin:(X,Yh,Z,h,hc)=>[[hc,[X(1.0),0.42*h,Z(0.5)-hc[2]]],[[0,Yh(0.62),Z(0.22)],[X(0.92),0.14*h,Z(0.38)-hc[2]]],[[0,Yh(0.84),Z(0.26)],[X(0.5),0.16*h,Z(0.34)-hc[2]]]],       // the goblin's: a broad vault, wide cheeks, a pointed chin
+    imp:(X,Yh,Z,h,hc)=>[[hc,[X(1.0),0.46*h,Z(0.62)-hc[2]]],[[0,Yh(0.8),Z(0.3)],[X(0.7),0.22*h,Z(0.5)-hc[2]]]],       // the imp's: a broad round dome, a small pointed chin
     wolf:(X,Yh,Z,h,hc)=>[[hc,[X(1.0),0.4*h,Z(0.5)-hc[2]]],[[0,Yh(0.66),Z(0.78)],[X(0.48),0.15*h,Z(0.48)-hc[2]]],[[0,Yh(0.8),Z(0.62)],[X(0.42),0.1*h,Z(0.4)-hc[2]]]],       // the werewolf's: a wolf's skull, a long snout
     brute:(X,Yh,Z,h,hc)=>[[[hc[0],hc[1]+0.04*h,hc[2]],[X(1.0),0.36*h,Z(0.5)-hc[2]]],[[0,Yh(0.76),Z(0.26)],[X(1.02),0.24*h,Z(0.5)-hc[2]]]],       // the troll's: a low vault, a massive jaw pushed forward
     fine:(X,Yh,Z,h,hc)=>[[hc,[X(0.96),0.45*h,Z(0.55)-hc[2]]],[[0,Yh(0.76),Z(0.2)],[X(0.7),0.2*h,Z(0.42)-hc[2]]]],       // the elf's and the vampire's: narrow, high cheekbones, a pointed chin
@@ -1615,6 +1625,7 @@ const Rig3D=(()=>{
   };
   const FACE3D={ human:{ head:'human', eyes:'human', brow:'thin', nose:'human', mouth:'lips' }, orkFeral:{ head:'long', eyes:'glow', brow:'heavy', nose:'flat', mouth:'wide', tusks:true, paint:true },
     goblin:{ head:'goblin', eyes:'slit', brow:'heavy', nose:'hook', mouth:'grin' },
+    imp:{ head:'imp', eyes:'big', brow:'heavy', mouth:'wide' },
     banshee:{ head:'fine', eyes:'glow', brow:'thin', nose:'human', mouth:'wide' },
     golem:{ head:'brute', eyes:'glow', brow:'heavy' },
     brute:{ head:'brute', eyes:'glow', brow:'heavy', nose:'flat', mouth:'wide', tusks:true },
@@ -1632,6 +1643,9 @@ const Rig3D=(()=>{
       // narrow almond eyes, slanted, glowing in their own colour (the elf's, the vampire's)
       almond(F,c){ const { X, Yh, Z, h, on }=c; [-1,1].forEach(s=>{ const e=[s*X(0.36),Yh(0.47),Z(0.5)], n=norm([s*0.32,0,0.95]), sl=[[-1,0.3],[-0.2,-0.6],[1,-0.5],[0.4,0.5]].map(([x,y])=>[s*x,y]);
         F.patch(e,n,X(0.24),0.05*h,'socket',{ bias:on(e,0.05), sw:0, shape:sl }); F.patch(e,n,X(0.18),0.035*h,'glow',{ bias:on(e,0.055), sw:0, shape:sl }); F.patch(e,n,X(0.1),0.026*h,'eye',{ bias:on(e,0.06), sw:0, shape:sl }); }); },
+      // the imp's: big round eyes glowing deep in dark sockets
+      big(F,c){ const { X, Yh, Z, h, on }=c; [-1,1].forEach(s=>{ const e=[s*X(0.42),Yh(0.52),Z(0.54)], n=norm([s*0.32,0,0.95]);
+        F.patch(e,n,X(0.4),0.19*h,'socket',{ bias:on(e,0.05), sw:0 }); F.patch(e,n,X(0.31),0.15*h,'glow',{ bias:on(e,0.055), sw:0 }); F.patch(e,n,X(0.21),0.1*h,'eye',{ bias:on(e,0.06), sw:0.35 }); F.patch(e,n,X(0.06),0.035*h,'pupil',{ bias:on(e,0.065), sw:0 }); }); },
       // big almond eyes, yellow, slanted up and out, the pupil a slit
       slit(F,c){ const { X, Yh, Z, h, on }=c; [-1,1].forEach(s=>{ const e=[s*X(0.4),Yh(0.47),Z(0.45)], n=norm([s*0.4,0,0.92]), sl=[[-1,0.35],[-0.3,-0.55],[1,-0.85],[0.6,0.45]].map(([x,y])=>[s*x,y]);
         F.patch(e,n,X(0.3),0.075*h,'socket',{ bias:on(e,0.05), sw:0, shape:sl }); F.patch(e,n,X(0.24),0.055*h,'eye',{ bias:on(e,0.055), sw:0.35, shape:sl }); F.patch(add(e,[0,-0.004*h,0]),n,X(0.035),0.045*h,'pupil',{ bias:on(e,0.06), sw:0 }); }); } },
@@ -1666,7 +1680,12 @@ const Rig3D=(()=>{
       if((gn.bemalung===undefined?0.5:gn.bemalung)>=0.5){ F.patch([0,Yh(0.48),Z(0.47)],[0,0,1],X(0.92),0.075*h,'paint',{ bias:on([0,Yh(0.48),Z(0.47)],0.045), sw:0, shape:[[-1,-0.6],[1,-0.6],[1,1],[-1,1]] });
         [-1,1].forEach(s=>F.patch([s*X(0.22),Yh(0.88),Z(0.5)],[0,0.3,1],X(0.06),0.08*h,'paint',{ bias:on([0,Yh(0.88),Z(0.5)],0.07), sw:0 })); }
       else { const P=[[X(0.25),Yh(0.36),Z(0.47)],[X(0.45),Yh(0.55),Z(0.43)],[X(0.55),Yh(0.68),Z(0.4)]]; F.thin(P,P.map(()=>norm([0.3,0,0.95])),0.6,'scar',on(P[1],0.08)); } },
-    ears:{ // the wolf's: pointed, upright on the top of the head
+    ears:{ // the imp's: out to the side with a kink at the tip (or broad lobes, by the gene), growing with its level
+      imp(F,c){ const { X, Yh, Z, h, gn, lvl }=c, g=Math.min(1.6,1+0.06*((lvl||1)-1)), lobe=gn.ohren==='lappen';
+        [-1,1].forEach(s=>{ const x=v=>s*X(0.9+(v-0.9)*g), q=lobe?[[x(0.9),Yh(0.36),Z(0.05)],[x(1.35),Yh(0.26),Z(-0.05)],[x(1.6),Yh(0.42),Z(-0.12)],[x(1.45),Yh(0.66),Z(-0.12)],[x(0.95),Yh(0.66),Z(-0.02)]]
+          :[[x(0.9),Yh(0.36),Z(0.05)],[x(1.45),Yh(0.3),Z(-0.05)],[x(1.8),Yh(0.16),Z(-0.12)],[x(1.62),Yh(0.42),Z(-0.12)],[x(0.95),Yh(0.64),Z(-0.02)]];
+          F.plate(q,'skin',{ bias:0 }); F.plate([q[0],q[1],q[3],q[4]].map(p=>[p[0]*0.97,p[1]+0.01*h,p[2]]),'dark',{ bias:0.01, sw:0 }); }); },
+      // the wolf's: pointed, upright on the top of the head
       wolf(F,c){ const { X, Yh, Z, h }=c; [-1,1].forEach(s=>{ F.plate([[s*X(0.35),Yh(0.12),Z(0.0)],[s*X(0.85),Yh(-0.38),Z(-0.15)],[s*X(0.95),Yh(0.22),Z(-0.2)]],'skin',{ bias:0 });
         F.plate([[s*X(0.48),Yh(0.1),Z(0.02)],[s*X(0.82),Yh(-0.26),Z(-0.12)],[s*X(0.86),Yh(0.16),Z(-0.15)]],'dark',{ bias:0.01, sw:0 }); }); },
       // the elf's: long, narrow, up and back
@@ -1889,9 +1908,9 @@ const Rig3D=(()=>{
       F.patch(by([s*wHip*0.42,hipY-1.6*u,1.1*u]),norm([s*0.5,0,0.85]),wHip*0.15,0.8*u,'socket',{ bias:0.05 }); F.patch(by([s*wHip*0.42,hipY-1.6*u,0.9*u]),norm([-s*0.5,0,-0.85]),wHip*0.15,0.8*u,'socket',{ bias:0.05 }); });
     if(!cv.chest&&!flesh&&!robed) F.plate([[-2.2*u,hipY-6.6*u,-2.0*u],[2.2*u,hipY-6.6*u,-2.0*u],[0.9*u,hipY-2.8*u,-2.2*u],[0,hipY-2.1*u,-2.0*u],[-0.9*u,hipY-2.8*u,-2.2*u]].map(by),'skin',{ bias:-0.1 });
     // the skull: a hull of the vault and the face, the sockets, the nose's hole, the cheekbones, the teeth, the crack; the jaw a band below (it drops when it roars)
-    const zH=(K.headFwd||0)*u, hc=[0,top+0.45*h+Y0,zH], X=x=>x*aw, Yh=y=>top+y*h+Y0, Z=z=>z*hd+zH, hy=Math.sin(w+0.6)*0.8*walkK;
+    const zH=(K.headFwd||0)*u, yS=(K.headSink||0)*u, hc=[0,top+0.45*h+Y0+yS,zH], X=x=>x*aw, Yh=y=>top+y*h+Y0+yS, Z=z=>z*hd+zH, hy=Math.sin(w+0.6)*0.8*walkK;
     let sk;
-    if(flesh) sk=fleshHead(F,{ A, K, G, u, h, Y0, by, X, Yh, Z, hc, gn, wild:(pl.t&&pl.t.wild)||0.5, roar, cv });
+    if(flesh) sk=fleshHead(F,{ A, K, G, u, h, Y0, by, X, Yh, Z, hc, gn, wild:(pl.t&&pl.t.wild)||0.5, roar, cv, lvl:(pl.spec&&pl.spec.level)||1 });
     else {
     F.solid([[hc,[X(1.0),0.43*h,Z(0.48)]],[[0,Yh(0.7),Z(0.22)],[X(0.82),0.13*h,Z(0.26)]]],'skin',{ sw:0.9 });
     sk=F.items[F.items.length-1].dep;
@@ -1928,6 +1947,9 @@ const Rig3D=(()=>{
     if(K.lower==='robe') fleshRobe(F,{ A, K, u, Y0, wAt, wC, legs });
     if(flesh&&(K.cape||K.collar)) fleshCape(F,{ A, K, G, u, Y0, by, aw, legs, walkK, w });
     if(K.wings) wings3d(F,{ A, K, u, Y0, by, t:st.t||0 });
+    if(K.sack&&G.load&&G.load!=='none'){ const S=by([wSh*0.7,topY-0.5*u,-5.4*u]), O=by([wSh*1.25,topY-10*u,-3.4*u]);       // the imp's sack on its back, over its shoulder, tied with a red cord, gold or ore showing at its mouth
+      F.solid([[S,[6.6*u,7.8*u,4.8*u]]],'sack',{ bias:-0.6*u, sw:0.9 }); F.tube(add(S,[2*u,-6*u,1*u]),O,3.8*u,2.6*u,2*u,'sack',{ bias:-0.55*u });
+      F.ball(add(O,[0,1.4*u,0]),1.3*u,'rope',{ bias:-0.5*u }); [[-0.8,-0.6],[0.6,-0.9],[0,-1.5]].forEach(([dx,dy])=>F.ball(add(O,[dx*u,dy*u,0.2*u]),0.9*u,G.load==='ore'?'ore':'gold',{ bias:-0.45*u })); }
     if(K.quiver){ const q0=by([wSh*0.35,topY+0.2*u,-3.2*u]), q1=by([-wSh*0.15,topY+12*u,-3.6*u]); F.tube(q0,q1,1.3*u,1.2*u,1.1*u,'leather',{ bias:-0.5*u });       // the quiver on the back, the arrows' feathers out of it
       [-0.5,0,0.5].forEach(k=>{ const a=add(q0,[k*0.8*u,0,0]); F.tube(a,add(a,[0.6*u,-2.6*u,-0.2*u]),0.45*u,0.4*u,0.2*u,'fletch',{ bias:-0.45*u }); }); }
     if(K.tail) tail3d(F,{ A, K, u, Y0, by, w, walkK });
@@ -2105,7 +2127,7 @@ const SvgOrkViewer=(()=>{
     SvgRig.canvas(g,rig,P,k,c.width*0.42,c.height-2*k); snap(g,c.width,c.height); return c;
   }
   const OUTFIT_NAME={ king:'Königsornat', elfking:'Gewand des Elfenkönigs', lionpelt:'Löwenfell', darklord:'Rüstung des Dungeon Lords', whiterobe:'Weiße Robe', yule:'Rote Kapuze', barbarian:'Fell und Riemen', warlock:'Robe mit Kapuze', wizard:'Robe mit Spitzhut', priest:'Robe mit Stola', shaman:'Zahnkette und Wickel', knight:'Plattenpanzer mit Visier', darkknight:'Schwarzer Plattenpanzer', paladin:'Plattenpanzer mit weißem Umhang', thief:'Kapuze und Tuch', archer:'Kapuze und Köcher', ranger:'Wams und Köcher', monk:'Kutte', worker:'Hemd und Hose' };       // what a figure can wear (svg-rig OUTFITS)
-  const KIND_NAME={ hound:'Höllenhund', lizard:'Echse', spider:'Spinne', beetle:'Käfer', fly:'Fliege', brood:'Dämonenbrut', dragon:'Drache', griffin:'Greif', unicorn:'Einhorn', phoenix:'Phönix', kitsune:'Kitsune', wisp:'Irrlicht', human:'Mensch', ork:'Ork (alt)', imp:'Imp', goblin:'Goblin (alt)', goblinB:'Goblin', troll:'Troll (alt)', trollB:'Troll', darkelf:'Dunkelelf (alt)', darkelfB:'Dunkelelf', vampire:'Vampir (alt)', vampireB:'Vampir', warlock:'Warlock (alt)', warlockB:'Warlock', knight:'Ritter', paladin:'Paladin', barbarian:'Barbar', thief:'Dieb', wizard:'Zauberer', archer:'Bogenschütze', monk:'Mönch', worker:'Handwerker', elf:'Elfenkrieger', dwarf:'Zwerg', giant:'Riese', banshee:'Banshee', ghost:'Geist', dryad:'Dryade', angel:'Engel', fairy:'Fee', gnome:'Wichtel', golem:'Golem', ghoul:'Ghul', zombie:'Zombie', priest:'Dunkler Priester', darkknight:'Dunkler Ritter', succubus:'Succubus', demon:'Dämon', lich:'Lich', werewolf:'Werwolf', skeleton2:'Skelett (Fantasy)', skeleton:'Skelett', orkB:'Ork' }, STYLE_NAME={ aasfresser:'Aasfresser', graeber:'Gräber', frisch:'Frisch', verwest:'Verwest', kantor:'Kantor', eiferer:'Eiferer', eisern:'Eisern', gefallen:'Gefallen', verfuehrerin:'Verführerin', dornen:'Dornen', brut:'Brut', fuerst:'Fürst', gelehrter:'Gelehrter', koenig:'König', grau:'Grau', schwarzpelz:'Schwarzpelz', pirscher:'Pirscher', schinder:'Schinder', veteran:'Veteran', soeldner:'Söldner', bauer:'Bauer', bestie:'Bestie', wicht:'Wicht', knolle:'Knolle', krieger:'Krieger', brocken:'Koloss', spaeher:'Späher', flitzer:'Flitzer', grinser:'Grinser', fels:'Fels', moor:'Moor', klinge:'Klinge', hexe:'Hexe', graf:'Graf', bleich:'Bleich', seher:'Seher', irrer:'Irrer', alt:'Uralt', eigen:'Eigen' }, WEAPON_NAME={ none:'keine', axe:'Axt', club:'Keule', sword:'Schwert', pick:'Spitzhacke', hammer:'Hammer', dagger:'Dolch', spear:'Speer', bow:'Bogen', staff:'Stab' };
+  const KIND_NAME={ hound:'Höllenhund', lizard:'Echse', spider:'Spinne', beetle:'Käfer', fly:'Fliege', brood:'Dämonenbrut', dragon:'Drache', griffin:'Greif', unicorn:'Einhorn', phoenix:'Phönix', kitsune:'Kitsune', wisp:'Irrlicht', human:'Mensch', ork:'Ork (alt)', imp:'Imp (alt)', impB:'Imp', goblin:'Goblin (alt)', goblinB:'Goblin', troll:'Troll (alt)', trollB:'Troll', darkelf:'Dunkelelf (alt)', darkelfB:'Dunkelelf', vampire:'Vampir (alt)', vampireB:'Vampir', warlock:'Warlock (alt)', warlockB:'Warlock', knight:'Ritter', paladin:'Paladin', barbarian:'Barbar', thief:'Dieb', wizard:'Zauberer', archer:'Bogenschütze', monk:'Mönch', worker:'Handwerker', elf:'Elfenkrieger', dwarf:'Zwerg', giant:'Riese', banshee:'Banshee', ghost:'Geist', dryad:'Dryade', angel:'Engel', fairy:'Fee', gnome:'Wichtel', golem:'Golem', ghoul:'Ghul', zombie:'Zombie', priest:'Dunkler Priester', darkknight:'Dunkler Ritter', succubus:'Succubus', demon:'Dämon', lich:'Lich', werewolf:'Werwolf', skeleton2:'Skelett (Fantasy)', skeleton:'Skelett', orkB:'Ork' }, STYLE_NAME={ aasfresser:'Aasfresser', graeber:'Gräber', frisch:'Frisch', verwest:'Verwest', kantor:'Kantor', eiferer:'Eiferer', eisern:'Eisern', gefallen:'Gefallen', verfuehrerin:'Verführerin', dornen:'Dornen', brut:'Brut', fuerst:'Fürst', gelehrter:'Gelehrter', koenig:'König', grau:'Grau', schwarzpelz:'Schwarzpelz', pirscher:'Pirscher', schinder:'Schinder', veteran:'Veteran', soeldner:'Söldner', bauer:'Bauer', bestie:'Bestie', wicht:'Wicht', knolle:'Knolle', krieger:'Krieger', brocken:'Koloss', spaeher:'Späher', flitzer:'Flitzer', grinser:'Grinser', fels:'Fels', moor:'Moor', klinge:'Klinge', hexe:'Hexe', graf:'Graf', bleich:'Bleich', seher:'Seher', irrer:'Irrer', alt:'Uralt', eigen:'Eigen' }, WEAPON_NAME={ none:'keine', axe:'Axt', club:'Keule', sword:'Schwert', pick:'Spitzhacke', hammer:'Hammer', dagger:'Dolch', spear:'Speer', bow:'Bogen', staff:'Stab' };
   // the genes (every humanoid: every look between the presets)
   const GENES=[['kopf','Kopfgröße'],['kopfForm','Kopf: oval, rund, eckig'],['kinn','Kinn spitz'],['koerperForm','Körper: oval, rund, eckig'],['beinForm','Beine: oval, rund, eckig'],['fuss','Füße'],['tief','Kopf tief'],['koerper','Körper rund'],['beine','Beine lang'],['augen','Augen groß'],['haut','Hautton'],['augenFarbe','Augenfarbe'],['haar','Haarfarbe'],['bart','Bart'],['bemalung','Bemalung']];
   const TRAITS=[['klug','Klugheit','Kopf'],['stark','Stärke','Schultern'],['flink','Gewandtheit','Beine'],['wild','Wildheit','Hauer']];
