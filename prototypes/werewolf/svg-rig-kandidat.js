@@ -870,7 +870,7 @@ const SvgRig=(()=>{
     skins:SK3(['#8a2a1c','#a43a28','#4a120a','#5a1a10','#1a0604'],['#6a2a2a','#843a38','#3a1212','#4a1a18','#1a0606'],['#9a4a1c','#b45e2a','#561e0a','#5a2a10','#1e0a04']), hairs:null, eye:['#ffd040','#ff8020'], glow:[[255,208,64],[255,128,32]], glowA:0.5 });
   HUMANOIDS.lich=Object.assign({},HUMANOIDS.skeleton2,{ only3d:true, rig3d:true, flesh3d:false, side:false, robeTop:true, lower:'robe', sleeves:true, crown:true, eyeGlow:true, clothed:true, weapons:['staff','dagger'], weapon:'staff', presets:P2W.lich,
     base:Object.assign({},HUMANOIDS.skeleton2.base,{ tunic:'#2a1e3a', tunicDark:'#160e20', trim:'#b08a3a', gold:'#c8a048' }), eye:['#80f0ff','#a0ff80'], glow:[[120,240,255],[160,255,128]], glowA:0.55 });
-  HUMANOIDS.werewolf=KIT_BASE({ px:64, height:1.2, hipY:-42, bodyH:[31,3], hip:[8,1], sh:[17,1.6], legW:[8.5,1], head:{ w:[5.6,0.4], h:[13,0.8] }, hand:[4.0,0.4], handOut:1.5, handGap:1.4, handDrop:15, armK:1.5, headFwd:2.5, headSink:5, lean:0.42, fur:true, neckK:0.4, neckW:1.5, pad:6,
+  HUMANOIDS.werewolf=KIT_BASE({ px:64, height:1.2, hipY:-42, bodyH:[31,3], hip:[8,1], sh:[17,1.6], legW:[8.5,1], head:{ w:[5.6,0.4], h:[13,0.8] }, hand:[5.2,0.4], handOut:1.5, handGap:1.4, handDrop:15, armK:1.5, headFwd:2.5, headSink:5, lean:0.42, fur:true, digi:true, limbK:1.3, neckK:0.4, neckW:1.5, pad:6,
     weaponK:1.3, shieldK:1.8, pauldronK:1.3, face:'wolf', ears:'wolf', hair:null, ruff:true, tail:'fur', claws:true, kit3d:{ muscles:true }, feet3d:['claws'], clothed:false, cloth:true, coif:false, belt:'rope', helm:'plain',
     weapons:['club','axe'], weapon:'none', presets:P2W.werewolf, base:Object.assign({},HUMAN_BASE,{ cloth:'#3a3026', void:'#0a0806', mouth:'#1a0a08', faceLine:'rgba(20,16,12,0.55)' }),
     skins:SK3(['#7a6a58','#94846e','#3e3226','#5a4a3a','#1a1410'],['#4a3e36','#625448','#2a221c','#3a2e26','#100c0a'],['#9a7650','#b48e64','#5a4026','#6a4c30','#1e140c']), hairs:['#3e3024','#1e1814','#5e3c20'], eye:['#ffd040','#ff8a30'], glow:[[255,208,64],[255,138,48]], glowA:0.45 });
@@ -1630,7 +1630,7 @@ const Rig3D=(()=>{
     human:(X,Yh,Z,h,hc)=>[[hc,[X(1.0),0.44*h,Z(0.56)-hc[2]]],[[0,Yh(0.74),Z(0.2)],[X(0.8),0.22*h,Z(0.44)-hc[2]]]],       // the vault and the face, the jaw narrower
     goblin:(X,Yh,Z,h,hc)=>[[hc,[X(1.0),0.42*h,Z(0.5)-hc[2]]],[[0,Yh(0.62),Z(0.22)],[X(0.92),0.14*h,Z(0.38)-hc[2]]],[[0,Yh(0.84),Z(0.26)],[X(0.5),0.16*h,Z(0.34)-hc[2]]]],       // the goblin's: a broad vault, wide cheeks, a pointed chin
     imp:(X,Yh,Z,h,hc)=>[[hc,[X(1.0),0.46*h,Z(0.62)-hc[2]]],[[0,Yh(0.8),Z(0.3)],[X(0.7),0.22*h,Z(0.5)-hc[2]]]],       // the imp's: a broad round dome, a small pointed chin
-    wolf:(X,Yh,Z,h,hc)=>[[hc,[X(1.0),0.4*h,Z(0.5)-hc[2]]],[[0,Yh(0.64),Z(0.9)],[X(0.56),0.2*h,Z(0.62)-hc[2]]],[[0,Yh(0.72),Z(1.3)],[X(0.4),0.15*h,Z(0.5)-hc[2]]],[[0,Yh(0.86),Z(0.62)],[X(0.46),0.12*h,Z(0.44)-hc[2]]]],       // the werewolf's: a wolf's skull, a long snout
+    wolf:(X,Yh,Z,h,hc)=>[[hc,[X(1.0),0.4*h,Z(0.5)-hc[2]]],[[0,Yh(0.62),Z(0.9)],[X(0.62),0.25*h,Z(0.62)-hc[2]]],[[0,Yh(0.7),Z(1.25)],[X(0.46),0.19*h,Z(0.5)-hc[2]]],[[0,Yh(0.86),Z(0.62)],[X(0.46),0.12*h,Z(0.44)-hc[2]]]],       // the werewolf's: a wolf's skull, a long snout
     brute:(X,Yh,Z,h,hc)=>[[[hc[0],hc[1]+0.04*h,hc[2]],[X(1.0),0.36*h,Z(0.5)-hc[2]]],[[0,Yh(0.76),Z(0.26)],[X(1.02),0.24*h,Z(0.5)-hc[2]]]],       // the troll's: a low vault, a massive jaw pushed forward
     fine:(X,Yh,Z,h,hc)=>[[hc,[X(0.96),0.45*h,Z(0.55)-hc[2]]],[[0,Yh(0.76),Z(0.2)],[X(0.7),0.2*h,Z(0.42)-hc[2]]]],       // the elf's and the vampire's: narrow, high cheekbones, a pointed chin
     long:(X,Yh,Z,h,hc)=>[[hc,[X(0.98),0.42*h,Z(0.5)-hc[2]]],[[0,Yh(0.78),Z(0.14)],[X(0.9),0.2*h,Z(0.44)-hc[2]]],[[0,Yh(0.52),Z(0.2)],[X(1.0),0.1*h,Z(0.32)-hc[2]]]]       // the ork's: long, the cheekbones high, the jaw broad
@@ -1763,7 +1763,7 @@ const Rig3D=(()=>{
     if(facing) ['eyes','brow','nose','mouth'].forEach(k=>{ const f=fc[k]&&PART3D[k][fc[k]]; if(f) f(F,p); });
     if(K.fangs) PART3D.fangs(F,p);
     if(K.wounds&&F.faces([0,0,1])>0){ const q=[X(0.45),Yh(0.66),Z(0.45)]; F.patch(q,norm([0.5,0,0.85]),X(0.2),0.06*h,'wound',{ bias:p.on(q,0.06), sw:0.4 }); }       // the zombie's torn cheek
-    if(K.ruff){ const q=by([0,topY-0.2*u,-0.6*u]); F.solid([[q,[A.wSh*0.62,2.6*u,3.6*u]],[[0,Yh(0.95),Z(-0.1)],[X(1.1),0.16*h,Z(0.4)-hc[2]]]],'hair',{ bias:-0.6, sw:0.85 }); }       // the werewolf's ruff of fur round the neck
+    if(K.ruff){ const q=by([0,topY-(K.lean?2.4:0.2)*u,-(K.lean?1.6:0.6)*u]), rs=K.lean?1.0:1; F.solid([[q,[A.wSh*0.66*rs,2.6*u*(K.lean?1.5:1),3.6*u*rs]],[[0,Yh(0.95),Z(-0.1)],[X(1.1),0.16*h,Z(0.4)-hc[2]]]],'hair',{ bias:-0.6, sw:0.85 }); }       // the werewolf's ruff of fur round the neck
     if(fc.paint&&facing) PART3D.paint(F,p); if(fc.tusks) PART3D.tusks(F,p);
     if(K.beard) PART3D.beard(F,p);
     const hooded=K.hood==='cowl'&&!G.helmet;
@@ -1779,12 +1779,15 @@ const Rig3D=(()=>{
     if(cv.greaves) return;       // under the greaves
     const ft=gn.fuss===undefined?0.5:gn.fuss, FT=K.feet3d||(K.feral?['claws','wrapped']:['bare','boots']), foot=FT[Math.min(FT.length-1,Math.floor(ft*FT.length))];       // the feet by the gene, from the kind's list
     if(K.lower!=='robe'){ F.tube(H,Kn,lw*0.6*k,lw*0.5*k,lw*0.38*k,f); F.ball(Kn,lw*0.37*k,f,{ bias:-1 });
-      F.tube(Kn,Ak,lw*0.38*k,(tr?0.38:0.43)*lw*k,lw*(tr?0.34:0.24),f);
-      if(K.fur){ furEdge(F,H,Kn,lw*0.58,lw*0.48,3,2.4*u,'hair'); furEdge(F,Kn,Ak,lw*0.4,lw*0.28,3,2.0*u,'hair'); } }       // the shin, the calf (in trousers straight, a little wider at the hem; under a robe only the feet show)
+      if(K.digi){ const Hk=add(Ak,[0,-10*u,-6*u]); F.tube(Kn,Hk,lw*0.4,lw*0.36,lw*0.3,f); F.ball(Hk,lw*0.3,f,{ bias:-1 }); F.tube(Hk,Ak,lw*0.28,lw*0.24,lw*0.3,f);       // CANDIDATE: a hound's leg, the knee forward, the shin back to a high hock, the long foot forward
+        if(K.fur) furEdge(F,Kn,Hk,lw*0.42,lw*0.34,3,3.4*u,'hair'); }
+      else F.tube(Kn,Ak,lw*0.38*k,(tr?0.38:0.43)*lw*k,lw*(tr?0.34:0.24),f);
+      if(K.fur&&!K.digi){ furEdge(F,H,Kn,lw*0.58,lw*0.48,3,2.4*u,'hair'); furEdge(F,Kn,Ak,lw*0.4,lw*0.28,3,2.0*u,'hair'); }
+      if(K.fur&&K.digi) furEdge(F,H,Kn,lw*0.6,lw*0.5,3,3.4*u,'hair'); }       // the shin, the calf (in trousers straight, a little wider at the hem; under a robe only the feet show)
     if(foot==='wrapped') [0.5,0.64,0.78,0.9].forEach(t=>{ const p=add(Kn,mulv(sub(Ak,Kn),t)), r=lw*(0.43-0.2*t)*1.08; F.ring([p[0],0,p[2]],r,r,p[1],0.45*u,'leather',0.05); });
     const fill=foot==='wrapped'?'leather':(foot==='boots'?'foot':'skin');
     F.solid([[fl([0,(foot==='boots'?-0.4:0.4)*u,0.2*u]),[lw*(foot==='boots'?0.3:0.26),(foot==='boots'?2.2:1.3)*u,1.3*u]],[fl([s*0.3*u,-L.ankY-0.65*u,2.6*u]),[lw*0.3,0.7*u,2.1*u]],[fl([0,-L.ankY-0.6*u,-0.6*u]),[lw*0.24,0.6*u,0.9*u]]],fill,{ sw:0.85 });
-    if(foot==='claws') [-1,0,1].forEach(k=>{ const b=fl([s*0.3*u+k*0.55*u,-L.ankY-0.4*u,4.4*u]); F.tube(b,add(b,[0,0.35*u,0.9*u]),0.25*u,0.18*u,0.04*u,'bone',{ bias:0.1 }); });
+    if(foot==='claws') [-1,0,1].forEach(k=>{ const b=fl([s*0.3*u+k*0.55*u,-L.ankY-0.4*u,4.4*u]); F.tube(b,add(b,[0,0.6*u,2.0*u]),0.42*u,0.3*u,0.05*u,'bone',{ bias:0.1 }); });
   }
   // ---- the armour in space, on the same body plan (what a man would wear: the skeleton wears it as the 2D figure does) ----
   // the helmet a cap of the head (its rim, its ridge, the nose guard, horns or a crest), the mail hood a hull round head and neck with the face open,
@@ -1949,7 +1952,7 @@ const Rig3D=(()=>{
     // the legs: the thigh swings from the hip, the knee bends in the swing, the foot stays level
     const legs={};
     [-1,1].forEach(s=>{ const side=s<0?'R':'L', ph=s<0?w:w+Math.PI, sw2=22*Math.PI/180*Math.sin(ph)*walkK, kb=40*Math.PI/180*Math.max(0,Math.cos(ph))*walkK;
-      const H=by([s*wHip*0.62,hipY-3*u,0.4*u]), K0=[s*Math.abs(L.xk),L.kneeY-0.4*u,0.7*u], A0=[s*Math.abs(L.xa),L.ankY,0.3*u], H0=[s*wHip*0.62,hipY-3*u,0.4*u];
+      const H=by([s*wHip*0.62,hipY-3*u,0.4*u]), K0=[s*Math.abs(L.xk),L.kneeY-0.4*u,(K.digi?6*u:0.7*u)], A0=[s*Math.abs(L.xa),L.ankY,0.3*u], H0=[s*wHip*0.62,hipY-3*u,0.4*u];
       const Kn=add(H,rotX(sub(K0,H0),sw2)), Ak=add(Kn,rotX(sub(A0,K0),sw2-kb)), shinR=v=>rotX(v,sw2-kb);
       if(!flesh){ F.ball(H,1.0*u,'skin'); F.ball(add(H,[s*1.3*u,0.8*u,-0.4*u]),0.9*u,'skin'); }
       const fl=v=>add(Ak,v);       // the foot level, hanging at the ankle
@@ -1991,16 +1994,16 @@ const Rig3D=(()=>{
       const aK=flesh?(K.armK||1):1, L1=10.6*u*aK, L2=9.8*u*aK, dv=sub(Hd,Sh), d=Math.min(L1+L2-1e-3,Math.max(Math.abs(L1-L2)+1e-3,len(dv))), uu=norm(dv), pole=norm([s*0.4,0,-1]), v=norm(sub(pole,mulv(uu,dot(pole,uu))));
       const a=Math.acos(Math.max(-1,Math.min(1,(L1*L1+d*d-L2*L2)/(2*L1*d)))), E=add(Sh,add(mulv(uu,L1*Math.cos(a)),mulv(v,L1*Math.sin(a)))), Wr=add(E,mulv(norm(sub(Hd,E)),L2));
       if(G.pauldrons){ const k=flesh?1.45*(K.armWK||1):1; F.tube(Sh,E,1.15*u*k,1.0*u*k,1.0*u*k,'iron'); F.ball(E,1.15*u*k,'iron',{ bias:0.1 }); F.tube(E,Wr,1.0*u*k,0.9*u*k,1.05*u*k,'iron'); }       // the arm in iron: the upper and the lower arm's plates, the elbow's cop
-      else if(flesh){ const aw3=pl.S.armW||[1.8*u,1.3*u,0.9*u], r0=aw3[0]*1.2, r1=aw3[1]*1.25, r2=aw3[2]*1.15; if(!cv.chest) F.ball(add(Sh,[s*0.2*u,0.4*u,0]),r0*0.84*(K.sleeves?1.1:1),K.sleeves?'tunic':'skin');       // the arm of flesh from the body plan's arm widths: the shoulder's muscle, the upper arm, the elbow, the forearm
+      else if(flesh){ const aw3=pl.S.armW||[1.8*u,1.3*u,0.9*u], r0=aw3[0]*1.2*(K.limbK||1), r1=aw3[1]*1.25*(K.limbK||1), r2=aw3[2]*1.15*(K.limbK||1); if(!cv.chest) F.ball(add(Sh,[s*0.2*u,0.4*u,0]),r0*0.84*(K.sleeves?1.1:1),K.sleeves?'tunic':'skin');       // the arm of flesh from the body plan's arm widths: the shoulder's muscle, the upper arm, the elbow, the forearm
         const sl=K.sleeves?'tunic':'skin', sk2=K.sleeves?(K.lower==='robe'?1.3:1.1):1;       // in sleeves (the robe's wider at the wrist)
         F.tube(add(Sh,mulv(norm(sub(E,Sh)),0.8*u)),E,r0*sk2,r0*0.86*sk2,r1*0.81*sk2,sl); F.ball(E,r1*0.81*sk2,sl,{ bias:-1 }); F.tube(E,Wr,r1*0.9*sk2,r1*0.96*sk2,r2*sk2*(K.lower==='robe'?1.4:1),sl);       // (the joints' balls behind the tubes: a round elbow, no puppet's knob)
-        if(K.fur){ furEdge(F,Sh,E,r0*0.95,r1*0.85,3,2.4*u,'hair'); furEdge(F,E,Wr,r1*0.95,r2*1.0,3,2.6*u,'hair'); }
+        if(K.fur){ furEdge(F,Sh,E,r0*0.95,r1*0.85,3,3.4*u,'hair'); furEdge(F,E,Wr,r1*0.95,r2*1.0,3,3.8*u,'hair'); }
         if(K.wraps) [0.45,0.62,0.79].forEach(t=>{ const a=add(E,mulv(sub(Wr,E),t)), b=add(E,mulv(sub(Wr,E),t+0.1)), r=(r1*0.96-(r1*0.96-r2)*Math.max(0,t-0.5)*2)*1.08; F.tube(a,b,r,r,r,'leather',{ bias:0.05 }); }); }
       else if(K.sleeves){ F.tube(Sh,E,1.9*u,1.7*u,1.6*u,'tunic'); F.ball(E,1.6*u,'tunic',{ bias:-1 }); F.tube(E,Wr,1.6*u,1.9*u,2.3*u,'tunic'); }       // bones in a robe's wide sleeves
       else { F.tube(Sh,E,0.75*u,0.55*u,0.75*u,'skin'); F.ball(E,0.7*u,'skin'); F.tube(E,Wr,0.6*u,0.45*u,0.55*u,'skin'); }
       // the fist: a knuckled ball, three folded fingers towards the body
       const fr=(pl.S.hr||2.3)*0.9, fc=Wr; F.ball(fc,fr*0.75,'hand',{ bias:0.1 }); [-0.6,0,0.6].forEach(k=>F.tube(add(fc,[0,k*fr*0.55,0.5*fr]),add(fc,[-s*0.8*fr,k*fr*0.55,0.7*fr]),0.25*fr,0.25*fr,0.25*fr,'hand',{ bias:0.15 }));
-      if(K.claws&&!G.pauldrons) [-0.6,0,0.6].forEach(k=>{ const b=add(fc,[-s*0.8*fr,k*fr*0.55,0.75*fr]); F.tube(b,add(b,[-s*0.3*fr,0.9*fr,0.5*fr]),0.18*fr,0.12*fr,0.02*fr,'bone',{ bias:0.2 }); });       // claws
+      if(K.claws&&!G.pauldrons) [-0.6,0,0.6].forEach(k=>{ const b=add(fc,[-s*0.8*fr,k*fr*0.55,0.75*fr]); F.tube(b,add(b,[-s*0.3*fr,(K.digi?2.1:0.9)*fr,0.5*fr]),(K.digi?0.3:0.18)*fr,(K.digi?0.2:0.12)*fr,0.02*fr,'bone',{ bias:0.2 }); });       // claws
       hands[side]={ at:fc, Sh, E };
       if(side==='R'&&G.weapon&&G.weapon!=='none'&&pl.weapons[G.weapon]){ const q=F.P(fc), swR=strikeHand==='R'&&!BOW?sw:0, base=(-(Math.sin((st.t||0)*1.3)*3)-roar*48-swR*(swR>0?40:55))*Math.PI/180;
         const out=Math.max(-1,Math.min(1,(q[0]-F.P([0,topY,0])[0])/(wSh*0.8))), lean=(swR||roar?0.4:1)*(W2?8:16)*out*Math.PI/180;       // at rest the weapon leans out, away from the head (user: the axe hid the ork's face)
