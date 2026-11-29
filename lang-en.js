@@ -1353,4 +1353,10 @@ i18nRegister({"Thronsaal":"Throne Room",
 "{0} Wellen (Befestigung {1}, {2} durch Nachbarfestungen)":"{0} waves (fortification {1}, {2} from neighbouring fortresses)",
 "{0} Wellen (Befestigung {1}, Festung, {2} durch Nachbarfestungen)":"{0} waves (fortification {1}, fortress, {2} from neighbouring fortresses)",
 " ⛏️ Grab-Modus: Klick/Ziehen markiert. Rechtsklick untersucht.":" ⛏️ Dig mode: click/drag marks. Right-click inspects.",
-" 🔍 Untersuchen-Modus: Klick zeigt Details.":" 🔍 Inspect mode: click shows details."});
+" 🔍 Untersuchen-Modus: Klick zeigt Details.":" 🔍 Inspect mode: click shows details.",
+"Gegner: {0}":"Enemies: {0}",
+"· +{0} Helden pro Welle (Nachschub {1})":"· +{0} heroes per wave (supply {1})",
+"· Heldenstufe +{0} (Ausbildung {1})":"· Hero level +{0} (training {1})",
+"· {0} Wellen (Befestigung {1})":"· {0} waves (fortification {1})",
+"· {0} Ausrüstung (Rüstung {1})":"· {0} equipment (armor {1})",
+"· {0} zusätzliche Zauberer (Magie {1})":"· {0} extra mages (magic {1})"});

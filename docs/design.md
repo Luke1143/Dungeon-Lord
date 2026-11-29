@@ -442,6 +442,12 @@ Die Oberwelt ist wirklich rundenbasiert: Spieler zieht und spielt das Level, dan
 - Rundenbericht beim Zurückkehren: was ist passiert (wer wurde alarmiert, wo marschiert wer).
 
 
+## Agenten-Modus *(Nutzer, November 2026: „können wir MCP, oder so etwas wie MCP, ins Spiel einbauen?“)*
+- Anlass: drei Spieltester-Agenten haben das erste Level über Screenshots und Klicks gespielt (Berichte in `docs/playtests/`); das Zeichnen ohne Grafikkarte hat die Maschine überlastet, und Fehler ließen sich nicht nachspielen.
+- `agent.js`: Mit `?agent` in der Adresse bietet das Spiel `window.DLAgent`. Der Agent sieht, was ein Spieler sieht, als Text (`look`: Werte, Ziel, neue Meldungen, eigene Wesen, Helden nur im Licht, die Karte nur so weit gesehen, die sichtbaren Knöpfe), und handelt wie ein Spieler (`press` nach Beschriftung, `place` auf der Weltkarte, `tile`/`drag` auf Feldern, `key`): alles läuft durch dieselben Maus- und Tastatur-Wege. Fehlt einem Agenten eine Möglichkeit, fehlt sie dem Spieler auch (Besessenheits-Prinzip).
+- Zeit läuft nur mit `step(n)`, gezeichnet wird nur auf Wunsch (`draw`). Der Zufall kommt im Modus aus einem Seed, jede Aktion wird mitgeschrieben: `history()` und `replay()` spielen einen Lauf bis zum selben Stand nach (Fehler werden reproduzierbar).
+- `tools/agent-mcp.js`: dasselbe als MCP-Server (mehrere Tester, je ein eigenes Spiel), lokal oder gegen die veröffentlichte Seite.
+
 ## Notiz: Kreaturen bleiben im Eroberungsmodus von Level zu Level (Idee, noch nicht gebaut)
 - Kreaturen sind **persistent**: Wer überlebt, kommt in die nächste Region mit (Stufe, Ausrüstung, Fähigkeiten, Narben). Ein Skelett namens Kevin, das sechs Karten dabei war, kann im Finale gegen Oberon den entscheidenden Schlag tun, bevor es fällt. Das nimmt dem Spiel das Roguelike-Gefühl "alles beginnt neu" und gibt ihm einen eigenen Charakter (Bindung, Verlust zählt).
 - **Der Balancing-Hebel**: Jede Region hat nur eine **begrenzte Zahl köderbarer Kreaturen**. Der Spieler muss herausfinden, welche es gibt, indem er die passenden Köder (Mechanismen für Hunger, Neugier, Schlaf, Gold, Leichen und so weiter) baut und einsetzt. Wer die richtigen Köder findet, bekommt starke Kreaturen für die ganze Kampagne; wer nicht, spielt mit dem, was er hat.

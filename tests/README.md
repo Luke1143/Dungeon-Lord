@@ -14,12 +14,16 @@ NODE_PATH=$(npm root -g) node tests/shots.js arena,ludus   # only some pictures 
 | `smoke.js` | menu, a campaign level (400 ticks, 2D and 3D, the imps as SVG figures front and back, the legacy pixel sprites), an arena match in 3D with fog, a Ludus bout to the end, no missing translations (`I18N_MISSES`) |
 | `work.js` | forge station, smelter (bellows, anvil) and digging at work; their effects (sparks, embers, chips) are emitted |
 | `ludus.js` | the Ludus tour without the match screen: ladder, pit (no gold, loot), arena, rent paid and unpaid, a whole tournament, travelling on; the living world runs along (gladiators fight each other every evening) |
+| `agent.js` | the agent mode: menu, world map, a level by press/place/drag/step, look() holds map and creatures, time moves only by step, a recorded run replays to the same state |
 | `emoji.js` | which emojis still reach the screen as emojis on the main screens (`STRICT=1` fails on any) |
 | `ludus-walk.js` | the Ludus through its real page (clicks): new school, map, ladder, arena, pit, a bout, a tournament with its rounds, the map, a debt, the region's dungeon (all rooms, everyone in it, a real click on a stranger), a gladiator's card, the sheet, temple and bath, an offer, a stranger asking to join, the end of a run; pictures `walk-*.png` (part of `run.sh shots`) |
 | `shots.js` | screenshots: menu, world map (also revealed), dungeon 2D/3D, toolbar, panel, portal, arena layouts, Ludus, options |
 
 `lib.js` holds what they share: `open()` (browser, page, collected errors), `buildScene()` (a test dungeon with rooms and creatures next to the throne),
 `startArena(layout)`, `shot()`, `finish()`. Any page error or console error fails a test.
+
+**Agent mode** (`agent.js`): with `?agent` in the address (also on the published page, https://luke1143.github.io/Dungeon-Lord/?agent once merged) the game offers `window.DLAgent`: `look()` (what a player sees, as text: values, goal, new messages, own creatures, heroes in sight, the map of what was seen, the visible buttons), `press(label)`, `choose`, `place`, `tile(x,y[,'right'])`, `drag`, `key`, `step(n)` (time only moves here), `draw()`, `history()`/`replay()` (the run with a seeded random, played again to the same state). Every action goes through the player's own handlers. `tests/agent.js` checks it.
+`tools/agent-mcp.js` offers the same as an MCP server (stdio, a browser page per `tester`): `claude mcp add dungeon-lord -- node tools/agent-mcp.js`, or with `DL_GAME_URL=https://luke1143.github.io/Dungeon-Lord/` the published game. `AGENT=1 tools/playtest-server.js` gives it over HTTP (`curl --data 'look()' localhost:PORT/agent`).
 
 Playtests by hand or by an agent: `tools/playtest-server.js <port> <out-dir>` keeps one browser with the game open and takes commands over HTTP (`shot`, `click`, `key`, `wait`, `text`, `errors`, `report`, ...; see the head of the file). Game time stands still between commands and only moves on `wait`, so thinking costs no game time. Reports of playtests are in `docs/playtests/`.
 

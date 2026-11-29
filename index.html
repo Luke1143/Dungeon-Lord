@@ -9310,6 +9310,7 @@ function renderLoop(now){
   try{ renderFrame(now); }catch(e){ reportError('render',e); }
 }
 function renderFrame(now){
+  if(window.DLAgent&&DLAgent.noDraw) return;       // the agent mode draws only when asked (DLAgent.draw)
   if(lastFrameTime===null) lastFrameTime=now;
   const dt=Math.min(0.1, (now-lastFrameTime)/1000);
   lastFrameTime=now;
@@ -10408,7 +10409,7 @@ minimap.addEventListener('contextmenu', e=>e.preventDefault());
 // The next tick is scheduled first and a failing tick is reported instead of killing the loop (one exception used to freeze the whole game world).
 function tickLoop(){
   setTimeout(tickLoop, TICK_MS/Math.max(1,gameSpeed));
-  if(gameSpeed>0){ try{ gameTick(); }catch(e){ reportError('tick',e); } }
+  if(gameSpeed>0&&!(window.DLAgent&&DLAgent.on)){ try{ gameTick(); }catch(e){ reportError('tick',e); } }       // (in the agent mode only DLAgent.step moves time)
 }
 
 // Comfort keys
@@ -10470,6 +10471,7 @@ init();
 <script src="svg-rig.js"></script>
 <script src="svg-figures.js"></script>
 <script src="hand.js"></script>
+<script src="agent.js"></script>
 <script>
   (function(){ const sel=document.getElementById('langSelect'); sel.value=LANG; sel.addEventListener('change',()=>setLanguage(sel.value)); i18nTranslateStatic(); })();
 </script>
