@@ -226,6 +226,7 @@ const CREATURES={
     return { heads:r.heads.map((h,i)=>{ let x0=99,x1=-99,y0=99,y1=-99; h.px.forEach(([x,y])=>{ x0=Math.min(x0,x); x1=Math.max(x1,x); y0=Math.min(y0,y); y1=Math.max(y1,y); });
                  return { n:h.n, str:h.str, pen:h.pen, hl:y1-y0+1, hw:x1-x0+1, n_px:h.px.length, rare:i>=r.commonHeads }; }),
       lens:r.commonLens, lensAll:r.lens.length, lensPx:r.lens.map(l=>l+WEAPON_GROW), commonHeads:r.commonHeads, grip:r.grip }; },
+  shape:(name,parts)=>weaponShape(name,parts),       // the weapon's pixels with their letters (V head, v guard and pommel, j/b/i shaft, Q/q crystal), for the vector figures
   shafts:SHAFTS, matOfTier:t=>WEAPON_MAT[t]||'eisen' };
   function frame(key,t,facingRight,moving,equip){
     const f=mk(N,N), P=CREATURES[key].parts(), k=t%4;

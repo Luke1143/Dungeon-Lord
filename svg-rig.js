@@ -1810,21 +1810,43 @@ const Rig3D=(()=>{
       const kc=add(Kn,shinR([0,0,0.9*u])); F.ball(kc,1.45*u,'iron',{ bias:0.3 }); F.tube(add(kc,shinR([0,0,1.0*u])),add(kc,shinR([0,-0.2*u,2.6*u])),0.55*u,0.3*u,0.05*u,'ironDark',{ bias:0.35 });
       F.solid([[fl([0,0.3*u,0.1*u]),[1.35*u,1.5*u,1.5*u]],[fl([s*0.4*u,-L.ankY-0.7*u,2.6*u]),[1.35*u,0.75*u,2.3*u]],[fl([0,-L.ankY-0.8*u,-0.9*u]),[1.2*u,0.75*u,1.1*u]]],'iron',{ bias:0.1, sw:0.85 }); });
   }
-  // a forged weapon as the smithy made it (TOOLGEN in sprites.js: its head, length, shaft, pommel and metal as pixels), drawn flat at the hand like the others:
-  // a dark rim round its pixels, then its pixels by colour, turned about the grip
-  const pixCache=new Map();
-  function forged(name,parts){
-    if(!name||!parts||typeof TOOLGEN==='undefined') return null; const key=name+'|'+JSON.stringify(parts);
-    if(!pixCache.has(key)){ if(pixCache.size>400) pixCache.delete(pixCache.keys().next().value); pixCache.set(key,TOOLGEN.weapon(name,parts)); }
-    return pixCache.get(key);
+  // the same weapon in vectors (user, November 2026: weapons as vectors too, like the figures; their parts shape their look as the stats shape a creature's):
+  // the head traced round its pixels (pointed for blades and spears, its corners softened for axes and maces, square for hammers), the guard and the pommel, the
+  // shaft a band in its material, a crystal glowing; the metal's colours by the smith's metal
+  const WEAPON_METAL={ bronze:['#b08a4a','#6e4e26'], eisen:['#a4aab2','#5e646c'], stahl:['#cdd4dc','#7e8894'], schwarz:['#54545e','#2a2a30'] }, SHAFT_COL={ j:'#6b4a2f', b:'#d8cdb4', i:'#4e525a' };
+  const VEC_FAM={ dagger:'dolch', sword:'schwert', axe:'axt', club:'keule', hammer:'hammer', spear:'speer', staff:'stab', pick:'hacke' };
+  const shapeCache=new Map();
+  function weaponVec(name,parts){
+    if(typeof TOOLGEN==='undefined'||!TOOLGEN.shape||!name) return null; const key=name+'|'+JSON.stringify(parts||null);
+    if(!shapeCache.has(key)){ if(shapeCache.size>400) shapeCache.delete(shapeCache.keys().next().value); shapeCache.set(key,TOOLGEN.shape(name,parts)); }
+    return shapeCache.get(key);
   }
-  function pixelShapes(F,wp,at,rot,k,flip,dep){
-    const c=Math.cos(rot), s=Math.sin(rot), byCol={}, rim=[];
-    const sq=(x,y,pad)=>[[x-pad,y-pad],[x+1+pad,y-pad],[x+1+pad,y+1+pad],[x-pad,y+1+pad]].map(([px,py])=>{ let X=(px-wp.grip[0]-0.5)*k, Y=(py-wp.grip[1]-0.5)*k; if(flip) X=-X; return [at[0]+X*c-Y*s, at[1]+X*s+Y*c]; });
-    const d=q=>'M'+q.map(p=>p[0].toFixed(2)+' '+p[1].toFixed(2)).join(' L')+'z';
-    wp.px.forEach(([x,y,col])=>{ rim.push(d(sq(x,y,0.35))); (byCol[col]=byCol[col]||[]).push(d(sq(x,y,0.02))); });
-    F.items.push({ d:rim.join(' '), dep:dep-0.001, fill:'line', sw:0 });
-    Object.keys(byCol).forEach(col=>F.items.push({ d:byCol[col].join(' '), dep, fill:col, sw:0 }));
+  function tracePix(cells){       // the outlines of a set of pixels ("x,y"): the edges no two pixels share, linked into loops, straight runs merged
+    const edges=new Map(); const add=(a,b)=>{ const r=b+'>'+a; if(edges.has(r)) edges.delete(r); else edges.set(a+'>'+b,[a,b]); };
+    cells.forEach(c=>{ const [x,y]=c.split(',').map(Number), p=(i,j)=>(x+i)+','+(y+j); add(p(0,0),p(1,0)); add(p(1,0),p(1,1)); add(p(1,1),p(0,1)); add(p(0,1),p(0,0)); });
+    const next=new Map(); edges.forEach(([a,b])=>{ if(!next.has(a)) next.set(a,[]); next.get(a).push(b); });
+    const used=new Set(), loops=[];
+    edges.forEach(([a,b],k)=>{ if(used.has(k)) return; used.add(k); const loop=[a]; let cur=b, guard=0;
+      while(cur!==a&&guard++<999){ loop.push(cur); const nb=(next.get(cur)||[]).find(c=>!used.has(cur+'>'+c)); if(nb===undefined) break; used.add(cur+'>'+nb); cur=nb; }
+      const L=loop.map(q=>q.split(',').map(Number)); loops.push(L.filter((p,i)=>{ const a0=L[(i-1+L.length)%L.length], b0=L[(i+1)%L.length]; return !((a0[0]===p[0]&&p[0]===b0[0])||(a0[1]===p[1]&&p[1]===b0[1])); })); });
+    return loops;
+  }
+  const chaikin=(L,r)=>{ const o=[]; L.forEach((p,i)=>{ const q=L[(i+1)%L.length]; o.push([p[0]+(q[0]-p[0])*r,p[1]+(q[1]-p[1])*r],[p[0]+(q[0]-p[0])*(1-r),p[1]+(q[1]-p[1])*(1-r)]); }); return o; };
+  function vecWeapon(F,wp,fam,at,rot,k,flip,dep,mat){
+    const c=Math.cos(rot), s=Math.sin(rot), M=WEAPON_METAL[mat]||WEAPON_METAL.eisen, sq=x=>1.5+(x-1.5)*0.8;       // (the head a little narrower than its pixels)
+    const T=([x,y])=>{ let X=(x-wp.grip[0]-0.5)*k, Y=(y-wp.grip[1]-0.5)*k; if(flip) X=-X; return [at[0]+X*c-Y*s, at[1]+X*s+Y*c]; };
+    const d=L=>'M'+L.map(p=>{ const q=T(p); return q[0].toFixed(2)+' '+q[1].toFixed(2); }).join(' L')+'z';
+    const sets={}; wp.px.forEach(([x,y,ch])=>{ const g=ch==='V'?'head':(ch==='v'?'guard':(ch==='Q'||ch==='q'?ch:'shaft')); (sets[g]=sets[g]||{ cells:new Set(), ch }).cells.add(x+','+y); });
+    if(sets.shaft){ const ys=[...sets.shaft.cells].map(q=>+q.split(',')[1]), y0=Math.min(...ys), y1=Math.max(...ys)+1, a=T([1.5,y0]), b=T([1.5,y1]);
+      F.items.push({ d:`M${a[0].toFixed(2)} ${a[1].toFixed(2)} L${b[0].toFixed(2)} ${b[1].toFixed(2)}`, dep:dep-0.002, fill:null, sw:0.42*k+1.2, stroke:'line', band:SHAFT_COL[sets.shaft.ch]||SHAFT_COL.j, bw:0.42*k }); }
+    const pointed=fam==='dolch'||fam==='schwert'||fam==='speer', soft=fam==='axt'||fam==='keule'||fam==='hacke';
+    const poly=(g,fill,extra)=>{ if(!sets[g]) return; tracePix(sets[g].cells).forEach(L=>{ L=L.map(([x,y])=>[sq(x),y]);
+        if(pointed&&g==='head'){ const top=Math.min(...L.map(p=>p[1])), i=L.findIndex(p=>p[1]===top), j=L.findIndex((p,n)=>n!==i&&p[1]===top); if(i>=0&&j>=0){ const mx=(L[i][0]+L[j][0])/2; L=L.filter((p,n)=>n!==j); L[i]=[mx,top-1.1]; } }       // a blade or a spear comes to a point
+        if((soft&&g==='head')||g==='Q'||g==='q') L=chaikin(L,0.22);       // (a crystal is cut round too)
+        F.items.push({ d:d(L), dep:dep+(extra||0), fill, sw:0.6*k*0.5+0.4, stroke:'line', shade:null }); }); };
+    poly('head',M[0]); poly('guard',M[1],0.001); poly('Q','#9a6aff',0.001); poly('q','#efe4ff',0.002);
+    if(pointed&&sets.head){ const ys=[...sets.head.cells].map(q=>+q.split(',')[1]), a=T([1.5,Math.min(...ys)+0.6]), b=T([1.5,Math.max(...ys)+0.6]);       // the fuller down the blade
+      F.items.push({ d:`M${a[0].toFixed(2)} ${a[1].toFixed(2)} L${b[0].toFixed(2)} ${b[1].toFixed(2)}`, dep:dep+0.0005, fill:null, sw:0.16*k, stroke:M[1] }); }
   }
   // ---- the fantasy skeleton in space, from the body plan of the 2D rig (the human's measures) ----
   function skeleton(F,pl,st){
@@ -1905,6 +1927,9 @@ const Rig3D=(()=>{
     const W2=G.weapon==='spear'||G.weapon==='hammer'||G.weapon==='staff', BOW=G.weapon==='bow', dual=!!(G.weapon2&&G.weapon2!=='none'&&pl.weapons[G.weapon2]&&!W2&&!BOW);
     const strikeHand=dual&&st.hand==='L'?'L':'R', wk=K.weaponK||1, facesLeft=F.P([0,0,1])[0]<-0.01, scr=(dx,dy)=>add(mulv(F.right,dx),[0,dy/Math.max(0.3,F.cp),0]);
     let wR=null;       // the right hand's weapon: where it is on the screen, its angle
+    const PIX=4.2*wk/1.3, vecOf=(wid,sprite,parts)=>{ const fam=sprite||VEC_FAM[wid]; if(!fam) return null; const P=parts||(fam!=='hacke'?{ head:0, len:1, shaft:'wood', pommel:0, mat:'eisen' }:null), wp=weaponVec(fam,P);       // every weapon from its parts (a plain one from the typical parts)
+      if(!wp) return null; const sy=wp.px.filter(q=>q[2]==='j'||q[2]==='b'||q[2]==='i').map(q=>q[1]); return { wp, fam, mat:(P&&P.mat)||'eisen', below:sy.length?Math.max(0,Math.max(...sy)+0.5-wp.grip[1])*0.75:2 }; };
+    const vR=!BOW&&G.weapon&&G.weapon!=='none'?vecOf(G.weapon,G.wsprite,G.wparts):null, vL=dual?vecOf(G.weapon2,G.wsprite2,G.wparts2):null;
     // the arms: the shoulder fixed, the hand where it would be (hanging, or bent forward when it holds something), the elbow solved back and out
     const hands={};
     [-1,1].forEach(s=>{ const side=s<0?'R':'L', Sh=by([s*wSh*0.86,topY+0.9*u,-0.3*u]), holds=side==='R'?(G.weapon&&G.weapon!=='none'):(!!G.shield||dual||W2||BOW);
@@ -1912,7 +1937,7 @@ const Rig3D=(()=>{
       Hd=add(Hd,[0,Math.sin((st.t||0)*2+(s<0?0:1))*0.6,(s<0?-1:1)*3*u*Math.sin(w)*walkK]);
       if(K.reach&&!holds) Hd=by([s*wSh*0.55,topY+bodyH*0.28+Math.sin((st.t||0)*1.7+s)*0.8*u,11*u]);       // the arms stretched out in front (the zombie)
       if(side===strikeHand&&sw&&!BOW){ Hd=add(Hd,sw>0?[0,-6*u*sw,-2*u*sw]:[0,3*u*-sw,4*u*-sw]); }
-      if(side==='L'&&wR&&W2){ const d=G.weapon==='hammer'?9:11; Hd=add(hands.R.at,scr(-Math.sin(wR.ang)*d*wk,Math.cos(wR.ang)*d*wk)); }       // the second hand lower on the shaft
+      if(side==='L'&&wR&&W2){ const dd=vR?vR.below*PIX:(G.weapon==='hammer'?9:11)*wk; Hd=add(hands.R.at,scr(-Math.sin(wR.ang)*dd,Math.cos(wR.ang)*dd)); }       // the second hand lower on the shaft
       if(side==='L'&&wR&&BOW){ const X=(-5.5-14*Math.max(0,sw))*wk*(wR.flip?-1:1); Hd=add(hands.R.at,scr(X*Math.cos(wR.ang),X*Math.sin(wR.ang))); }       // the drawing hand at the string, pulled back as it draws
       if(roar) Hd=add(Hd,[0,-6*roar,0]);
       const aK=flesh?(K.armK||1):1, L1=10.6*u*aK, L2=9.8*u*aK, dv=sub(Hd,Sh), d=Math.min(L1+L2-1e-3,Math.max(Math.abs(L1-L2)+1e-3,len(dv))), uu=norm(dv), pole=norm([s*0.4,0,-1]), v=norm(sub(pole,mulv(uu,dot(pole,uu))));
@@ -1938,14 +1963,13 @@ const Rig3D=(()=>{
     if(K.horns3d&&!G.helmet) horns3d(F,{ K, X, Yh, Z, h, hc });
     armour(F,{ A, K, G, u, h, Y0, by, sk, X, Yh, Z, hc, wC, zS, zF, legs, hands, roar });
     // the weapon (flat at the right hand; its edge turns with the figure), the shield (a plate with its thickness on the left arm)
-    const pw=!BOW&&G.weapon!=='staff'?forged(G.wsprite,G.wparts):null, pw2=forged(G.wsprite2,G.wparts2), PIX=4.2*wk/1.3;       // (a forged weapon: its own pixels, about four units each)
-    if(wR){ if(pw) pixelShapes(F,pw,wR.q,wR.ang,PIX,wR.flip,wR.q[2]+0.05); else flatShapes(F,pl.weapons[G.weapon],wR.q,pl.grip[G.weapon]||[24,-16],wR.ang,wk,wR.flip,wR.q[2]+0.05);       // facing left the weapon is drawn the other way round
+    if(wR){ if(vR) vecWeapon(F,vR.wp,vR.fam,wR.q,wR.ang,PIX,wR.flip,wR.q[2]+0.05,vR.mat); else flatShapes(F,pl.weapons[G.weapon],wR.q,pl.grip[G.weapon]||[24,-16],wR.ang,wk,wR.flip,wR.q[2]+0.05);       // facing left the weapon is drawn the other way round
       if(BOW&&sw>=0){ const f=wR.flip?-1:1, c=Math.cos(wR.ang), sn=Math.sin(wR.ang), n=F.P(hands.L.at), L=26*wk, dx=c*f, dy=sn*f, tip=[n[0]+dx*L,n[1]+dy*L];       // the arrow: from the drawing hand through the bow (gone once loosed)
         F.items.push({ d:`M${f2(n[0])} ${f2(n[1])} L${f2(tip[0])} ${f2(tip[1])}`, dep:wR.q[2]+0.06, fill:null, sw:1.1*wk, stroke:'wood' });
         F.items.push({ d:path([[tip[0]+dx*2.2*wk,tip[1]+dy*2.2*wk],[tip[0]-dy*0.9*wk,tip[1]+dx*0.9*wk],[tip[0]+dy*0.9*wk,tip[1]-dx*0.9*wk]]), dep:wR.q[2]+0.065, fill:'iron', sw:0.4, stroke:'line' }); } }
     if(dual){ const q=F.P(hands.L.at), swL=strikeHand==='L'?sw:0, base=(-(Math.sin((st.t||0)*1.3+1)*3)-roar*48-swL*(swL>0?40:55))*Math.PI/180, out=Math.max(-1,Math.min(1,(q[0]-F.P([0,topY,0])[0])/(wSh*0.8)));
       const a2=(facesLeft?base:-base)+(swL||roar?0.4:1)*16*out*Math.PI/180;
-      if(pw2) pixelShapes(F,pw2,q,a2,PIX,!facesLeft,q[2]+0.05); else flatShapes(F,pl.weapons[G.weapon2],q,pl.grip[G.weapon2]||[24,-16],a2,wk,!facesLeft,q[2]+0.05); }       // the second weapon in the off hand, mirrored
+      if(vL) vecWeapon(F,vL.wp,vL.fam,q,a2,PIX,!facesLeft,q[2]+0.05,vL.mat); else flatShapes(F,pl.weapons[G.weapon2],q,pl.grip[G.weapon2]||[24,-16],a2,wk,!facesLeft,q[2]+0.05); }       // the second weapon in the off hand, mirrored
     if(G.shield&&!W2&&!BOW&&!dual){ const hL=hands.L, n=norm([0.75,0,0.66]), t1=norm(cross([0,1,0],n)), t2=[0,1,0], r=wSh*(G.shield==='tower'?0.62:(G.shield==='kite'?0.58:0.45))*(K.shieldK||1), c=add(hL.at,mulv(n,0.9*u));
       const unit=G.shield==='tower'?[[-0.8,-1.4],[0.8,-1.4],[0.8,1.3],[-0.8,1.3]]:(G.shield==='kite'?[[-1,-1.1],[1,-1.1],[0.9,0.3],[0,1.45],[-0.9,0.3]]:Array.from({ length:20 },(_,i)=>{ const a=i/20*Math.PI*2; return [Math.cos(a),Math.sin(a)]; }));
       const at=(off)=>unit.map(([x,y])=>add(add(c,mulv(n,off)),add(mulv(t1,x*r),mulv(t2,y*r))));
@@ -2028,7 +2052,7 @@ const Rig3D=(()=>{
       if(it.band){ g.strokeStyle=pal.line; g.lineWidth=it.bw+1.5; g.stroke(p); g.strokeStyle=pal[it.band]||it.band; g.lineWidth=it.bw; g.stroke(p); return; }
       if(it.fill){ g.fillStyle=pal[it.fill]||it.fill; g.fill(p); }
       if(it.shade){ g.fillStyle=pal.boneShade||'rgba(0,0,0,0.25)'; g.fill(new Path2D(it.shade)); }
-      if(it.sw){ g.strokeStyle=pal[it.stroke]||pal.line; g.lineWidth=it.sw; g.stroke(p); } });
+      if(it.sw){ g.strokeStyle=pal[it.stroke]||(it.stroke&&it.stroke[0]==='#'?it.stroke:pal.line); g.lineWidth=it.sw; g.stroke(p); } });       // (a stroke a palette's key or a colour of its own)
     g.restore();
   }
   return { canvas, frame, skeleton:(F,pl,st)=>pl.B?beast(F,pl,st):skeleton(F,pl,st) };       // (a beast or a body of the humanoid plan)
