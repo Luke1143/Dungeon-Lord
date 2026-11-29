@@ -5,9 +5,13 @@
 //   curl -s "localhost:8701/click?x=640&y=400"        (also: dblclick, rclick, move, down, up, drag?x=&y=&x2=&y2=, wheel?dy=)
 //   curl -s "localhost:8701/key?k=Space"              (Playwright key names: Escape, Enter, ArrowUp, Digit1, KeyB, ...)
 //   curl -s "localhost:8701/type?text=hallo"
-//   curl -s "localhost:8701/wait?ms=5000"             lets 5 s of real time pass (the game's own speed setting multiplies it)
+//   curl -s "localhost:8701/wait?ms=5000"             lets 5 s of game-clock time pass (the game's own speed setting multiplies it);
+//                                                     costs real time: with the 3D view on (software WebGL) roughly 6-8 s per second, without it well under 1 s.
+//                                                     Stops early after real=60 seconds of real time (wait?ms=15000&real=120 for more) and says how far it got.
+//   curl -s localhost:8701/status                     what the server is doing right now (answers at once, also during a wait)
+//   curl -s localhost:8701/stop                       ends a running wait early (answers at once)
 //   curl -s localhost:8701/text                       visible text of the page (what a player can read)
-//   curl -s localhost:8701/errors                     page errors and console errors so far
+//   curl -s localhost:8701/errors                     page errors and console errors so far (answers at once, also during a wait)
 //   curl -s localhost:8701/report                     the game's own bug report (Fehlerbericht: map, creatures, recent events)
 //   curl -s -X POST --data-binary @expr.js localhost:8701/eval   evaluates an expression in the page (for looking, not for playing)
 //   curl -s localhost:8701/quit
@@ -24,11 +28,12 @@ fs.mkdirSync(OUT,{ recursive:true });
   await page.clock.install();
   await page.goto('file://'+GAME+'/index.html');
   await page.clock.runFor(1500);
-  // while waiting, draw only 4 frames per second of game time: the game's rules run on timers, the pictures only need to catch up
-  await page.evaluate(()=>{ const raf=window.requestAnimationFrame.bind(window); window.__ptThrottle=false;
-    window.requestAnimationFrame=cb=>window.__ptThrottle?setTimeout(()=>cb(performance.now()),250):raf(cb); });
+  // Frames are expensive (a 3D frame in software WebGL takes about a second of real time), the game's rules run on timers:
+  // draw one frame per 100 ms of game time after an input, one per 250 ms while waiting; never 60 per second.
+  await page.evaluate(()=>{ window.__ptFrameMs=100; window.requestAnimationFrame=cb=>setTimeout(()=>cb(performance.now()),window.__ptFrameMs); });
   let mouse={ x:VW/2, y:VH/2 };
-  const settle=()=>page.clock.runFor(120);   // a few frames so the screen shows the effect of an input
+  const settle=()=>page.clock.runFor(120);   // at least one frame so the screen shows the effect of an input
+  let busy=null, waitInfo=null, stopWait=false;   // the command that runs now; progress of a running wait; set by /stop or a client that hung up
 
   const cmds={
     async shot(q){ const name=(q.name||'shot').replace(/[^\w.-]/g,'_'); const file=path.join(OUT,name+'.png'); await page.screenshot({ path:file }); return file; },
@@ -42,11 +47,16 @@ fs.mkdirSync(OUT,{ recursive:true });
     async wheel(q){ await page.mouse.move(+(q.x||mouse.x),+(q.y||mouse.y)); await page.mouse.wheel(0,+q.dy||100); await settle(); return 'ok'; },
     async key(q){ await page.keyboard.press(q.k); await settle(); return 'ok'; },
     async type(q){ await page.keyboard.type(q.text||''); await settle(); return 'ok'; },
-    async wait(q){ const ms=Math.min(120000,Math.max(0,+q.ms||1000));
-      await page.evaluate(()=>{ window.__ptThrottle=true; });
-      try{ for(let left=ms;left>0;left-=2000) await page.clock.runFor(Math.min(2000,left)); }
-      finally{ await page.evaluate(()=>{ window.__ptThrottle=false; }); await page.clock.runFor(300); }
-      return 'waited '+ms+' ms'; },
+    async wait(q){ const ms=Math.min(120000,Math.max(0,+q.ms||1000)), realMs=Math.max(1,+q.real||60)*1000, t0=Date.now();
+      let done=0, why=''; stopWait=false; waitInfo={ ms, done:0, t0 };
+      await page.evaluate(()=>{ window.__ptFrameMs=250; });
+      try{ while(done<ms){
+          if(stopWait){ why='stopped'; break; }
+          if(Date.now()-t0>=realMs){ why='real-time limit of '+realMs/1000+' s reached'; break; }
+          const step=Math.min(500,ms-done); await page.clock.runFor(step); done+=step; waitInfo.done=done; } }
+      finally{ waitInfo=null; await page.evaluate(()=>{ window.__ptFrameMs=100; }); await page.clock.runFor(120); }
+      const real=((Date.now()-t0)/1000).toFixed(1);
+      return why?'waited '+done+' of '+ms+' ms ('+why+', '+real+' s real time)':'waited '+ms+' ms ('+real+' s real time)'; },
     async text(){ return await page.evaluate(()=>document.body.innerText); },
     async errors(){ return errs.length?errs.join('\n'):'keine Fehler'; },
     async report(){ return await page.evaluate(()=>typeof buildReport==='function'&&typeof state!=='undefined'&&state?buildReport():'kein Level offen'); },
@@ -54,13 +64,28 @@ fs.mkdirSync(OUT,{ recursive:true });
     async quit(){ setTimeout(()=>browser.close().then(()=>process.exit(0)),50); return 'bye'; },
   };
 
-  let queue=Promise.resolve();   // one command at a time
+  // commands that do not touch the page answer at once, even while another command (a long wait) runs
+  const instant={
+    errors:cmds.errors,
+    async status(){ if(!busy) return 'idle';
+      if(waitInfo) return 'waiting: '+waitInfo.done+' of '+waitInfo.ms+' ms game time, '+((Date.now()-waitInfo.t0)/1000).toFixed(1)+' s real time so far';
+      return 'busy: '+busy; },
+    async stop(){ if(!waitInfo) return 'no wait running'; stopWait=true; return 'stopping the wait'; },
+  };
+  delete cmds.errors;
+  let queue=Promise.resolve();   // page commands one at a time
+  const send=(res,out)=>{ if(res.destroyed) return; res.writeHead(200,{ 'content-type':'text/plain; charset=utf-8' }); res.end(String(out)+'\n'); };
   http.createServer((req,res)=>{
     let body=''; req.on('data',d=>body+=d); req.on('end',()=>{
       const u=url.parse(req.url,true), name=u.pathname.slice(1), fn=cmds[name];
+      if(instant[name]){ instant[name](u.query).then(out=>send(res,out),e=>send(res,'Fehler: '+e.message)); return; }
+      let running=false;
+      res.on('close',()=>{ if(running&&name==='wait'&&!res.writableFinished) stopWait=true; });   // the client gave up: end its wait, do not block the next commands
       queue=queue.then(async()=>{
-        let out; try{ out=fn?await fn(u.query,body):'unbekannter Befehl: '+name+' (es gibt: '+Object.keys(cmds).join(', ')+')'; }catch(e){ out='Fehler: '+e.message; }
-        res.writeHead(200,{ 'content-type':'text/plain; charset=utf-8' }); res.end(String(out)+'\n');
+        if(res.destroyed&&name!=='quit') return;   // the client hung up while this command was queued: skip it
+        running=true; busy=name;
+        let out; try{ out=fn?await fn(u.query,body):'unbekannter Befehl: '+name+' (es gibt: '+[...Object.keys(cmds),...Object.keys(instant)].join(', ')+')'; }catch(e){ out='Fehler: '+e.message; }
+        busy=null; send(res,out);
       });
     });
   }).listen(PORT,'127.0.0.1',()=>console.log('playtest server on '+PORT+', pictures in '+OUT));
