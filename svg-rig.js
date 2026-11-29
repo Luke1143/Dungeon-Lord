@@ -1807,6 +1807,22 @@ const Rig3D=(()=>{
       const kc=add(Kn,shinR([0,0,0.9*u])); F.ball(kc,1.45*u,'iron',{ bias:0.3 }); F.tube(add(kc,shinR([0,0,1.0*u])),add(kc,shinR([0,-0.2*u,2.6*u])),0.55*u,0.3*u,0.05*u,'ironDark',{ bias:0.35 });
       F.solid([[fl([0,0.3*u,0.1*u]),[1.35*u,1.5*u,1.5*u]],[fl([s*0.4*u,-L.ankY-0.7*u,2.6*u]),[1.35*u,0.75*u,2.3*u]],[fl([0,-L.ankY-0.8*u,-0.9*u]),[1.2*u,0.75*u,1.1*u]]],'iron',{ bias:0.1, sw:0.85 }); });
   }
+  // a forged weapon as the smithy made it (TOOLGEN in sprites.js: its head, length, shaft, pommel and metal as pixels), drawn flat at the hand like the others:
+  // a dark rim round its pixels, then its pixels by colour, turned about the grip
+  const pixCache=new Map();
+  function forged(name,parts){
+    if(!name||!parts||typeof TOOLGEN==='undefined') return null; const key=name+'|'+JSON.stringify(parts);
+    if(!pixCache.has(key)){ if(pixCache.size>400) pixCache.delete(pixCache.keys().next().value); pixCache.set(key,TOOLGEN.weapon(name,parts)); }
+    return pixCache.get(key);
+  }
+  function pixelShapes(F,wp,at,rot,k,flip,dep){
+    const c=Math.cos(rot), s=Math.sin(rot), byCol={}, rim=[];
+    const sq=(x,y,pad)=>[[x-pad,y-pad],[x+1+pad,y-pad],[x+1+pad,y+1+pad],[x-pad,y+1+pad]].map(([px,py])=>{ let X=(px-wp.grip[0]-0.5)*k, Y=(py-wp.grip[1]-0.5)*k; if(flip) X=-X; return [at[0]+X*c-Y*s, at[1]+X*s+Y*c]; });
+    const d=q=>'M'+q.map(p=>p[0].toFixed(2)+' '+p[1].toFixed(2)).join(' L')+'z';
+    wp.px.forEach(([x,y,col])=>{ rim.push(d(sq(x,y,0.35))); (byCol[col]=byCol[col]||[]).push(d(sq(x,y,0.02))); });
+    F.items.push({ d:rim.join(' '), dep:dep-0.001, fill:'line', sw:0 });
+    Object.keys(byCol).forEach(col=>F.items.push({ d:byCol[col].join(' '), dep, fill:col, sw:0 }));
+  }
   // ---- the fantasy skeleton in space, from the body plan of the 2D rig (the human's measures) ----
   function skeleton(F,pl,st){
     const A=pl.A, { topY, hipY, bodyH, u, h, top, aw, wSh, wHip }=A, L=A.legs, hd=h*0.82, K=pl.K, G=pl.G;
@@ -1919,12 +1935,14 @@ const Rig3D=(()=>{
     if(K.horns3d&&!G.helmet) horns3d(F,{ K, X, Yh, Z, h, hc });
     armour(F,{ A, K, G, u, h, Y0, by, sk, X, Yh, Z, hc, wC, zS, zF, legs, hands, roar });
     // the weapon (flat at the right hand; its edge turns with the figure), the shield (a plate with its thickness on the left arm)
-    if(wR){ flatShapes(F,pl.weapons[G.weapon],wR.q,pl.grip[G.weapon]||[24,-16],wR.ang,wk,wR.flip,wR.q[2]+0.05);       // facing left the weapon is drawn the other way round
+    const pw=!BOW&&G.weapon!=='staff'?forged(G.wsprite,G.wparts):null, pw2=forged(G.wsprite2,G.wparts2), PIX=4.2*wk/1.3;       // (a forged weapon: its own pixels, about four units each)
+    if(wR){ if(pw) pixelShapes(F,pw,wR.q,wR.ang,PIX,wR.flip,wR.q[2]+0.05); else flatShapes(F,pl.weapons[G.weapon],wR.q,pl.grip[G.weapon]||[24,-16],wR.ang,wk,wR.flip,wR.q[2]+0.05);       // facing left the weapon is drawn the other way round
       if(BOW&&sw>=0){ const f=wR.flip?-1:1, c=Math.cos(wR.ang), sn=Math.sin(wR.ang), n=F.P(hands.L.at), L=26*wk, dx=c*f, dy=sn*f, tip=[n[0]+dx*L,n[1]+dy*L];       // the arrow: from the drawing hand through the bow (gone once loosed)
         F.items.push({ d:`M${f2(n[0])} ${f2(n[1])} L${f2(tip[0])} ${f2(tip[1])}`, dep:wR.q[2]+0.06, fill:null, sw:1.1*wk, stroke:'wood' });
         F.items.push({ d:path([[tip[0]+dx*2.2*wk,tip[1]+dy*2.2*wk],[tip[0]-dy*0.9*wk,tip[1]+dx*0.9*wk],[tip[0]+dy*0.9*wk,tip[1]-dx*0.9*wk]]), dep:wR.q[2]+0.065, fill:'iron', sw:0.4, stroke:'line' }); } }
     if(dual){ const q=F.P(hands.L.at), swL=strikeHand==='L'?sw:0, base=(-(Math.sin((st.t||0)*1.3+1)*3)-roar*48-swL*(swL>0?40:55))*Math.PI/180, out=Math.max(-1,Math.min(1,(q[0]-F.P([0,topY,0])[0])/(wSh*0.8)));
-      flatShapes(F,pl.weapons[G.weapon2],q,pl.grip[G.weapon2]||[24,-16],(facesLeft?base:-base)+(swL||roar?0.4:1)*16*out*Math.PI/180,wk,!facesLeft,q[2]+0.05); }       // the second weapon in the off hand, mirrored
+      const a2=(facesLeft?base:-base)+(swL||roar?0.4:1)*16*out*Math.PI/180;
+      if(pw2) pixelShapes(F,pw2,q,a2,PIX,!facesLeft,q[2]+0.05); else flatShapes(F,pl.weapons[G.weapon2],q,pl.grip[G.weapon2]||[24,-16],a2,wk,!facesLeft,q[2]+0.05); }       // the second weapon in the off hand, mirrored
     if(G.shield&&!W2&&!BOW&&!dual){ const hL=hands.L, n=norm([0.75,0,0.66]), t1=norm(cross([0,1,0],n)), t2=[0,1,0], r=wSh*(G.shield==='tower'?0.62:(G.shield==='kite'?0.58:0.45))*(K.shieldK||1), c=add(hL.at,mulv(n,0.9*u));
       const unit=G.shield==='tower'?[[-0.8,-1.4],[0.8,-1.4],[0.8,1.3],[-0.8,1.3]]:(G.shield==='kite'?[[-1,-1.1],[1,-1.1],[0.9,0.3],[0,1.45],[-0.9,0.3]]:Array.from({ length:20 },(_,i)=>{ const a=i/20*Math.PI*2; return [Math.cos(a),Math.sin(a)]; }));
       const at=(off)=>unit.map(([x,y])=>add(add(c,mulv(n,off)),add(mulv(t1,x*r),mulv(t2,y*r))));
