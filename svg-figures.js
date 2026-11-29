@@ -38,7 +38,7 @@ const SvgFigures=(()=>{
   function gearOf(c,extra){
     if(c.kind==='imp') return { load:extra==='gold'||extra==='ore'?extra:'none' };
     const e=extra&&typeof extra==='object'?extra:{}, w=e.chest||0;
-    return { weapon:WEAPON_OF[e.weapon]||'none', shield:e.shield||undefined, helmet:w>0, chest:w>0, pauldrons:w>=3, mat:w>0?e.mat:undefined, helmStyle:w>0?['plain','crest','horns'][e.hstyle||0]:undefined };
+    return { weapon:WEAPON_OF[e.weapon]||'none', weapon2:WEAPON_OF[e.weapon2]||undefined, shield:e.shield||undefined, helmet:w>0, chest:w>0, pauldrons:w>=3, mat:w>0?e.mat:undefined, helmStyle:w>0?['plain','crest','horns'][e.hstyle||0]:undefined };
   }
   // the stats as traits: strength from what it was born with (0.9 to 1.1 of its kind) and its level, agility from its dexterity
   function traitsOf(c,b){
@@ -76,9 +76,9 @@ const SvgFigures=(()=>{
   function canvas3d(c,now,moving,extra,pose,KD,fix){       // (fix: a given eighth of a turn from the eye's height: the profile of a kind without a flat one, or every view of a kind drawn only from the kit)
     const yaw8=fix?fix.yaw8:(c._yaw8||0), pitch=fix?0:((typeof capture!=='undefined'&&capture)?0.85:0), gear=gearOf(c,extra), b=baseSpec(c), pk=c.kind+'|'+(c.id||0)+'|'+(c.level||1)+'|'+(b.outfit||'')+'|'+JSON.stringify(gear);
     let pl=plans.get(pk); if(!pl){ pl=SvgRig.plan(Object.assign({},b,{ level:c.level||1, traits:traitsOf(c,b), gear:Object.assign({},b.gear,gear) })); if(plans.size>300) plans.delete(plans.keys().next().value); plans.set(pk,pl); }
-    const off=(c.id||0)*0.37, step=moving?Math.floor(now/140+off)%4:0, swing=pose?swingOf(pose):0, fkey='3d|'+pk+'|'+yaw8+'|'+pitch+'|'+step+'|'+swing;
+    const off=(c.id||0)*0.37, step=moving?Math.floor(now/140+off)%4:0, swing=pose?swingOf(pose):0, fkey='3d|'+pk+'|'+yaw8+'|'+pitch+'|'+step+'|'+swing+'|'+(c.handTurn?1:0);
     let cv=cache.get(fkey); if(cv){ cache.delete(fkey); cache.set(fkey,cv); return cv; }
-    const st={ phase:step*Math.PI/2+0.4, walking:moving, t:0.3, swing, roar:0 }, px=KD.px, N=Math.round(px/(0.92*(KD.tall||1))*KD.cells), small=document.createElement('canvas'); small.width=small.height=N;
+    const st={ phase:step*Math.PI/2+0.4, walking:moving, t:0.3, swing, roar:0, hand:c.handTurn?'L':'R' }, px=KD.px, N=Math.round(px/(0.92*(KD.tall||1))*KD.cells), small=document.createElement('canvas'); small.width=small.height=N;
     const g=small.getContext('2d'); Rig3D.canvas(g,pl,st,yaw8*Math.PI/4,pitch,px/pl.H,N/2,N-1);
     const im=g.getImageData(0,0,N,N), d=im.data; for(let i=3;i<d.length;i+=4) d[i]=d[i]>110?255:0; g.putImageData(im,0,0);
     cv=epx2(small); cv._svg=true; cv._cells=KD.cells; cache.set(fkey,cv);

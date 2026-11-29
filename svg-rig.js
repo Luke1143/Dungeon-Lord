@@ -1473,7 +1473,7 @@ const Rig3D=(()=>{
     const ct=Math.cos(yaw), st=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch), items=[];
     const P=p=>{ const d=p[2]*ct-p[0]*st; return [p[0]*ct+p[2]*st,p[1]*cp+d*sp,d*cp-p[1]*sp]; };
     const view=[-st*cp,-sp,ct*cp];       // towards the camera, in the figure's space
-    const F={ P, view, items, faces:n=>dot(n,view),
+    const F={ P, view, items, faces:n=>dot(n,view), right:[ct,0,st], cp,       // (right: the screen's x in the figure's space; cp: how much of a height shows)
       put(pts2,dep,fill,o){ o=o||{}; items.push({ d:path(pts2), dep, fill, sw:o.sw===undefined?0.75:o.sw, stroke:o.stroke||'line', shade:o.shade?shadeOf(pts2):null }); },
       line(pts3,w,fill,dep){ const q=pts3.map(P), d='M'+q.map(p=>p[0].toFixed(2)+' '+p[1].toFixed(2)).join(' L'); items.push({ d, dep:dep===undefined?q.reduce((a,p)=>a+p[2],0)/q.length:dep, fill:null, sw:w+1.5, stroke:'line', band:fill, bw:w }); },
       // a band along points on a surface, each with its normal: only the longest run turned to us is drawn (the near half of a ring)
@@ -1882,13 +1882,19 @@ const Rig3D=(()=>{
     if(K.quiver){ const q0=by([wSh*0.35,topY+0.2*u,-3.2*u]), q1=by([-wSh*0.15,topY+12*u,-3.6*u]); F.tube(q0,q1,1.3*u,1.2*u,1.1*u,'leather',{ bias:-0.5*u });       // the quiver on the back, the arrows' feathers out of it
       [-0.5,0,0.5].forEach(k=>{ const a=add(q0,[k*0.8*u,0,0]); F.tube(a,add(a,[0.6*u,-2.6*u,-0.2*u]),0.45*u,0.4*u,0.2*u,'fletch',{ bias:-0.45*u }); }); }
     if(K.tail) tail3d(F,{ A, K, u, Y0, by, w, walkK });
+    // what the hands hold (user: two-handed weapons with both hands on the shaft, drawing a bow with the hand and the arrow, a second weapon in the off hand)
+    const W2=G.weapon==='spear'||G.weapon==='hammer'||G.weapon==='staff', BOW=G.weapon==='bow', dual=!!(G.weapon2&&G.weapon2!=='none'&&pl.weapons[G.weapon2]&&!W2&&!BOW);
+    const strikeHand=dual&&st.hand==='L'?'L':'R', wk=K.weaponK||1, facesLeft=F.P([0,0,1])[0]<-0.01, scr=(dx,dy)=>add(mulv(F.right,dx),[0,dy/Math.max(0.3,F.cp),0]);
+    let wR=null;       // the right hand's weapon: where it is on the screen, its angle
     // the arms: the shoulder fixed, the hand where it would be (hanging, or bent forward when it holds something), the elbow solved back and out
     const hands={};
-    [-1,1].forEach(s=>{ const side=s<0?'R':'L', Sh=by([s*wSh*0.86,topY+0.9*u,-0.3*u]), holds=side==='R'?(G.weapon&&G.weapon!=='none'):!!G.shield;
+    [-1,1].forEach(s=>{ const side=s<0?'R':'L', Sh=by([s*wSh*0.86,topY+0.9*u,-0.3*u]), holds=side==='R'?(G.weapon&&G.weapon!=='none'):(!!G.shield||dual||W2||BOW);
       let Hd=by([s*(wSh*0.98+1.2),hipY+0.3*u+(K.handDrop||0),0.6*u]); if(holds) Hd=add(Hd,[-s*1.0*u,-bodyH*0.3,3.2*u]);
       Hd=add(Hd,[0,Math.sin((st.t||0)*2+(s<0?0:1))*0.6,(s<0?-1:1)*3*u*Math.sin(w)*walkK]);
       if(K.reach&&!holds) Hd=by([s*wSh*0.55,topY+bodyH*0.28+Math.sin((st.t||0)*1.7+s)*0.8*u,11*u]);       // the arms stretched out in front (the zombie)
-      if(side==='R'&&sw){ Hd=add(Hd,sw>0?[0,-6*u*sw,-2*u*sw]:[0,3*u*-sw,4*u*-sw]); }
+      if(side===strikeHand&&sw&&!BOW){ Hd=add(Hd,sw>0?[0,-6*u*sw,-2*u*sw]:[0,3*u*-sw,4*u*-sw]); }
+      if(side==='L'&&wR&&W2){ const d=G.weapon==='hammer'?9:11; Hd=add(hands.R.at,scr(-Math.sin(wR.ang)*d*wk,Math.cos(wR.ang)*d*wk)); }       // the second hand lower on the shaft
+      if(side==='L'&&wR&&BOW){ const X=(-5.5-14*Math.max(0,sw))*wk*(wR.flip?-1:1); Hd=add(hands.R.at,scr(X*Math.cos(wR.ang),X*Math.sin(wR.ang))); }       // the drawing hand at the string, pulled back as it draws
       if(roar) Hd=add(Hd,[0,-6*roar,0]);
       const aK=flesh?(K.armK||1):1, L1=10.6*u*aK, L2=9.8*u*aK, dv=sub(Hd,Sh), d=Math.min(L1+L2-1e-3,Math.max(Math.abs(L1-L2)+1e-3,len(dv))), uu=norm(dv), pole=norm([s*0.4,0,-1]), v=norm(sub(pole,mulv(uu,dot(pole,uu))));
       const a=Math.acos(Math.max(-1,Math.min(1,(L1*L1+d*d-L2*L2)/(2*L1*d)))), E=add(Sh,add(mulv(uu,L1*Math.cos(a)),mulv(v,L1*Math.sin(a)))), Wr=add(E,mulv(norm(sub(Hd,E)),L2));
@@ -1903,16 +1909,23 @@ const Rig3D=(()=>{
       const fr=(pl.S.hr||2.3)*0.9, fc=Wr; F.ball(fc,fr*0.75,'hand',{ bias:0.1 }); [-0.6,0,0.6].forEach(k=>F.tube(add(fc,[0,k*fr*0.55,0.5*fr]),add(fc,[-s*0.8*fr,k*fr*0.55,0.7*fr]),0.25*fr,0.25*fr,0.25*fr,'hand',{ bias:0.15 }));
       if(K.claws&&!G.pauldrons) [-0.6,0,0.6].forEach(k=>{ const b=add(fc,[-s*0.8*fr,k*fr*0.55,0.75*fr]); F.tube(b,add(b,[-s*0.3*fr,0.9*fr,0.5*fr]),0.18*fr,0.12*fr,0.02*fr,'bone',{ bias:0.2 }); });       // claws
       hands[side]={ at:fc, Sh, E };
+      if(side==='R'&&G.weapon&&G.weapon!=='none'&&pl.weapons[G.weapon]){ const q=F.P(fc), swR=strikeHand==='R'&&!BOW?sw:0, base=(-(Math.sin((st.t||0)*1.3)*3)-roar*48-swR*(swR>0?40:55))*Math.PI/180;
+        const out=Math.max(-1,Math.min(1,(q[0]-F.P([0,topY,0])[0])/(wSh*0.8))), lean=(swR||roar?0.4:1)*(W2?8:16)*out*Math.PI/180;       // at rest the weapon leans out, away from the head (user: the axe hid the ork's face)
+        const flip=BOW?(Math.abs(out)>0.15?out<0:facesLeft):facesLeft;       // a bow aims away from the body (outward, or the way it faces)
+        wR={ q, ang:(flip?-base:base)+lean, flip }; }
     });
     if(K.crown&&!G.helmet) crown3d(F,{ X, Yh, Z, h, hc, sk });
     if(K.halo){ const q=[]; for(let i=0;i<=24;i++){ const a=i/24*Math.PI*2; q.push([hc[0]+Math.sin(a)*X(0.9),Yh(-0.22),hc[2]-0.05*h+Math.cos(a)*X(0.9)]); } F.line(q,0.07*h,'gold',sk+0.3); }       // the angel's halo over the head
     if(K.horns3d&&!G.helmet) horns3d(F,{ K, X, Yh, Z, h, hc });
     armour(F,{ A, K, G, u, h, Y0, by, sk, X, Yh, Z, hc, wC, zS, zF, legs, hands, roar });
     // the weapon (flat at the right hand; its edge turns with the figure), the shield (a plate with its thickness on the left arm)
-    if(G.weapon&&G.weapon!=='none'&&pl.weapons[G.weapon]){ const hR=hands.R, q=F.P(hR.at), rot=(-(Math.sin((st.t||0)*1.3)*3)-roar*48-sw*(sw>0?40:55))*Math.PI/180;
-      const out=Math.max(-1,Math.min(1,(q[0]-F.P([0,topY,0])[0])/(wSh*0.8))), lean=(sw||roar?0.4:1)*16*out*Math.PI/180;       // at rest the weapon leans out, away from the head (user: the axe hid the ork's face)
-      const face=F.P([0,0,1]), facesLeft=face[0]<-0.01; flatShapes(F,pl.weapons[G.weapon],q,pl.grip[G.weapon]||[24,-16],(facesLeft?-rot:rot)+lean,(K.weaponK||1),facesLeft,q[2]+0.05); }       // facing left the weapon is drawn the other way round
-    if(G.shield){ const hL=hands.L, n=norm([0.75,0,0.66]), t1=norm(cross([0,1,0],n)), t2=[0,1,0], r=wSh*(G.shield==='tower'?0.62:(G.shield==='kite'?0.58:0.45))*(K.shieldK||1), c=add(hL.at,mulv(n,0.9*u));
+    if(wR){ flatShapes(F,pl.weapons[G.weapon],wR.q,pl.grip[G.weapon]||[24,-16],wR.ang,wk,wR.flip,wR.q[2]+0.05);       // facing left the weapon is drawn the other way round
+      if(BOW&&sw>=0){ const f=wR.flip?-1:1, c=Math.cos(wR.ang), sn=Math.sin(wR.ang), n=F.P(hands.L.at), L=26*wk, dx=c*f, dy=sn*f, tip=[n[0]+dx*L,n[1]+dy*L];       // the arrow: from the drawing hand through the bow (gone once loosed)
+        F.items.push({ d:`M${f2(n[0])} ${f2(n[1])} L${f2(tip[0])} ${f2(tip[1])}`, dep:wR.q[2]+0.06, fill:null, sw:1.1*wk, stroke:'wood' });
+        F.items.push({ d:path([[tip[0]+dx*2.2*wk,tip[1]+dy*2.2*wk],[tip[0]-dy*0.9*wk,tip[1]+dx*0.9*wk],[tip[0]+dy*0.9*wk,tip[1]-dx*0.9*wk]]), dep:wR.q[2]+0.065, fill:'iron', sw:0.4, stroke:'line' }); } }
+    if(dual){ const q=F.P(hands.L.at), swL=strikeHand==='L'?sw:0, base=(-(Math.sin((st.t||0)*1.3+1)*3)-roar*48-swL*(swL>0?40:55))*Math.PI/180, out=Math.max(-1,Math.min(1,(q[0]-F.P([0,topY,0])[0])/(wSh*0.8)));
+      flatShapes(F,pl.weapons[G.weapon2],q,pl.grip[G.weapon2]||[24,-16],(facesLeft?base:-base)+(swL||roar?0.4:1)*16*out*Math.PI/180,wk,!facesLeft,q[2]+0.05); }       // the second weapon in the off hand, mirrored
+    if(G.shield&&!W2&&!BOW&&!dual){ const hL=hands.L, n=norm([0.75,0,0.66]), t1=norm(cross([0,1,0],n)), t2=[0,1,0], r=wSh*(G.shield==='tower'?0.62:(G.shield==='kite'?0.58:0.45))*(K.shieldK||1), c=add(hL.at,mulv(n,0.9*u));
       const unit=G.shield==='tower'?[[-0.8,-1.4],[0.8,-1.4],[0.8,1.3],[-0.8,1.3]]:(G.shield==='kite'?[[-1,-1.1],[1,-1.1],[0.9,0.3],[0,1.45],[-0.9,0.3]]:Array.from({ length:20 },(_,i)=>{ const a=i/20*Math.PI*2; return [Math.cos(a),Math.sin(a)]; }));
       const at=(off)=>unit.map(([x,y])=>add(add(c,mulv(n,off)),add(mulv(t1,x*r),mulv(t2,y*r))));
       const front=F.faces(n)>0, d0=F.P(c)[2], fa=at(0).map(F.P), ba=at(-0.9*u).map(F.P);
