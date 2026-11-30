@@ -137,7 +137,7 @@ Die Kräfte des Guten bekommen eine **spielergleiche Wirtschaft**, plus die **Ka
 
 **Umbau-Vorschlag:** Drei Tabellen (`TERRAIN_TRAITS`, `SETTLEMENT_TRAITS`, `SITUATION_TRAITS`), jede Eigenschaft ein Eintrag mit denselben Feldern (`gen`, `enemy`, `neutrals`, `goals`, `loot`, `text`); eine Funktion setzt ein **Level-Rezept** daraus zusammen (Zahlen addieren, Listen vereinigen, beim Gegner-Modus gewinnt die stärkste Eigenschaft); der Level-Start liest nur noch das Rezept. Die heutigen Ortstypen werden zu Siedlungs-Eigenschaften, ihr `gen` wandert teils zum Gelände. Die Ortsvorschau auf der Karte zeigt die Eigenschaften und was sie bedeuten.
 
-### Ortsrezepte: Entscheidungen und Ideensammlung *(Spieler, November 2026; Sammlung, nichts davon ist entschieden außer den drei Punkten oben)*
+### Ortsrezepte: Entscheidungen und erste Ideensammlung *(Spieler, November 2026; die Ideensammlung unten ist überholt durch den Katalog im nächsten Abschnitt, die Entscheidungen gelten)*
 
 **Entschieden:**
 1. **Der Sieg bleibt immer das Portal.** Der Dungeon Lord betritt jedes Gebiet über einen Eingang und zieht über ein Portal weiter. Alles andere sind Nebenziele.
@@ -198,6 +198,65 @@ Die Kräfte des Guten bekommen eine **spielergleiche Wirtschaft**, plus die **Ka
 - *Neutrale Räume:* verlassene Bibliothek, Schmiede, Gefängnis mit Insassen, Tempel: erobern statt bauen.
 - *Neutrale Abenteurer:* Schatzsucher, die beide Seiten bestehlen.
 - *Lavagruben, Giftnebel, Weihwasser:* Gelände, das Wege sperrt oder schadet.
+
+### Ortsrezepte: Katalog *(Stand des Spielers, November 2026; noch nicht gebaut)*
+
+Ein Ort setzt sich aus **sieben Achsen** zusammen: Biom und Biom-Modifikator prägen die **Karte**, Zivilisationsstufe und Zivilisations-Modifikator die **Startbauten**, Streitkräfte und ihr Modifikator den **Nachschub durch das Portal**, ein Sondermodifikator bringt eine **besondere Lage**. Der Sieg bleibt immer das Portal.
+
+**Biome** (die Erzeugung der Karte)
+- *Grasland:* weicher Boden, wenig Gold und Erz.
+- *Berg:* viele Ressourcen: Gold, Erz, Edelsteine, große Höhlen, viel Baufläche.
+- *Wald:* zähe Wurzeln, Pilzhöhlen, neutrale Bestien, unebenes Gelände (viel Grundfels).
+- *See:* viel Wasser.
+- *Sumpf:* Schlamm statt Wasser.
+- *Vulkan:* Lava, Dämonen.
+- *Wüste:* Sand rieselt in Gänge, die nicht verstärkt sind.
+- *Unterreich:* riesige Höhlen voller neutraler Bestien.
+
+**Biom-Modifikatoren**
+- *Gefroren:* Eis statt Wasser.
+- *Magisch:* magische Kreaturen, zufällig auf der Karte verteilt, kämpfen für die Guten; Chance auf versteckte Artefakte und Räume.
+- *Heilig:* ein Tempel des Guten mit einem mächtigen Artefakt irgendwo auf der Karte; wer den Tempel erobert, verflucht dieses und die umliegenden Gebiete.
+- *Verflucht:* Alles, was stirbt, wacht als Untoter wieder auf (Zombie oder Geist), wenn es nicht begraben wird.
+- *Uralt:* neutrale Räume, Gänge, Schatzkammern, Lagerräume, Rüstkammern (zufällig), dafür weniger natürliche Ressourcen.
+- *Fluss:* Ein Fluss teilt die Karte in zwei Hälften.
+
+**Zivilisationsstufen** (Startbauten der KI)
+- *Verlassen:* neutrale Gebäude mit wenig Ressourcen und Gold, aber keine Einheiten.
+- *Unbewohnt:* keine Bauten der KI, nur das Portal.
+- *Dorf:* Die KI darf ihr eigenes Dungeon bauen, sie startet mit nichts oder wenig.
+- *Siedlung:* einige Räume, eine trainierte Besatzung.
+- *Zauberturm:* Ein mächtiger Zauberer beschwört Kreaturen; gute Beute.
+- *Festung:* vorgebaut, verstärkte Mauern, Veteranen mit Ausrüstung, eine Schatzkammer und ein Boss.
+- *Bergfried:* Mauerringe und Torhäuser, das Portal ganz innen, ein Boss.
+- *Besondere Orte:* der Weltenbaum, Camelot, Alberichs Hallen und weitere (die heutigen Pforten).
+- Das **Volk** ergibt sich aus Siedlung und Biom: Zwerge im Berg, Elfen im Wald, Menschen im Grasland.
+
+**Zivilisations-Modifikatoren** (zusätzliche Gebäude auf der Karte)
+- *Mystische Bibliothek:* irgendwo auf der Karte eine Bibliothek mit vielen Wissensbüchern.
+- *Adelshaus:* Die KI hat zusätzliches Gold und einen besonderen Helden.
+- *Waffenkammer:* Die KI hat mehr Ausrüstung; irgendwo eine verteidigte Rüstkammer mit Beute.
+- *Kerker:* ein bewachtes Gefängnis mit gefangenen Kreaturen der Seite des Spielers.
+- *Alte Krypta:* versteckte Räume mit Artefakten, Ausrüstung und Gold.
+
+**Streitkräfte** (Zahl und Güte der Einheiten, die nach und nach durch das Portal kommen)
+- *Keine:* keine nachkommenden Einheiten.
+- *Kleines Aufgebot:* zuerst nur Arbeiter, später eine kleine Streitmacht ohne Ausbildung und Ausrüstung.
+- *Kleine Streitmacht:* zuerst ein paar Arbeiter, dann ein paar Krieger, zuletzt ein Ritter als Boss.
+- *Große Streitmacht:* alles, was die KI braucht, um schnell ein Dungeon aufzubauen, dazu Angriffswellen, die das Dungeon des Spielers suchen; ein Ritter als Boss, wenn alle Wellen besiegt sind; mit Erfahrung, Klassen und etwas Ausrüstung.
+- *Riesige Streitmacht:* sehr viele Angriffswellen und Verstärkung für das Dungeon der KI; zusätzlich bewacht ein Ritter als Boss das Portal.
+
+**Streitkräfte-Modifikatoren**
+- *Keiner.*
+- *Demoralisiert:* Die Truppen der KI haben niedrige Zufriedenheit und betreten das Level verletzt.
+- *Mobilisiert:* Die Truppen kommen schneller durch das Portal, die KI geht aggressiv vor.
+- *Befestigt:* Arbeiter der KI bekommen Bonusstufen, Bonusgold; die KI greift den Spieler nicht an, sie verteidigt nur.
+
+**Sondermodifikatoren**
+- *Rivalisierender Dungeon Lord:* hat seinen eigenen Eingang, spielt wie der Spieler, ist mit allen anderen Fraktionen verfeindet.
+- *Zwei Könige:* Die Guten und ihre Verstärkung sind gespalten; beide bekommen ein Portal und bekämpfen sich gegenseitig, solange der Spieler nicht entdeckt wurde.
+- *Ruine:* mindestens ein Artefakt irgendwo auf der Karte, bewacht oder mit Fallen gesichert.
+- *Schlafender Drache:* bewacht seinen Hort; wer ihn weckt, spürt seinen Zorn.
 
 ### Beispiele
 
