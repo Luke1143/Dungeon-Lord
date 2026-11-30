@@ -1384,4 +1384,7 @@ i18nRegister({"Thronsaal":"Throne Room",
 "Die Gegner schicken einen Späher aus.":"The enemy sends out a scout.",
 "Die Gegner pflanzen ihr Banner an den Rand eures Gebiets und rücken mit {0} Mann vor!":"The enemy plants its banner at the edge of your land and advances with {0} men!",
 "Die Gegner rücken mit ihrem Banner tiefer in euer Gebiet vor!":"The enemy advances its banner deeper into your land!",
-"Gold {0}":"Gold {0}"});
+"Gold {0}":"Gold {0}",
+"trägt {0}.":"carries {0}.",
+"Passiv: {0}":"Passive: {0}",
+"bewusstlos":"unconscious"});

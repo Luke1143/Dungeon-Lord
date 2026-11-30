@@ -2968,7 +2968,7 @@ function findOreHaulJob(imp){
   if(storageFreeSpace('ore')<=0){ warnStorageFull('ore'); return null; }
   clearStorageWarning('ore');
   if(!findStorageTile(imp,'ore')) return null;   // no reachable store: leave the ore lying
-  const test=(x,y)=>{ const t=state.grid[y][x]; return t.orePile>0 && t.reserved===null; };
+  const test=(x,y)=>{ const t=state.grid[y][x]; return t.orePile>0 && t.reserved===null && fogSeen(t) && !t.goodRoom; };
   const res=bfsFind(imp.x,imp.y,test);
   if(!res) return null;
   return { path:res.path, pileTile:res.target };
@@ -2980,7 +2980,7 @@ function findHaulJob(imp){
   if(computeStorageSlots('gold').length===0) return null;
   if(storageFreeSpace('gold')<=0) return null;
   if(!findStorageTile(imp,'gold')) return null;
-  const test=(x,y)=>state.grid[y][x].goldPile && state.grid[y][x].reserved===null;
+  const test=(x,y)=>{ const t=state.grid[y][x]; return t.goldPile && t.reserved===null && fogSeen(t) && !t.goodRoom; };       // only gold the player has seen, not in the enemy's rooms (playtests: imps walked into the enemy village)
   const res=bfsFind(imp.x,imp.y,test);
   if(!res) return null;
   return { path:res.path, pileTile:res.target };
