@@ -536,6 +536,7 @@
 <script src="anim.js"></script>
 <script src="audio.js"></script>
 <script src="overworld.js"></script>
+<script src="places.js"></script>
 <script src="objectives.js"></script>
 <script src="artifacts.js"></script>
 <script src="bosses.js"></script>
@@ -9700,6 +9701,7 @@ function buildWorld(seed){
     let best=0, bd=1e9; nodes.forEach(n=>{ const d=(n.x-x)*(n.x-x)+(n.y-y)*(n.y-y); if(d<bd){ bd=d; best=n.id; } });
     regionOf[y*OW_COLS+x]=best;
   }
+  PLACES.roll({ terrain, nodes }, seed, t=>LOCATION_TYPES[t]);       // the traits of every place (places.js), from a stream of their own
   return { seed, terrain, nodes, edges, regionOf };
 }
 
@@ -9866,8 +9868,10 @@ function owShowInfo(){
   if(!n){ info.textContent='Wähle einen Ort auf der Karte. Leuchtende Orte kannst du in diesem Zug erreichen.'; btn.hidden=true; return; }
   const known=OW.knownTo(world,campaign,n.id), rt=LOCATION_TYPES[n.type], conquered=owWasVisited(n.id);
   let html;
+  const traits=rt.playable?PLACES.describe(n,keepPoolTotal(OW.levelMods(world,campaign,n)),known,conquered):[];       // the place's traits, as far as the player knows them
+  const traitHtml=traits.length?'<br><br><b>Eigenschaften:</b><br>'+traits.map(r=>`· <b>${r.k}:</b> ${r.v}${r.t?' — '+r.t:''}`).join('<br>'):'';
   if(!known){
-    html=`<b>Unbekannt</b><br><br>Du kennst diesen Ort noch nicht. Den Typ siehst du, wenn du angrenzt, oder wenn ein Ereignis dich aufklärt.`;
+    html=`<b>Unbekannt</b><br><br>Du kennst diesen Ort noch nicht. Den Typ siehst du, wenn du angrenzt, oder wenn ein Ereignis dich aufklärt.`+traitHtml;
   } else {
     html=`<b>${n.name}</b><br>${rt.label}${conquered?' — <span class="owGood">erobert</span>':''}<br><br>${rt.desc}`;
     const prod=Object.keys(rt.prod);
@@ -9889,6 +9893,7 @@ function owShowInfo(){
       html+=`<br><br><b>Hier erwartet dich:</b><br>`+m.notes.map(t=>'· '+t).join('<br>');
       if(rt.side) html+=`<br><br>Nebenziel: ${rt.side}`;
     }
+    html+=traitHtml;
   }
   info.innerHTML=html;
   const reach=owReachable().includes(n.id);
@@ -10290,11 +10295,13 @@ function startLevel(nodeId){
   const n=world.nodes[nodeId];
   campaign.levelNode=nodeId; campaign.inLevel=true;
   saveCampaign();
-  levelGen=(LOCATION_TYPES[n.type]&&LOCATION_TYPES[n.type].gen)||{};
+  const mods0=OW.levelMods(world,campaign,n);   // global hero power plus what this region adds
+  const recipe=PLACES.recipe(n,(LOCATION_TYPES[n.type]&&LOCATION_TYPES[n.type].gen)||{},keepPoolTotal(mods0));       // the place's traits (places.js): map, keep, forces
+  levelGen=recipe.gen;
   state=makeDefaultState();
   fitMinimap();
   state.war.difficulty=0;
-  state.war.mods=OW.levelMods(world,campaign,n);   // global hero power plus what this region adds
+  state.war.mods=mods0; state.war.recipe=recipe;
   state.war.champions=(campaign.champions||[]).slice(); campaign.champions=[];
   campaign.ambush=0;
   state.war.regionName=n.name;
@@ -10305,7 +10312,7 @@ function startLevel(nodeId){
     state.war.side = rt.sideGoal ? Object.assign({}, rt.sideGoal) : null; state.war.takenTiles={}; state.war.heroKills=0;
     if(rt.setup && LEVEL_SETUPS[rt.setup]) LEVEL_SETUPS[rt.setup]();
     if(state.war.goals && state.war.rootsTotal) state.war.goals.forEach(g=>{ if(g.id==='undermine_roots') g.total=state.war.rootsTotal; });
-    initKeep(rt, state.war.mods, !(state.war.spawnTiles&&state.war.spawnTiles.length));
+    initKeep(rt, state.war.mods, !(state.war.spawnTiles&&state.war.spawnTiles.length), recipe.keep);
     (campaign.allies||[]).forEach((a,ai)=>{ const off=[[0,0],[-1,0],[1,0],[0,-1],[0,1]][ai%5], throneTile=[throneAt.x+off[0],throneAt.y+off[1]]; const b=createBoss(a.kind, throneTile[0], throneTile[1], { faction:'evil', name:a.name, level:a.level, extraHp:40, gear:BOSS_GEAR[a.kind] }); state.creatures.push(b); logEvent(`${a.name} steht euch als Verbündeter zur Seite.`, throneAt.x, throneAt.y); }); }
   state.allowCorpseFeeding=document.getElementById('corpseFeedToggle').checked;
   state.gold+=150*skillRank('startGold');
@@ -10318,6 +10325,7 @@ function startLevel(nodeId){
   jumpCameraTo(throneAt.x, throneAt.y);
   document.getElementById('levelSubtitle').textContent=`${n.name} (${LOCATION_TYPES[n.type].label}) — Runde ${campaign.round+1}. Erobert das Weltportal, bevor die Helden euren Thronsaal einnehmen`;
   state.war.mods.notes.forEach(t=>logEvent('Gegner: '+t, throneAt.x, throneAt.y));
+  PLACES.describe(n,keepPoolTotal(mods0),true,true).forEach(r=>logEvent(`${r.k}: ${r.v}. ${r.t}`, throneAt.x, throneAt.y));       // what this place is, now that the Dungeon Lord stands in it
   markDirty();
   showScreen('level');
 }

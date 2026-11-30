@@ -262,4 +262,8 @@ i18nRegister({
 });
 i18nRegister({
 "⚠ Laune {0}: geht heute Abend, wenn sich nichts bessert":"⚠ mood {0}: leaves tonight unless it improves", "⚠ Laune {0}: unglücklich":"⚠ mood {0}: unhappy"
-});
+,
+"morgen in der Arena":"tomorrow in the arena",
+"heute in der Arena":"today in the arena",
+"morgen in der Arena.":"tomorrow in the arena.",
+"heute in der Arena.":"today in the arena."});

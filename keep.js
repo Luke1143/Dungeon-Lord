@@ -56,14 +56,31 @@ function keepPoolTotal(mods){
 }
 
 // regionType: the REGION_TYPES entry; builder: grow rooms around the portal (normal levels), otherwise the structure is already there (gates)
-function initKeep(rt, mods, builder){
-  const id=rt.ai||'cautious', prof=AI_PROFILES[id];
-  state.war.poolTotal=keepPoolTotal(mods);
+// opt: what the place's traits make of the keep (places.js): builder false (no works), total (the pool), workers, prebuilt rooms, a garrison at the start,
+// veterans, waves and aggression, untrained recruits, hurt recruits, speed, patience, defensive (never attacks), extra gold
+function initKeep(rt, mods, builder, opt){
+  opt=opt||{};
+  const id=rt.ai||'cautious', prof=Object.assign({},AI_PROFILES[id]);
+  if(opt.waves!==undefined){ prof.waves=opt.waves; prof.aggression=Math.max(prof.aggression,opt.aggression||0); }
+  if(opt.workers!==undefined) prof.workers=opt.workers;
+  if(opt.patience) prof.patience*=opt.patience;
+  if(opt.builder===false) builder=false;
+  const total=opt.total!==undefined?opt.total:keepPoolTotal(mods);
+  state.war.poolTotal=total;
   const plan=keepRoomPlan(rt, mods);
-  state.keep={ profileId:id, profile:prof, recruited:0, total:keepPoolTotal(mods), food:2+mods.size, gold:KEEP_START_GOLD+mods.size, timer:Math.round(KEEP_FIRST_RECRUIT/prof.speed),
+  state.keep={ profileId:id, profile:prof, recruited:0, total, food:2+mods.size, gold:KEEP_START_GOLD+mods.size+(opt.gold||0), opt, timer:Math.round(KEEP_FIRST_RECRUIT/prof.speed),
     buildTimer:Math.round(KEEP_BUILD_BASE/(prof.speed*1.5)), builder:!!builder && plan.length>0, plan, roomsBuilt:0, rootGuards:0, boost:1, log:[] };
   // a developed region starts with part of its keep already standing
-  if(state.keep.builder) for(let i=0;i<Math.min(plan.length,Math.max(0,mods.waves-3));i++){ state.keep.gold+=6; if(keepPlanRoom()) keepFinishJob(state.keep.job); }       // (those cost nothing: the gold comes with them)
+  if(opt.speed) state.keep.boost*=opt.speed;
+  const pre=opt.prebuilt!==undefined?Math.min(plan.length,opt.prebuilt):Math.max(0,mods.waves-3);
+  if(state.keep.builder) for(let i=0;i<Math.min(plan.length,pre);i++){ state.keep.gold+=6; if(keepPlanRoom()) keepFinishJob(state.keep.job); }       // (those cost nothing: the gold comes with them)
+  // a garrison that is there from the start (a settlement, a fortress), trained or veteran
+  const tiles=heroSpawnTiles();
+  for(let i=0;i<(opt.garrison||0)&&tiles.length&&state.keep.recruited<total;i++){
+    const kind=keepPickKind(keepRoomCounts(),mods), lvl=Math.min(MAX_LEVEL,1+mods.levelBonus+1+(opt.veterans?2:0));
+    const h=spawnHero(kind,lvl,false,i,mods); if(!h) break; state.keep.recruited++; state.war.wave=state.keep.recruited;
+    h.post={ x:tiles[0].x+randInt(-1,1), y:tiles[0].y+randInt(-1,1) };
+  }
 }
 
 // The keep's gold (user, November 2026: the factions compete for gold and ground, and their growth brings them together): it starts with a little,
@@ -242,8 +259,10 @@ function keepRecruit(){
   const level=Math.min(MAX_LEVEL, 1+Math.floor(k.recruited/6)+mods.levelBonus+arenaBonus+(last?2:0));
   const forge=rooms.forge||0, noBuild=!k.builder;
   const tier=Math.max(0,Math.min(3, mods.gearTier+(forge>=4?1:0)-((!noBuild&&forge===0&&mods.gearTier>0)?1:0)));
-  const h=spawnHero(kind, level, last, k.recruited, Object.assign({}, mods, { gearTier:tier }));
+  const opt=k.opt||{};
+  const h=spawnHero(kind, opt.untrained&&!last?1:level, last, k.recruited, Object.assign({}, mods, { gearTier:opt.untrained&&!last?0:tier }));       // a levy: no training, no gear
   if(!h) return false;
+  if(opt.hurt){ h.hp=Math.max(1,Math.round(h.maxHp*opt.hurt)); if(h.happiness!==undefined) h.happiness=Math.min(h.happiness,25); }       // demoralised: they arrive hurt
   k.recruited++; w.wave=k.recruited;
   if(typeof SFX!=='undefined') SFX.play('horn',{ x:tiles[0].x, y:tiles[0].y });
   // champions sent by a legend join once about 60% of the pool is out: stronger, better armed, named
@@ -297,6 +316,7 @@ function keepDirector(){
   if(!garrison.length) return;
   const full=garrison.length>=keepCap(keepRoomCounts(),prof), spent=k.recruited>=k.total;
   k.fullFor=(full||spent)?(k.fullFor||0)+20:k.fullFor>=1e6?k.fullFor:0;
+  if(k.opt&&k.opt.defensive) return;       // fortified: they only defend
   const t=keepBannerTarget();
   if(!(prof.waves&&t)&&k.fullFor<KEEP_FULL_WAIT*prof.patience*(spent&&!full?0.5:1)) return;       // (a profile with waves goes as soon as it knows a target)
   if(!t){       // nothing of the player seen yet: one scout goes out (one at a time)

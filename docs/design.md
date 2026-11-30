@@ -275,6 +275,14 @@ Ein Ort setzt sich aus **sieben Achsen** zusammen: Biom und Biom-Modifikator pr�
   - *Seelenspiegel:* verdoppelt einmal eine Kreatur samt Stufe und Ausrüstung.
   - Seltenheit etwa einmal pro Welt, manchmal gar nicht; auf der Karte vielleicht nur als **Gerücht** zu sehen („man erzählt sich von …“), Genaueres erst beim Betreten.
 
+### Ortsrezepte: das Gerüst *(gebaut, November 2026)*
+- `places.js` (`PLACES`): Tabellen für alle Achsen (Biome, Biom-Modifikatoren, Zivilisationsstufen, Zivilisations-Modifikatoren, Streitkräfte, Streitkräfte-Modifikatoren, Sondermodifikatoren, legendäre). Jeder Eintrag: Name, Text, Seltenheit, Ausschlüsse, Kartenwerte (`gen`), Wirkung auf die Burg (`keep`), `ready`. **Nur was schon wirkt, wird gewürfelt**; die übrigen Einträge stehen bereit und werden mit ihrem Baustein freigeschaltet.
+- Beim Erzeugen der Welt würfelt `PLACES.roll` jeden Ort aus einem eigenen Zufallsstrom des Seeds: das Biom aus dem Gelände der Weltkarte (Hügel werden zu Berg, Unterreich oder Grasland, Berge manchmal zum Vulkan, viel Wasser ringsum zum See), die Zivilisationsstufe aus dem Ortstyp (selten verlassen oder unbewohnt), 0 bis 3 Modifikatoren (keiner am häufigsten).
+- Die **Streitkräfte** werden nicht gewürfelt: Sie folgen der Heldenmacht der Weltwirtschaft (Größe des Rekrutenpools: bis 6 kleines Aufgebot, bis 14 kleine, bis 26 große, darüber riesige Streitmacht; verlassen: keine).
+- Beim Levelstart setzt `PLACES.recipe` alles zusammen: die Kartenwerte des Ortstyps plus Biom plus Modifikatoren (addiert) und die Einstellungen der Burg (`initKeep(..., opt)`): ohne Bautrupp, Poolgröße, fertige Räume, eine Besatzung von Anfang an (Siedlung 3, Festung 5 Veteranen), Wellen (große und riesige Streitmacht), Aufgebot ohne Ausbildung und Ausrüstung, verletzt ankommende Truppen (demoralisiert), Tempo und Ungeduld (mobilisiert), nur Verteidigung und mehr Gold (befestigt). Das Level meldet zu Beginn, was der Ort ist.
+- Die Vorschau auf der Kampagnenkarte zeigt die Eigenschaften nach den Regeln der Sichtbarkeit.
+- Schon wirksam: Biome außer Wüste (ohne Wurzeln, Pilze, Bestien und Schlamm), uralt, Fluss; verlassen, unbewohnt, Dorf, Siedlung, Festung (noch ohne Mauern, Schatzkammer und Boss), Bergfried und besondere Orte (die bisherigen Aufbauten); alle Streitkräfte; demoralisiert, mobilisiert, befestigt. Noch nicht: gefroren, magisch, heilig, verflucht, Zauberturm, alle Zivilisations-, Sonder- und legendären Modifikatoren.
+
 ### Beispiele
 
 | Ort | Charakter | Beispiel-Nebenziel |
