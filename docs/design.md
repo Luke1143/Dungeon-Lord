@@ -107,6 +107,36 @@ Die Kräfte des Guten bekommen eine **spielergleiche Wirtschaft**, plus die **Ka
 - Die Karte hat **11 Spalten** (kürzester Weg etwa 9 bis 10 Züge, mit Umwegen und optionalen Orten 12 bis 15 und mehr).
 - Das Spezialziel ist ein **zweiter Weg**, kein Ersatz für das Portal als Standard: Das Primärziel eines normalen Levels bleibt das Portal.
 
+### Ortsrezepte: ein Baukasten aus Eigenschaften *(Vision des Spielers, November 2026; Entwurf, noch nicht gebaut)*
+
+**Idee:** Ein Ort auf der Kampagnenkarte trägt **drei oder mehr Eigenschaften**, und jede Eigenschaft steuert Bausteine bei: zur **Karte** des Levels, zum **Verhalten der Gegner**, zu den **Zielen** und zur **Beute**. Das Level ist die Summe seiner Eigenschaften. Weil man die Eigenschaften auf der Kampagnenkarte sieht (sobald man den Ort kennt), fließen Gelände und Lage in die Wahl des Weges ein.
+
+**Drei Achsen** (je Ort mindestens eine Eigenschaft pro Achse, weitere als Zusatz):
+- **Gelände** (aus der Weltkarte): Berg, Hügel, Wald, Grasland, Sumpf, Fluss, Vulkan … → Ressourcen, natürliche Höhlen, Wasser, Lava, Grundfels.
+- **Siedlung / Bewohner** (der Ortstyp): Dorf, Zwergenfeste, Magierturm, Festung, Elfenhain … → wer der Gegner ist, sein Dungeon, seine Räume, seine Helden, sein Boss, sein Schatz.
+- **Lage** (aus dem Zug der Guten und Ereignissen): vorbereitet, alarmiert, belagert (eine zweite Fraktion), verlassen, verflucht, geschwächt … → wie der Gegner sich verhält.
+
+**Was eine Eigenschaft beisteuern kann** (jedes ein Tabellenfeld):
+- **Karte:** Goldadern, Erz, Edelsteine, Höhlendichte, Flüsse, Seen, Lavagruben, Grundfels, Kartengröße und -form, **neutrale Räume** (Ruinen, alte Hallen, zu erobern), **neutrale Fallen**, **neutrale Wesen**, die durch die Höhlen wandern, ein **verstecktes Artefakt**.
+- **Gegner-Modus** (einer gewinnt, siehe unten): **Wellen** (aus dem Portal, Pentest), **Wettbewerb** (eine KI zieht ihr Dungeon nach denselben Regeln hoch wie der Spieler, heute der Standard), **vorgebaut** (die KI beginnt mit fertigem Dungeon, erfahrenen Kreaturen mit Klasse, Stufe und Ausrüstung, viel Gold im Schatz), **zwei Fraktionen** (neben dem Spieler kämpfen zwei Gegner auch gegeneinander).
+- **Ziele:** das Primärziel (Standard: Portal erobern; bei Pforten Boss oder listiger Weg), Nebenziele je Eigenschaft (Schatzkammer plündern, Artefakt finden, König stellen, Wellen überstehen …), optionale Gegner (der König der Festung).
+- **Beute:** Artefakte, Gold, Verbündete (korrumpierte Bosse), Fertigkeitspunkte.
+
+**Beispiel des Spielers: Berg + Zwergenfeste + vorbereitet**
+- *Zwergenfeste:* Die KI startet **vorgebaut**: ein fertiges Zwergen-Dungeon, Zwerge und Gnome mit Erfahrung, Klasse, Stufe und Ausrüstung, viel Gold in der Schatzkammer; der **König der Feste** als optionaler Gegner (Boss); **neutrale Gänge und Tunnel** auf der Karte; ein **mächtiges antikes Zwergenartefakt** irgendwo versteckt.
+- *Vorbereitet:* Die KI schickt **periodisch Angriffswellen** aus dem Portal, die einen Weg ins Dungeon des Spielers suchen.
+- *Berg:* **mehr Ressourcen** und **natürliche Höhlen**.
+
+**Was es davon schon gibt** (Stand November 2026):
+- *Gelände:* Die Weltkarte hat Gelände (Gras, Wald, Hügel, Gebirge, Sumpf, Wasser); jeder Ortstyp hat `gen` für den Level-Generator (Lava, Kristall, Ruinen mit Gold und Relikt, Flüsse, Seen, Höhlendichte, Erz- und Goldadern, Grundfels, Größe, Form wie Tunnel, Hallen, Schlucht).
+- *Siedlung:* `REGION_TYPES` in `overworld.js` (Flussdorf, Handelsdorf, Farmland, Trainingslager, Zwergenschmiede, Bergwerk, Magierturm, Elfenwald, Festung, Moorsiedlung, die Pforten, die Hauptstadt) mit KI-Profil (`ai`), Bauplan der Burg (`build`), Nebenziel (`sideGoal`), Heldenpool, Boss und Aufbau-Funktion (`setup`: Alberichs Hort, Oberons Hain, Camelot, Herakles' Halle); Pforten mit zwei Wegen (`goals`: frontal oder listig).
+- *Lage:* Der Zug der Guten kennt Alarm (Nachbarn rüsten auf, `campaign.fort`: „Die Gegner haben sich vorbereitet“), Boten, Armeen, die eine Region verstärken (`encounter`: mehr Rekruten, höhere Stufe), und Hinterhalte.
+- *Gegner-Modus:* „Wettbewerb“ ist der Standard (eigene Sicht, eigenes Gold, Späher, Banner); „Wellen“ gibt es als Profil-Merkmal (`waves`, heute nur Oberon); „vorgebaut“ nur als Ansatz (entwickelte Regionen beginnen mit ein paar fertigen Räumen; die Pforten haben feste Aufbauten). Zwei Fraktionen gibt es noch nicht.
+- *Ziele:* `GOALS` (Portal, Boss, Gold stehlen, Wurzeln, Löwenfell, Excalibur) und `SIDE_GOALS` (Räume erobern, Helden besiegen, den Ritter, Vorrat) in `objectives.js`; ein Nebenziel je Ort, Belohnung ein Artefakt.
+- *Fehlt:* neutrale Wesen, neutrale Fallen, neutrale Räume als eigener Baustein (die Ruinen sind ein Anfang), versteckte Artefakte als Ziel, mehrere Fraktionen, die Lage als eigene Achse mit eigener Tabelle, das Zusammensetzen aller Bausteine aus mehreren Eigenschaften und die Vorschau aller Eigenschaften auf der Karte.
+
+**Umbau-Vorschlag:** Drei Tabellen (`TERRAIN_TRAITS`, `SETTLEMENT_TRAITS`, `SITUATION_TRAITS`), jede Eigenschaft ein Eintrag mit denselben Feldern (`gen`, `enemy`, `neutrals`, `goals`, `loot`, `text`); eine Funktion setzt ein **Level-Rezept** daraus zusammen (Zahlen addieren, Listen vereinigen, beim Gegner-Modus gewinnt die stärkste Eigenschaft); der Level-Start liest nur noch das Rezept. Die heutigen Ortstypen werden zu Siedlungs-Eigenschaften, ihr `gen` wandert teils zum Gelände. Die Ortsvorschau auf der Karte zeigt die Eigenschaften und was sie bedeuten.
+
 ### Beispiele
 
 | Ort | Charakter | Beispiel-Nebenziel |
