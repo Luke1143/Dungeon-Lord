@@ -8,12 +8,12 @@ const PLACES=(()=>{
   const BIOMES={
     grassland:{ label:'Grasland', text:'Weicher Boden, wenig Gold und Erz.', gen:{ goldVeins:-2, oreVeins:-2 }, ready:true },
     mountain: { label:'Berg', text:'Viele Ressourcen: Gold, Erz, Edelsteine, große Höhlen, viel Baufläche.', gen:{ goldVeins:3, oreVeins:3, caveDensity:0.03, bedrock:-1 }, ready:true },
-    forest:   { label:'Wald', text:'Unebenes Gelände mit viel Grundfels.', gen:{ bedrock:3 }, ready:true },       // (roots, mushroom caves and beasts come later)
+    forest:   { label:'Wald', text:'Unebenes Gelände mit viel Grundfels; in den Höhlen hausen neutrale Bestien.', gen:{ bedrock:3 }, beasts:{ n:[3,5], kinds:['spider','spider','lizard','hound'] }, ready:true },       // (roots and mushroom caves come later)
     lake:     { label:'See', text:'Viel Wasser.', gen:{ lakes:[2,3] }, ready:true },
     swamp:    { label:'Sumpf', text:'Viel stehendes Wasser.', gen:{ lakes:[1,2], rivers:[1,1] }, ready:true },       // (mud instead of water comes later)
     volcano:  { label:'Vulkan', text:'Lava; Dämonen und Brut fühlen sich wohl.', gen:{ lava:[3,5] }, ready:true },
     desert:   { label:'Wüste', text:'Sand rieselt in Gänge, die nicht verstärkt sind.', ready:false },
-    underworld:{ label:'Unterreich', text:'Riesige Höhlen.', gen:{ caveDensity:0.06 }, ready:true }       // (its beasts come later)
+    underworld:{ label:'Unterreich', text:'Riesige Höhlen voller neutraler Bestien.', gen:{ caveDensity:0.06 }, beasts:{ n:[6,9], kinds:['spider','beetle','hound','lizard','spider'] }, ready:true }
   };
   const BIOME_MODS={
     frozen:  { label:'gefroren', text:'Eis statt Wasser.', excludes:['volcano'], ready:false },
@@ -124,7 +124,8 @@ const PLACES=(()=>{
     const merge=t=>{ if(!t) return; if(t.gen) gen=addGen(gen,t.gen); Object.assign(keep,t.keep||{}); };
     merge(CIVS[p.civ]); merge(FORCES[forces]);
     p.mods.forEach(m=>merge(AXES[m.axis][m.id]));
-    return { biome:p.biome, civ:p.civ, forces, mods:p.mods.slice(), gen, keep };
+    const beasts=BIOMES[p.biome].beasts||null;
+    return { biome:p.biome, civ:p.civ, forces, mods:p.mods.slice(), gen, keep, beasts };
   }
   // what the player may know of a place: scouted (a neighbour, a spy), entered (he has been in its level)
   function describe(node,pool,scouted,entered){

@@ -1547,4 +1547,6 @@ i18nRegister({"Thronsaal":"Throne Room",
 "Zivilisation":"Civilisation",
 "Was stirbt, steht als neutraler Untoter wieder auf und greift jeden an, wenn es nicht rechtzeitig begraben oder fortgetragen wird.":"Whatever dies rises again as a neutral undead that attacks everyone, unless it is buried or carried off in time.",
 "Der Fluch: {0} erhebt sich aus einer Leiche, die niemand begraben hat!":"The curse: {0} rises from a corpse nobody buried!",
-"Verfluchter {0}":"Cursed {0}"});
+"Verfluchter {0}":"Cursed {0}",
+"Unebenes Gelände mit viel Grundfels; in den Höhlen hausen neutrale Bestien.":"Rough ground with much bedrock; neutral beasts live in the caves.",
+"Riesige Höhlen voller neutraler Bestien.":"Huge caves full of neutral beasts."});

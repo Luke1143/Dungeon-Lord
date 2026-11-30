@@ -4953,7 +4953,7 @@ function tickBeetleSpawning(){
   const goodDorm=rooms.some(r=> r.type==='dormitory' && roomTier(r)===3);
   const goodHatch=rooms.some(r=> r.type==='hatchery' && r.tiles.length>=HATCHERY_MIN_SIZE && roomTier(r)>=2);
   if(!goodDorm || !goodHatch || (state.ore||0)<=0) return;
-  if(state.creatures.filter(c=>c.kind==='beetle').length>=BEETLE_MAX_COUNT) return;
+  if(state.creatures.filter(c=>c.kind==='beetle'&&factionOf(c)==='evil').length>=BEETLE_MAX_COUNT) return;
   state.beetleSpawnTimer--;
   if(state.beetleSpawnTimer<=0){
     const spot=getEntranceSpawnTile();
@@ -4966,7 +4966,7 @@ function tickBeetleSpawning(){
 
 function tickHoundSpawning(){
   if(totalChickens()<HOUND_CHICKEN_THRESHOLD) return;
-  if(state.creatures.filter(c=>c.kind==='hound').length>=HOUND_MAX_COUNT) return;
+  if(state.creatures.filter(c=>c.kind==='hound'&&factionOf(c)==='evil').length>=HOUND_MAX_COUNT) return;
   state.houndSpawnTimer--;
   if(state.houndSpawnTimer<=0){
     const spot=getEntranceSpawnTile();
@@ -5029,6 +5029,16 @@ function tickNeutral(c){
   const h=c.home||{ x:c.x, y:c.y };
   const res=bfsFind(c.x,c.y,(x,y)=>(x!==c.x||y!==c.y)&&Math.abs(x-h.x)+Math.abs(y-h.y)<=(c.roam||6)&&Math.random()<0.08);
   if(res&&res.path.length) c.path=res.path.slice(0,8);
+}
+// neutral beasts of the caves (a forest's, the underworld's): in natural caves far from the throne and the portal, each roaming its own cave
+function spawnNeutralBeasts(b){
+  const caves=[]; for(let y=1;y<WORLD_ROWS-1;y++) for(let x=1;x<WORLD_COLS-1;x++){ const t=state.grid[y][x]; if(t.type==='floor'&&t.natural&&!t.owned&&!t.room&&!t.goodRoom&&Math.abs(x-throneAt.x)+Math.abs(y-throneAt.y)>14) caves.push({ x, y }); }
+  const portal=tilesOfRoom('portal')[0];
+  const far=portal?caves.filter(c=>Math.abs(c.x-portal.x)+Math.abs(c.y-portal.y)>8):caves;
+  const n=randInt(b.n[0],b.n[1]);
+  for(let i=0;i<n&&far.length;i++){ const at=far.splice(randInt(0,far.length-1),1)[0], kind=b.kinds[randInt(0,b.kinds.length-1)];
+    const c=kind==='beetle'?createBeetle(at.x,at.y):kind==='hound'?createHound(at.x,at.y):createHorde(kind,at.x,at.y);
+    makeNeutral(c); c.roam=4; c.level=randInt(1,3); c.maxHp=statMaxHp(c); c.hp=c.maxHp; state.creatures.push(c); }
 }
 const placeHas=id=>!!(state.war&&state.war.recipe&&state.war.recipe.mods.some(m=>m.id===id));
 // cursed (places.js): a corpse that is not buried or carried off in time rises as a neutral zombie or ghost
@@ -5106,7 +5116,7 @@ function tickLures(){
     try{ state.lureCaps={}; LURES.forEach(l=>{ state.lureCaps[l.kind]=l.cap(); }); } finally { roomsMemo=null; }
   }
   LURES.forEach(l=>{
-    const cap=state.lureCaps[l.kind]||0, n=state.creatures.filter(c=>c.kind===l.kind).length;
+    const cap=state.lureCaps[l.kind]||0, n=state.creatures.filter(c=>c.kind===l.kind&&factionOf(c)==='evil').length;
     if(n>=cap){ return; }
     state.lureTimers[l.kind]=(state.lureTimers[l.kind]===undefined?randInt(l.interval[0],l.interval[1]):state.lureTimers[l.kind])-1;
     if(state.lureTimers[l.kind]<=0){
@@ -5117,7 +5127,7 @@ function tickLures(){
     }
   });
   // the dead rise: an old corpse may stand up as a skeleton (at most three)
-  if(state.tickCount%5===0 && state.creatures.filter(c=>c.kind==='skeleton').length<3){
+  if(state.tickCount%5===0 && !placeHas('cursed') && state.creatures.filter(c=>c.kind==='skeleton').length<3){       // (in a cursed land the curse raises the dead instead)
     const old=state.corpses.find(c=>c.decayTimer<CORPSE_DECAY_TICKS-60 && !c.reservedBy);
     if(old && Math.random()<0.1){
       state.corpses=state.corpses.filter(c=>c!==old);
@@ -10337,6 +10347,7 @@ function startLevel(nodeId){
     if(state.war.goals && state.war.rootsTotal) state.war.goals.forEach(g=>{ if(g.id==='undermine_roots') g.total=state.war.rootsTotal; });
     initKeep(rt, state.war.mods, !(state.war.spawnTiles&&state.war.spawnTiles.length), recipe.keep);
     (campaign.allies||[]).forEach((a,ai)=>{ const off=[[0,0],[-1,0],[1,0],[0,-1],[0,1]][ai%5], throneTile=[throneAt.x+off[0],throneAt.y+off[1]]; const b=createBoss(a.kind, throneTile[0], throneTile[1], { faction:'evil', name:a.name, level:a.level, extraHp:40, gear:BOSS_GEAR[a.kind] }); state.creatures.push(b); logEvent(`${a.name} steht euch als Verbündeter zur Seite.`, throneAt.x, throneAt.y); }); }
+  if(recipe.beasts) spawnNeutralBeasts(recipe.beasts);
   state.allowCorpseFeeding=document.getElementById('corpseFeedToggle').checked;
   state.gold+=150*skillRank('startGold');
   spawnDungeonLord();

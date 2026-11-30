@@ -17,6 +17,15 @@ const { open, buildScene, finish }=require('./lib');
     const th=tilesOfRoom('throne')[0]; state.corpses.push({ id:999, x:th.x, y:th.y, kind:'barbarian', level:2, decayTimer:CORPSE_DECAY_TICKS, reservedBy:null });
     for(let i=0;i<160;i++) gameTick(); return { risen:state.eventLog.some(e=>/Fluch/.test(e.msg)), neutral:state.creatures.filter(c=>c.faction==='neutral').length }; });
   if(!cu.risen) fail+='cursed: no corpse rose; ';
+  // neutral beasts: an underworld's caves hold beasts that stay near home and are not the player's
+  const nb=await p.evaluate(()=>{ startLevel(0); setSpeed(0); spawnNeutralBeasts({ n:[6,6], kinds:['spider','beetle','hound','lizard'] });
+    const b=state.creatures.filter(c=>c.faction==='neutral'); for(let i=0;i<300;i++) gameTick();
+    const alive=b.filter(c=>!c.removed&&state.creatures.includes(c));
+    return { n:b.length, far:alive.filter(c=>Math.abs(c.x-c.home.x)+Math.abs(c.y-c.home.y)>10).length, listed:creatureGroups().some(g=>g.members.some(m=>m.faction==='neutral')) }; });
+  if(nb.n<3) fail+='neutral beasts: only '+nb.n+' spawned; ';
+  if(nb.far) fail+='neutral beasts strayed from home; ';
+  if(nb.listed) fail+='neutral beasts listed as the player\'s; ';
+  console.log('  neutral beasts '+nb.n);
   if(r.bad.length) fail+=r.bad.join(', ')+'; ';
   if(r.starts.length) fail+='levels failed: '+r.starts.join(', ')+'; ';
   if(!((r.cnt[0]||0)>=(r.cnt[1]||0)&&(r.cnt[0]||0)>=(r.cnt[2]||0))) fail+='no modifier is not the most common: '+JSON.stringify(r.cnt)+'; ';
