@@ -2968,19 +2968,21 @@ function findOreHaulJob(imp){
   if(storageFreeSpace('ore')<=0){ warnStorageFull('ore'); return null; }
   clearStorageWarning('ore');
   if(!findStorageTile(imp,'ore')) return null;   // no reachable store: leave the ore lying
-  const test=(x,y)=>{ const t=state.grid[y][x]; return t.orePile>0 && t.reserved===null && fogSeen(t) && !t.goodRoom; };
+  const test=(x,y)=>{ const t=state.grid[y][x]; return t.orePile>0 && t.reserved===null && fogSeen(t) && !enemyGround(t); };
   const res=bfsFind(imp.x,imp.y,test);
   if(!res) return null;
   return { path:res.path, pileTile:res.target };
 }
 
+// the enemy's ground: their rooms, the floor they hold, their portal and their halls (the king's hoard is taken only once its floor is conquered)
+const enemyGround=t=>!t.owned&&!!(t.goodRoom||t.enemy||t.room==='portal'||t.hoard||t.castle||t.grove);
 function findHaulJob(imp){
   // Only take a pile if the gold can actually be delivered: a store that accepts gold, has room and can be reached.
   // Otherwise the imp picked it up, found nowhere to go, dropped it and picked it up again, forever.
   if(computeStorageSlots('gold').length===0) return null;
   if(storageFreeSpace('gold')<=0) return null;
   if(!findStorageTile(imp,'gold')) return null;
-  const test=(x,y)=>{ const t=state.grid[y][x]; return t.goldPile && t.reserved===null && fogSeen(t) && !t.goodRoom; };       // only gold the player has seen, not in the enemy's rooms (playtests: imps walked into the enemy village)
+  const test=(x,y)=>{ const t=state.grid[y][x]; return t.goldPile && t.reserved===null && fogSeen(t) && !enemyGround(t); };       // only gold on own or neutral ground the player has seen, never on the enemy's (user, November 2026)
   const res=bfsFind(imp.x,imp.y,test);
   if(!res) return null;
   return { path:res.path, pileTile:res.target };
@@ -5607,6 +5609,8 @@ function tickImpOnce(imp){
       if(t.reserved===imp.id) t.reserved=null;
       resetImp(imp); return;
     }
+    // reinforcing is the lowest work: digging and building come first, so a reinforcing imp looks up now and then (playtests: orders waited 500 to 1000 ticks)
+    if((state.tickCount+imp.id)%10===0 && (findDigJob(imp)||findBuildJob(imp))){ if(t.reserved===imp.id) t.reserved=null; resetImp(imp); return; }
   }
   if(imp.task==='claim' && imp.claimTile){
     const t=state.grid[imp.claimTile.y][imp.claimTile.x];
@@ -8945,6 +8949,18 @@ function marksReachable(x0,y0,x1,y1){
       if(t.marked&&!seen.has(nx+','+ny)){ seen.add(nx+','+ny); q.push([nx,ny]); } } }
   return false;
 }
+// why a room could not be laid out in a frame: the player is told what to do about it (playtests: "no matching tiles" explained nothing)
+function roomRefusal(x0,y0,x1,y1,def,bridge){
+  if(state.gold<def.costPerTile) return `Nicht genug Gold: ${def.label} kostet ${gd(def.costPerTile)} Gold pro Feld.`;
+  let raw=0, rock=0, room=0, water=0;
+  for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const t=state.grid[y][x];
+    if(t.type==='floor'&&!t.owned) raw++; else if(t.type==='rock') rock++; else if(t.type==='water') water++; else if(t.room||t.queuedRoom) room++; }
+  if(bridge) return water?'Eine Brücke beginnt an eurem Boden: das Wasser muss an eroberten Boden grenzen.':'Eine Brücke gehört aufs Wasser.';
+  if(raw) return 'Der Boden gehört euch noch nicht: eure Imps erobern frisch gegrabenen Boden von selbst, danach lässt sich hier bauen.';
+  if(rock) return 'Auf Fels lässt sich nicht bauen: erst graben, dann erobern die Imps den Boden.';
+  if(room) return 'Hier steht schon ein Raum.';
+  return 'Keine passenden Kacheln im Bereich.';
+}
 function digDragMode(a,b){
   const x0=Math.min(a.x,b.x), x1=Math.max(a.x,b.x), y0=Math.min(a.y,b.y), y1=Math.max(a.y,b.y);
   for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const t=state.grid[y]&&state.grid[y][x]; if(t&&isDiggable(t)&&!isHidden(x,y)&&!t.marked) return 'mark'; }
@@ -8985,7 +9001,7 @@ window.addEventListener('mouseup', e=>{
         }
       }
     }
-    setInspect(changed ? (wantQueue ? `${changed} Kachel(n) für ${def.label} vorgemerkt.` : `${changed} Kachel(n) wieder freigegeben.`) : 'Keine passenden Kacheln im Bereich.'); holdInspect(2500);
+    setInspect(changed ? (wantQueue ? `${changed} Kachel(n) für ${def.label} vorgemerkt.` : `${changed} Kachel(n) wieder freigegeben.`) : (wantQueue?roomRefusal(x0,y0,x1,y1,def,buildMode==='bridge'):'Keine passenden Kacheln im Bereich.')); holdInspect(4000);
     buildMode=null;
     document.querySelectorAll('.roomBtn').forEach(b=> b.classList.remove('active'));
     draw(); updateUI(); markDirty();
@@ -9044,8 +9060,10 @@ document.getElementById('summonBtn').addEventListener('click', ()=>{
   if(state.gold>=cost){
     state.gold-=cost;
     state.imps.push(createImp(throneAt.x, throneAt.y));
+    const next=summonCost();       // each imp costs more than the last: say so (playtests: the price rose without a word)
+    setInspect(`Ein Imp erscheint am Thron. Jeder weitere kostet mehr: der nächste ${next>0?gd(next)+' Gold':'nichts'}.`); holdInspect(3500);
     draw(); updateUI(); markDirty();
-  }
+  } else { setInspect(`Ein Imp kostet jetzt ${gd(cost)} Gold.`); holdInspect(2500); }
 });
 
 document.getElementById('pickBtn').addEventListener('click', ()=>{
