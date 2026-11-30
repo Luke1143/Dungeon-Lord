@@ -77,7 +77,7 @@ const SvgFigures=(()=>{
   // zoom shows them, in steps of 1 to 4 (each step its own pictures in the cache), instead of a small picture stretched over the screen
   function figRes(){ const z=(typeof zoom!=='undefined'?zoom:1)*(typeof viewDpr!=='undefined'?viewDpr:1); return Math.max(1,Math.min(4,Math.ceil(z*0.9))); }
   function canvas3d(c,now,moving,extra,pose,KD,fix){       // (fix: a given eighth of a turn from the eye's height: the profile of a kind without a flat one, or every view of a kind drawn only from the kit)
-    const yaw8=fix?fix.yaw8:(c._yaw8||0), pitch=fix?0:((typeof capture!=='undefined'&&capture)?0.85:0), gear=gearOf(c,extra), b=baseSpec(c), pk=c.kind+'|'+(c.id||0)+'|'+(c.level||1)+'|'+(b.outfit||'')+'|'+JSON.stringify(gear);
+    const yaw8=fix?fix.yaw8:yaw8Of(c,now), pitch=fix?0:((typeof capture!=='undefined'&&capture)?0.85:0), gear=gearOf(c,extra), b=baseSpec(c), pk=c.kind+'|'+(c.id||0)+'|'+(c.level||1)+'|'+(b.outfit||'')+'|'+JSON.stringify(gear);
     let pl=plans.get(pk); if(!pl){ pl=SvgRig.plan(Object.assign({},b,{ level:c.level||1, traits:traitsOf(c,b), gear:Object.assign({},b.gear,gear) })); if(plans.size>300) plans.delete(plans.keys().next().value); plans.set(pk,pl); }
     const R=figRes(), off=(c.id||0)*0.37, step=moving?Math.floor(now/140+off)%4:0, swing=pose?swingOf(pose):(!moving&&WORK.has(c.state)?SWING[Math.floor(now/150+off)%4]:0), fkey='3d|'+pk+'|'+yaw8+'|'+pitch+'|'+step+'|'+swing+'|'+(c.handTurn?1:0)+'|'+R;
     let cv=cache.get(fkey); if(cv){ cache.delete(fkey); cache.set(fkey,cv); return cv; }
@@ -89,7 +89,7 @@ const SvgFigures=(()=>{
     return cv;
   }
   function canvasFor(c,now,moving,extra,view,turn,pose,left){
-    if(KINDS[c.kind]&&KINDS[c.kind].r3d&&typeof OPTIONS!=='undefined'&&OPTIONS.fig3d&&typeof Rig3D!=='undefined') return canvas3d(c,now,moving,extra,pose,KINDS[c.kind]);
+    if(KINDS[c.kind]&&KINDS[c.kind].r3d&&typeof OPTIONS!=='undefined'&&OPTIONS.fig3d!==false&&typeof Rig3D!=='undefined') return canvas3d(c,now,moving,extra,pose,KINDS[c.kind]);
     const KD0=KINDS[c.kind]; if(KD0&&(KD0.only3d||figOutfit(c))&&typeof Rig3D!=='undefined') return canvas3d(c,now,moving,extra,pose,KD0,{ yaw8:moving&&turn?(turn>0?2:6):(KD0.beast?(view==='back'?((c.id||0)%2?3:5):((c.id||0)%2?1:7)):(view==='back'?4:0)) });       // (a beast from three quarters: head-on it would hardly read)       // drawn only from the kit (the goblin): front, back or profile
     if(KD0&&KD0.side3d&&moving&&(view||'front')==='front'&&turn&&typeof Rig3D!=='undefined') return canvas3d(c,now,moving,extra,pose,KD0,{ yaw8:turn>0?2:6 });       // the ork's profile comes from the 2.5D rig
     if(KD0&&KD0.side&&moving&&(view||'front')==='front'&&turn){ view=turn>0?'right':'left'; turn=0; }       // a kind with a side view (a test: the skeleton) walking sideways shows its profile
@@ -117,7 +117,19 @@ const SvgFigures=(()=>{
     if(Math.abs(along)<0.004&&Math.abs(side)<0.004) return;
     if(Math.abs(along)>Math.abs(side)*0.8){ c._view=along>0?'back':'front'; c._turn=0; }
     else { c._view='front'; c._turn=side>0?1:-1; }
-    c._yaw8=((Math.round(Math.atan2(side,-along)/(Math.PI/4))%8)+8)%8;       // for the 2.5D test: the way it faces, in eighths (0 towards the camera, 2 to the right)
+    c.faceYaw=Math.atan2(dx,dy);       // the way it faces, in the world (the camera turns, the creature does not)
+  }
+  // Where a creature looks (user, November 2026: "the creature decides itself where it looks; turning the camera round it shows it from every side"): walking, the way
+  // it goes; fighting or at work, its target; standing, it looks about now and then (an eighth to one side for a while). Drawn in eighths relative to the camera.
+  function yaw8Of(c,now){
+    let yaw=c.faceYaw===undefined?((c.id||0)*1.7)%(Math.PI*2):c.faceYaw;
+    const moving=now-(c._moveAt||0)<220, tg=c.fightTarget&&!c.fightTarget.removed?c.fightTarget:(c.actTarget||null);
+    if(!moving&&tg&&(tg.x!==c.x||tg.y!==c.y)){ yaw=Math.atan2(tg.x-c.x,tg.y-c.y); c.faceYaw=yaw; }
+    else if(!moving){ const ph=Math.floor((now/1000+(c.id||0)*2.3)/3.5), r=((ph*2654435761+(c.id||0)*97)>>>0)%5; yaw+=[0,0,0,1,-1][r]*Math.PI/4; }       // a glance about
+    const cam=(typeof capture!=='undefined'&&capture&&typeof View3D!=='undefined')?View3D.yaw:undefined;
+    const fx=Math.sin(yaw), fy=Math.cos(yaw), f=cam===undefined?[0,-1]:[-Math.sin(cam),-Math.cos(cam)], rr=cam===undefined?[1,0]:[Math.cos(cam),-Math.sin(cam)];
+    const along=fx*f[0]+fy*f[1], side=fx*rr[0]+fy*rr[1];
+    return ((Math.round(Math.atan2(side,-along)/(Math.PI/4))%8)+8)%8;       // 0 towards the camera, 2 to the right
   }
   const active=kind=>!!KINDS[kind]&&typeof OPTIONS!=='undefined'&&OPTIONS.figures!=='pixel'&&typeof SvgRig!=='undefined';
   // the hatchery's chickens and chicks (props of the beasts' body plan): each its own colouring by where it sits, now and then a peck; cached per look and frame

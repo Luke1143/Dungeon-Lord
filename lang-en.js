@@ -1377,4 +1377,6 @@ i18nRegister({"Thronsaal":"Throne Room",
 "Pflanzt für 200 Gold einen Banner auf gesehenen Boden. Kreaturen, die kämpfen wollen, laufen hin und greifen unterwegs alles an. Im Weltportal ist er der letzte Angriff. Ein Klick auf den Banner holt ihn ein.":"Plants a banner on ground you have seen, for 200 gold. Creatures that want to fight go there and attack everything on their way. In the world portal it is the final attack. A click on the banner takes it in.",
 "Der Angriff der Gegner ist zurückgeschlagen, sie holen ihr Banner ein.":"The enemy's attack is beaten back, they take in their banner.",
 "Die Gegner pflanzen ihr Banner in euren Thronsaal und greifen mit {0} Mann an!":"The enemy plants its banner in your throne room and attacks with {0} men!",
-"Der Hunger treibt die Gegner zum Angriff!":"Hunger drives the enemy to attack!"});
+"Der Hunger treibt die Gegner zum Angriff!":"Hunger drives the enemy to attack!",
+"Figuren rundum":"Figures all round",
+"Jede Figur schaut, wohin sie will (beim Gehen in Laufrichtung, im Kampf zum Gegner, sonst sieht sie sich um), und wird aus Sicht der Kamera gezeichnet: Dreht man die Kamera, sieht man sie von allen Seiten. Aus: aufrecht von vorn, von hinten oder von der Seite.":"Every figure looks where it will (walking the way it goes, fighting at its foe, otherwise it looks about) and is drawn as the camera sees it: turn the camera and you see it from every side. Off: upright from the front, the back or the side."});
