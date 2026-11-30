@@ -1544,4 +1544,7 @@ i18nRegister({"Thronsaal":"Throne Room",
 "Drachennest":"Dragon's nest",
 "Der Lord verteilt seine Fertigkeiten neu und gewinnt einen dauerhaften Vorteil.":"The Lord deals out his skills anew and gains a lasting advantage.",
 "Ein Artefakt, das allen Kreaturen +10 auf alle Werte gibt.":"An artefact that gives all creatures +10 to all values.",
-"Zivilisation":"Civilisation"});
+"Zivilisation":"Civilisation",
+"Was stirbt, steht als neutraler Untoter wieder auf und greift jeden an, wenn es nicht rechtzeitig begraben oder fortgetragen wird.":"Whatever dies rises again as a neutral undead that attacks everyone, unless it is buried or carried off in time.",
+"Der Fluch: {0} erhebt sich aus einer Leiche, die niemand begraben hat!":"The curse: {0} rises from a corpse nobody buried!",
+"Verfluchter {0}":"Cursed {0}"});

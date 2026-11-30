@@ -2743,14 +2743,14 @@ function updateFog(){
   for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){ const t=g[y][x]; if(t.room==='portal'||t.room==='entrance'){ t.seen=true; vis[y*WORLD_COLS+x]=1; } }   // the way in is always in plain sight
   for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){ const t=g[y][x]; if(t.type==='rock'&&t.gold) t.seen=true; }       // gold veins glitter through the dark: always seen (user, November 2026)
   state.imps.forEach(i=>see(Math.round(i.x),Math.round(i.y),FOG_UNIT_RADIUS));
-  state.creatures.forEach(c=>{ if(c.faction!=='good') see(Math.round(c.x),Math.round(c.y),FOG_UNIT_RADIUS); });
+  state.creatures.forEach(c=>{ if(factionOf(c)==='evil') see(Math.round(c.x),Math.round(c.y),FOG_UNIT_RADIUS); });
   // the good side sees for itself (seenGood): its units around them, its ground around it, the portal; its banner may only go where it has seen
   const seeG=(cx,cy,r)=>{ for(let y=Math.max(0,cy-r);y<=Math.min(WORLD_ROWS-1,cy+r);y++) for(let x=Math.max(0,cx-r);x<=Math.min(WORLD_COLS-1,cx+r);x++) g[y][x].seenGood=true; };
   state.creatures.forEach(c=>{ if(c.faction==='good'&&!c.unconscious&&!c.removed) seeG(Math.round(c.x),Math.round(c.y),FOG_UNIT_RADIUS); });
   if(state.tickCount%10===0) for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){ const t=g[y][x]; if(t.type==='floor'&&(t.enemy||t.goodRoom||t.room==='portal')&&!t.owned) seeG(x,y,FOG_TILE_RADIUS); }
   // A cave that still looks like rock must not hide a body walking in it: a creature standing in a lit, undiscovered cave tile, or any
   // player unit or owned floor right next to one, reveals that cave (the whole connected cave, as when you dig into it).
-  const near=[]; state.imps.forEach(i=>near.push([Math.round(i.x),Math.round(i.y)])); state.creatures.forEach(c=>{ if(c.faction!=='good') near.push([Math.round(c.x),Math.round(c.y)]); });
+  const near=[]; state.imps.forEach(i=>near.push([Math.round(i.x),Math.round(i.y)])); state.creatures.forEach(c=>{ if(factionOf(c)==='evil') near.push([Math.round(c.x),Math.round(c.y)]); });
   for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){ const t=g[y][x]; if(t.type==='floor'&&t.owned) near.push([x,y]); }
   const reveal=(x,y)=>{ if(x<0||y<0||x>=WORLD_COLS||y>=WORLD_ROWS) return; const t=g[y][x]; if(hiddenCave(x,y)) markCaveDiscovered(x,y); };
   near.forEach(([x,y])=>{ reveal(x,y); reveal(x+1,y); reveal(x-1,y); reveal(x,y+1); reveal(x,y-1); });
@@ -3995,6 +3995,7 @@ function tickCreature(c){
 function tickCreatureOnce(c){
   if(tickCombat(c)) return;
   if(state.arena) return;          // in the arena creatures only fight
+  if(c.faction==='neutral'){ tickNeutral(c); return; }       // neutral: roams and attacks everyone (combat above)
   if(tickRally(c)) return;         // a banner of its side calls it (combat above: it fights whatever it meets on the way)
   if(c.kind==='fly') tickFly(c);
   else if(BEAST_KINDS.has(c.kind)) tickHound(c);
@@ -5017,7 +5018,29 @@ function tickTantrums(){
   });
 }
 
+// The neutral (user, November 2026: undead of a cursed land, beasts of the caves): no needs, no master; they roam near where they are and attack every side
+function makeNeutral(c){ c.faction='neutral'; c.neutral=true; c.home=c.home||{ x:c.x, y:c.y }; c.post=null; return c; }
+function tickNeutral(c){
+  if(c.hunger!==undefined) c.hunger=HUNGER_MAX; if(Number.isFinite(c.energy)) c.energy=ENERGY_MAX;       // nothing to eat, nowhere to sleep: they do not need it
+  if(c.asleep){ c.state='sleeping'; return; }
+  if(c.path&&c.path.length){ stepAlong(c); return; }
+  c.state='roaming';
+  if((state.tickCount+(c.id||0))%15) return;
+  const h=c.home||{ x:c.x, y:c.y };
+  const res=bfsFind(c.x,c.y,(x,y)=>(x!==c.x||y!==c.y)&&Math.abs(x-h.x)+Math.abs(y-h.y)<=(c.roam||6)&&Math.random()<0.08);
+  if(res&&res.path.length) c.path=res.path.slice(0,8);
+}
+const placeHas=id=>!!(state.war&&state.war.recipe&&state.war.recipe.mods.some(m=>m.id===id));
+// cursed (places.js): a corpse that is not buried or carried off in time rises as a neutral zombie or ghost
+const CURSE_RISE_TICKS=100;       // (a corpse decays after CORPSE_DECAY_TICKS; it must rise before)
 function tickCorpses(){
+  if(placeHas('cursed')) state.corpses.slice().forEach(co=>{
+    if(co.reservedBy||CORPSE_DECAY_TICKS-co.decayTimer<CURSE_RISE_TICKS||co.kind==='imp'&&Math.random()<0.5) return;
+    state.corpses=state.corpses.filter(o=>o!==co);
+    const u=makeNeutral(createHorde(Math.random()<0.7?'zombie':'ghost',co.x,co.y)); u.level=Math.max(1,co.level||1); u.maxHp=statMaxHp(u); u.hp=u.maxHp; u.name='Verfluchter '+u.name;
+    state.creatures.push(u);
+    if(fogSeen(state.grid[co.y][co.x])) logEvent(`Der Fluch: ${actorLabel(u)} erhebt sich aus einer Leiche, die niemand begraben hat!`, co.x, co.y);
+  });
   state.corpses.forEach(c=> c.decayTimer--);
   state.corpses = state.corpses.filter(c=> c.decayTimer>0);
 }
@@ -6120,7 +6143,7 @@ function silhouetteOf(cv){
 // Draws the sprite of creature c at tile position (px,py); facing and walking are derived from its render movement.
 function drawCreatureSprite(c,px,py,opts){
   if(capture && c===possessed && fpActive()) return true;      // the camera sits inside
-  if(fogHidden(px,py,false,c.faction==='good')) return true;
+  if(fogHidden(px,py,false,factionOf(c)!=='evil')) return true;       // the good and the neutral only in the light
   const baseKey=c.kind||'imp', key=(typeof ZOO!=='undefined' && c.faction==='evil' && ZOO[baseKey+'_ally']) ? baseKey+'_ally' : baseKey, z=typeof ZOO!=='undefined'&&ZOO[key];
   if(!z) return false;
   const now=Date.now();
@@ -7508,7 +7531,7 @@ const FIRST_LURE={ fly:'Euer Schlafsaal hat eine Fliege angelockt.', beetle:'Ein
 // A tile reserved by an imp that no longer works on it (dead, carried off, run away, on another task) is freed again (playtests: a tunnel stayed unclaimed for
 // 3000 ticks while seven imps stood idle: its tiles were held by reservations nobody would ever use)
 // whether the player can see a creature now: his own always, the other side's only in the light
-const playerSees=c=>factionOf(c)!=='good'||!state.vis||!!state.vis[Math.round(c.y)*WORLD_COLS+Math.round(c.x)];
+const playerSees=c=>factionOf(c)==='evil'||!state.vis||!!state.vis[Math.round(c.y)*WORLD_COLS+Math.round(c.x)];
 function sweepReservations(){
   const busy=new Map(state.imps.map(i=>[i.id,i]));
   const uses=(i,x,y)=>[i.digTile,i.claimTile,i.buildTile,i.wallTile,i.feedTile,i.cargoTile,i.targetPile,i.corpseTile,i.itemTile].some(t=>t&&t.x===x&&t.y===y);
@@ -7588,7 +7611,7 @@ function tickPayday(){
   if(state.paydayTimer>0) return;
   state.paydayTimer=PAYDAY_INTERVAL;
 
-  const humanoids=state.creatures.filter(c=> c.category==='humanoid');
+  const humanoids=state.creatures.filter(c=> c.category==='humanoid' && factionOf(c)==='evil');
   if(!humanoids.length) return;
 
   let billed=0, idlers=0;

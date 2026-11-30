@@ -19,7 +19,7 @@ const PLACES=(()=>{
     frozen:  { label:'gefroren', text:'Eis statt Wasser.', excludes:['volcano'], ready:false },
     magic:   { label:'magisch', text:'Magische Kreaturen auf der Karte kämpfen für die Guten; versteckte Artefakte und Räume.', ready:false },
     holy:    { label:'heilig', text:'Ein Tempel des Guten mit einem mächtigen Artefakt; wer ihn erobert, verflucht dieses Gebiet und die umliegenden.', excludes:['cursed'], ready:false },
-    cursed:  { label:'verflucht', text:'Was stirbt, steht als Untoter wieder auf, wenn es nicht begraben wird.', excludes:['holy'], ready:false },
+    cursed:  { label:'verflucht', text:'Was stirbt, steht als neutraler Untoter wieder auf und greift jeden an, wenn es nicht rechtzeitig begraben oder fortgetragen wird.', excludes:['holy'], ready:true },
     ancient: { label:'uralt', text:'Alte Hallen mit Gold und Relikten im Fels, dafür weniger natürliche Ressourcen.', gen:{ ruins:[2,3], goldVeins:-2, oreVeins:-2 }, weight:1, ready:true },
     river:   { label:'Fluss', text:'Flüsse ziehen sich durch die Karte; ohne Brücken kommt man nicht weit.', gen:{ rivers:[2,3] }, excludes:['lake'], weight:1, ready:true }
   };

@@ -154,7 +154,7 @@ const KEEP_RECLAIM_WORK=18;    // swings to win back one conquered tile
 function keepSiteTiles(job){ const out=[]; for(let y=job.y0;y<job.y0+job.h;y++) for(let x=job.x0;x<job.x0+job.w;x++) out.push({ x, y }); return out; }
 // a conquered enemy tile the workers want back: next to the keep, with no player unit near it
 function keepReclaimTarget(c){
-  const g=state.grid, units=state.imps.concat(state.creatures.filter(o=>o.faction!=='good'));
+  const g=state.grid, units=state.imps.concat(state.creatures.filter(o=>factionOf(o)==='evil'));
   const ours=(x,y)=>{ const t=g[y][x]; return t.type==='floor' && !t.owned && (t.goodRoom || t.room==='portal'); };
   const test=(x,y)=>{
     const t=g[y][x];
