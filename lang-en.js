@@ -1363,4 +1363,7 @@ i18nRegister({"Thronsaal":"Throne Room",
 "Gold liegt jetzt im Hort des Thronsaals.":"The gold now lies in the throne room's hoard.",
 "Thronsaal — der Hort des Dungeon Lords: {0} von {1} Gold. Imps bringen Gold hierher oder ins Lager.":"Throne room — the Dungeon Lord's hoard: {0} of {1} gold. Imps bring gold here or to the storeroom.",
 "Kein Lager nimmt {0} an — baut einen Lagerraum.":"No storeroom takes {0} — build a storeroom.",
-"Markiert, aber die Imps kommen nicht heran: die Markierung muss an euren Boden grenzen (nicht nur über Eck).":"Marked, but the imps cannot reach it: the marks must touch your ground (side by side, not just at a corner)."});
+"Markiert, aber die Imps kommen nicht heran: die Markierung muss an euren Boden grenzen (nicht nur über Eck).":"Marked, but the imps cannot reach it: the marks must touch your ground (side by side, not just at a corner).",
+"Höhle entdeckt: ihr seid in einen Hohlraum mit Wasser durchgebrochen.":"Cave discovered: you broke into a hollow with water.",
+"Höhle entdeckt: ihr seid in einen Hohlraum durchgebrochen.":"Cave discovered: you broke into a hollow.",
+"{0} hört einen Hohlraum hinter der Wand und hört auf zu graben. Markiert die Stelle erneut, um durchzubrechen.":"{0} hears a hollow behind the wall and stops digging. Mark the spot again to break through."});

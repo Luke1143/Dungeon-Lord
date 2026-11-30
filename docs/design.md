@@ -442,6 +442,11 @@ Die Oberwelt ist wirklich rundenbasiert: Spieler zieht und spielt das Level, dan
 - Rundenbericht beim Zurückkehren: was ist passiert (wer wurde alarmiert, wo marschiert wer).
 
 
+## Höhlen spüren *(Nutzer, November 2026: „Imps sind erfahrene Gräber, die merken, wenn sie sich auf einen Hohlraum zugraben“)*
+- Unentdeckte Höhlen sehen aus wie Fels, auch ihr Wasser (vorher sah man Höhlenwasser durch die Wand, sobald der Nebel dort aufhellte). Markierungen und Klicks auf getarnte Höhlenfelder verhalten sich wie auf Fels, auch in 3D (vorher verriet eine Lücke in den Markierungen die Höhle).
+- Steht ein Imp vor der letzten Wand zu einer unentdeckten Höhle, hört er den Hohlraum und gräbt nicht weiter: Alle Markierungen entlang dieser Höhle verschwinden, eine Meldung sagt es. Markiert der Spieler die Stelle erneut, bricht der Imp durch (`breakIn`). Wer durchbricht, bekommt „Höhle entdeckt“ (mit Wasser oder ohne), die ganze Höhle wird sichtbar.
+- Vorbild ist das Graben auf eine Wasserader zu; die Höhle bleibt dabei verborgen, nur dass dort etwas ist, wird verraten.
+
 ## Agenten-Modus *(Nutzer, November 2026: „können wir MCP, oder so etwas wie MCP, ins Spiel einbauen?“)*
 - Anlass: drei Spieltester-Agenten haben das erste Level über Screenshots und Klicks gespielt (Berichte in `docs/playtests/`); das Zeichnen ohne Grafikkarte hat die Maschine überlastet, und Fehler ließen sich nicht nachspielen.
 - `agent.js`: Mit `?agent` in der Adresse bietet das Spiel `window.DLAgent`. Der Agent sieht, was ein Spieler sieht, als Text (`look`: Werte, Ziel, neue Meldungen, eigene Wesen, Helden nur im Licht, die Karte nur so weit gesehen, die sichtbaren Knöpfe), und handelt wie ein Spieler (`press` nach Beschriftung, `place` auf der Weltkarte, `tile`/`drag` auf Feldern, `key`): alles läuft durch dieselben Maus- und Tastatur-Wege. Fehlt einem Agenten eine Möglichkeit, fehlt sie dem Spieler auch (Besessenheits-Prinzip).

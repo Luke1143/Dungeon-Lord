@@ -2246,10 +2246,10 @@ function applyRecipe(actor, rec, x, y){
     digCheck: for(const row of state.grid){ for(const rt of row){ if(rt.marked){ anyMarked=true; break digCheck; } } }
     if(!anyMarked && actor.faction!=='good') logEvent('Alle Grabaufgaben abgeschlossen.', x, y);
 
-    const cave=neighbors(x,y).find(([nx,ny])=>{ const nt=state.grid[ny][nx]; return nt.natural && !nt.discovered; });
+    const cave=neighbors(x,y).find(([nx,ny])=>hiddenCave(nx,ny));
     if(cave){
-      markCaveDiscovered(cave[0], cave[1]);
-      logEvent('Ihr habt euch in ein unbekanntes Gebiet vorgegraben.', x, y);
+      const wet=markCaveDiscovered(cave[0], cave[1]);
+      logEvent(wet?'Höhle entdeckt: ihr seid in einen Hohlraum mit Wasser durchgebrochen.':'Höhle entdeckt: ihr seid in einen Hohlraum durchgebrochen.', x, y);
     }
     return;
   }
@@ -2738,7 +2738,7 @@ function updateFog(){
   // player unit or owned floor right next to one, reveals that cave (the whole connected cave, as when you dig into it).
   const near=[]; state.imps.forEach(i=>near.push([Math.round(i.x),Math.round(i.y)])); state.creatures.forEach(c=>{ if(c.faction!=='good') near.push([Math.round(c.x),Math.round(c.y)]); });
   for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){ const t=g[y][x]; if(t.type==='floor'&&t.owned) near.push([x,y]); }
-  const reveal=(x,y)=>{ if(x<0||y<0||x>=WORLD_COLS||y>=WORLD_ROWS) return; const t=g[y][x]; if(t.natural&&!t.discovered&&!t.owned) markCaveDiscovered(x,y); };
+  const reveal=(x,y)=>{ if(x<0||y<0||x>=WORLD_COLS||y>=WORLD_ROWS) return; const t=g[y][x]; if(hiddenCave(x,y)) markCaveDiscovered(x,y); };
   near.forEach(([x,y])=>{ reveal(x,y); reveal(x+1,y); reveal(x-1,y); reveal(x,y+1); reveal(x,y-1); });
   state.creatures.forEach(c=>{ if(c.faction==='good' && vis[Math.round(c.y)*WORLD_COLS+Math.round(c.x)]) reveal(Math.round(c.x),Math.round(c.y)); });
 }
@@ -2754,12 +2754,15 @@ function fogHidden(x,y,centered,enemy){
 }
 
 function isHidden(x,y){
-  // Gestein und Golderz sind kein Geheimnis - sie sind von Anfang an sichtbar und markierbar.
-  // Nur unentdeckte natürliche Höhlen (bereits offener Boden) bleiben getarnt, bis man angrenzend hingräbt.
+  // Rock and gold are no secret: seen from the start and markable. Only undiscovered natural caves (open ground already) stay disguised as rock until
+  // one digs next to them; their water too (user, November 2026: "I see a cave with water through the wall")
   const t=state.grid[y][x];
   if(t.owned) return false;
+  if(t.type==='water') return !t.discovered && t.room!=='bridge' && !t.lava;
   return t.natural && !t.discovered;
 }
+// a tile of a cave nobody has found yet (its floor or its water)
+const hiddenCave=(x,y)=>inBounds(x,y)&&(state.grid[y][x].type==='floor'||state.grid[y][x].type==='water')&&isHidden(x,y);
 
 function bfsFind(sx,sy,targetTest,opts){
   const avoidWater = opts && opts.avoidWater, fly = opts && opts.fly;
@@ -2806,7 +2809,22 @@ function findDigJob(imp){
     const t=state.grid[ny][nx]; return isDiggable(t)&&t.marked;
   });
   if(!dig) return null;
+  if(senseHollow(imp,dig[0],dig[1])) return null;
   return { standTile:res.target, path:res.path, digTile:{x:dig[0],y:dig[1]} };
+}
+// Imps are seasoned diggers (user, November 2026, as when one digs towards water in a fortress of dwarves): before the last wall to a hollow nobody has
+// found yet, an imp hears it and stops. The marks on the rock along that hollow are taken away and the player is told; marking there again breaks
+// through (t.breakIn). The hollow itself stays unseen until someone opens it.
+function senseHollow(imp,x,y){
+  const t=state.grid[y][x];
+  if(t.breakIn||!neighbors(x,y).some(([nx,ny])=>hiddenCave(nx,ny))) return false;
+  let n=0;
+  for(let yy=0;yy<WORLD_ROWS;yy++) for(let xx=0;xx<WORLD_COLS;xx++){ const q=state.grid[yy][xx];
+    if(q.marked&&!q.breakIn&&neighbors(xx,yy).some(([nx,ny])=>hiddenCave(nx,ny))){ q.marked=false; q.caveSensed=true; if(q.reserved!==null){ q.reserved=null; } n++; } }
+  state.imps.forEach(o=>{ if(o.digTile&&!state.grid[o.digTile.y][o.digTile.x].marked) resetImp(o); });
+  logEvent(`${actorLabel(imp)} hört einen Hohlraum hinter der Wand und hört auf zu graben. Markiert die Stelle erneut, um durchzubrechen.`, x, y);
+  for(let yy=0;yy<WORLD_ROWS;yy++) for(let xx=0;xx<WORLD_COLS;xx++){ const q=state.grid[yy][xx]; if(q.fakeMarked&&isHidden(xx,yy)) q.fakeMarked=false; }       // (the disguised marks go too: no gap may show the hollow's shape)
+  return n>0;
 }
 let roomsMemo=null;      // set while the lure caps are worked out: one pass over the map instead of dozens
 function computeRooms(){
@@ -6288,7 +6306,7 @@ function drawOverlay3d(){
   const WALLH=View3D.WALL;
   for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){
     const t=state.grid[y][x];
-    if(t.marked){ trace(quad(x+0.1,y+0.1,0.8,0.8,WALLH)); g.strokeStyle=COLORS.mark; g.lineWidth=2; g.stroke(); g.fillStyle='rgba(212,175,55,0.25)'; g.fill(); }
+    if(t.marked||(t.fakeMarked&&isHidden(x,y))){ trace(quad(x+0.1,y+0.1,0.8,0.8,WALLH)); g.strokeStyle=COLORS.mark; g.lineWidth=2; g.stroke(); g.fillStyle='rgba(212,175,55,0.25)'; g.fill(); }
     if(t.queuedRoom && ROOM_TYPES[t.queuedRoom]){ trace(quad(x+0.1,y+0.1,0.8,0.8,0.02)); g.setLineDash([4,3]); g.strokeStyle=ROOM_TYPES[t.queuedRoom].color; g.lineWidth=2; g.stroke(); g.setLineDash([]); g.fillStyle='rgba(255,255,255,0.12)'; g.fill(); }
   }
   if(selectedRoomTiles) selectedRoomTiles.forEach(t=>{ trace(quad(t.x,t.y,1,1,0.03)); g.fillStyle='rgba(212,175,55,0.22)'; g.fill(); g.strokeStyle='rgba(212,175,55,0.85)'; g.lineWidth=2; g.stroke(); });
@@ -6337,7 +6355,7 @@ function draw2d(){
       const t=state.grid[y][x];
       const px=(x-camX)*TILE, py=(y-camY)*TILE;
 
-      if(!fogSeen(t)){ ctx.fillStyle='#050403'; ctx.fillRect(px,py,TILE,TILE); if(t.marked){ ctx.strokeStyle=COLORS.mark; ctx.lineWidth=2; ctx.strokeRect(px+3,py+3,TILE-6,TILE-6); ctx.lineWidth=1; } continue; }
+      if(!fogSeen(t)){ ctx.fillStyle='#050403'; ctx.fillRect(px,py,TILE,TILE); if(t.marked||(t.fakeMarked&&isHidden(x,y))){ ctx.strokeStyle=COLORS.mark; ctx.lineWidth=2; ctx.strokeRect(px+3,py+3,TILE-6,TILE-6); ctx.lineWidth=1; } continue; }
       if(isHidden(x,y)){
         ctx.fillStyle=COLORS.fog;
         ctx.fillRect(px,py,TILE,TILE);
@@ -6852,11 +6870,12 @@ function markCaveDiscovered(x,y){
     for(const [nx,ny] of neighbors(cx,cy)){
       const key=nx+','+ny;
       const nt=state.grid[ny][nx];
-      if(!visited.has(key) && nt.natural && !nt.discovered){
+      if(!visited.has(key) && (nt.natural||nt.type==='water') && !nt.discovered && !nt.owned && nt.type!=='rock' && nt.type!=='bedrock'){
         visited.add(key); nt.discovered=true; nt.fakeMarked=false; queue.push([nx,ny]);
       }
     }
   }
+  return [...visited].some(k=>{ const [vx,vy]=k.split(',').map(Number); return state.grid[vy][vx].type==='water'; });       // (whether the cave holds water)
 }
 
 // The debug log keeps the last lines of everything (events, combat, kills) for bug reports; it is not saved with the game.
@@ -8806,14 +8825,14 @@ function handleSingleClick(x,y){
     return;
   }
 
-  if(isHidden(x,y)){
-    setInspect('Gestein — bisher unerforscht.');
-    selectedRoomTiles=null;
+  if(isHidden(x,y)){       // a disguised cave answers a click as rock would: it takes a mark (only for the look)
+    t.fakeMarked=!t.fakeMarked; selectedRoomTiles=null;
+    draw(); updateUI(); markDirty();
     return;
   }
 
   if(isDiggable(t)){
-    t.marked=!t.marked;
+    t.marked=!t.marked; if(t.marked&&t.caveSensed) t.breakIn=true;       // marked again after the imps heard a hollow: break through
     if(!t.marked && t.reserved!==null){
       for(const imp of state.imps){ if(imp.digTile && imp.digTile.x===x && imp.digTile.y===y) resetImp(imp); }
       t.reserved=null;
@@ -8924,7 +8943,7 @@ window.addEventListener('mouseup', e=>{
       for(let xx=x0; xx<=x1; xx++){
         const t=state.grid[yy][xx];
         if(buildMode==='bridge'){
-          const eligible = t.type==='water' && neighbors(xx,yy).some(([nx,ny])=>{
+          const eligible = t.type==='water' && !isHidden(xx,yy) && neighbors(xx,yy).some(([nx,ny])=>{
             const nt=state.grid[ny][nx];
             return (nt.type==='floor' && nt.owned) || nt.room==='bridge';
           });
@@ -8956,7 +8975,7 @@ window.addEventListener('mouseup', e=>{
         }
         if(!isDiggable(t)) continue;
         if(t.marked!==wantMark){
-          t.marked=wantMark;
+          t.marked=wantMark; if(wantMark&&t.caveSensed) t.breakIn=true;
           if(!wantMark && t.reserved!==null){
             for(const imp of state.imps){ if(imp.digTile && imp.digTile.x===xx && imp.digTile.y===yy) resetImp(imp); }
             t.reserved=null;

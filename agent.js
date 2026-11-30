@@ -48,7 +48,8 @@
     const head='    '+Array.from({ length:x1-x0+1 },(_,i)=>((x0+i)%10===0?String(((x0+i)/10)%10):' ')).join('')+'   (Spalte '+x0+' bis '+x1+')';
     const legend='# Grundfels (nicht abbaubar) · % Gestein · $ Goldader · * Edelstein · x zum Graben markiert · W verstärkte Wand · ~ Wasser · . eigener Boden · , fremder/unbeanspruchter Boden · + Raum in Bau · '+
       'i Imp · c eigene Kreatur · L Dungeon Lord · H Held (sichtbar) · Räume (Großbuchstabe eigen, klein fremd): '+Object.entries(used).map(([k,ch])=>ch+' '+T(ROOM_TYPES[k].label)).join(', ');
-    return { rows:[head].concat(rows), legend };
+    const ones='    '+Array.from({ length:x1-x0+1 },(_,i)=>String((x0+i)%10)).join('');       // (the tens above, the ones below: column = x)
+    return { rows:[head,ones].concat(rows), legend };
   }
   function creatures(){
     const own=state.creatures.filter(c=>c.faction!=='good'&&!c.removed).concat(state.imps);
