@@ -137,6 +137,68 @@ Die Kräfte des Guten bekommen eine **spielergleiche Wirtschaft**, plus die **Ka
 
 **Umbau-Vorschlag:** Drei Tabellen (`TERRAIN_TRAITS`, `SETTLEMENT_TRAITS`, `SITUATION_TRAITS`), jede Eigenschaft ein Eintrag mit denselben Feldern (`gen`, `enemy`, `neutrals`, `goals`, `loot`, `text`); eine Funktion setzt ein **Level-Rezept** daraus zusammen (Zahlen addieren, Listen vereinigen, beim Gegner-Modus gewinnt die stärkste Eigenschaft); der Level-Start liest nur noch das Rezept. Die heutigen Ortstypen werden zu Siedlungs-Eigenschaften, ihr `gen` wandert teils zum Gelände. Die Ortsvorschau auf der Karte zeigt die Eigenschaften und was sie bedeuten.
 
+### Ortsrezepte: Entscheidungen und Ideensammlung *(Spieler, November 2026; Sammlung, nichts davon ist entschieden außer den drei Punkten oben)*
+
+**Entschieden:**
+1. **Der Sieg bleibt immer das Portal.** Der Dungeon Lord betritt jedes Gebiet über einen Eingang und zieht über ein Portal weiter. Alles andere sind Nebenziele.
+2. **Weitere Fraktionen:** zum Beispiel **zwei rivalisierende Könige** einer Feste, die verschiedene Ideen haben, wie man den dunklen Lord aufhält, und sich in ihrer Hybris gegenseitig aufreiben; oder **kleinere Dungeon Lords**, die ein Stück vom Kuchen wollen.
+3. **Die Lage entsteht aus Seed, den Taten des Spielers und der Reaktion der KI.** Drei Achsen: **Biom** (Grasland, Berg, See …: die Erzeugung der Karte, also Flüsse, Fels, Gold, Lava), **Zivilisationsstufe** (verlassen, Dorf, Siedlung, Festung, Bergfried: die Startbauten der KI) und ein **Sondermodifikator** (verflucht, verfallen, gesegnet …).
+4. **Nebenziele entstehen aus der erzeugten Karte**: aus dem, was auf ihr liegt (der Weltenbaum zum Entwurzeln, eine Ruine mit Artefakt, eine Kreatur zum Einsammeln, ein Buch, eine Waffe).
+
+**Ideen: Biome** (Karte und Köder)
+- *Grasland:* weicher Boden (schnelles Graben), wenig Gold, viele kleine Höhlen, Flüsse.
+- *Berg:* viel Gold, Erz und Edelsteine, große Höhlen, viel Grundfels, Zwergentunnel.
+- *Wald:* Wurzeln im Fels (zäh zu graben), Pilzhöhlen als Futter, Dryaden und Feen.
+- *See / Küste:* viel Wasser, Inseln, Brücken nötig; Echsen fühlen sich wohl.
+- *Sumpf:* Schlamm bremst, Giftnebel in Senken, Moorleichen als Köder für Untote.
+- *Vulkan:* Lava, Glutadern (Gold, das nur in Hitze schmilzt), Dämonen und Brut.
+- *Eis:* Eis statt Fels (gräbt sich leicht, schmilzt bei Feuer zu Wasser), rutschige Gänge.
+- *Wüste:* Sand rieselt in ungesicherte Gänge nach (verstärken lohnt doppelt), verschüttete Grabkammern.
+- *Unterreich:* riesige Höhlensysteme, wenig Fels, viele neutrale Bestien.
+
+**Ideen: Zivilisationsstufen** (Startbauten der KI)
+- *Verlassen:* keine Burg; nur das Portal, von Resten bewacht. Ruinen, Fallen, Schätze; die Guten schicken erst später eine Expedition.
+- *Dorf:* eine kleine Burg, wenige Arbeiter, panisch (heute das Flussdorf).
+- *Siedlung:* einige Räume fertig, eine Besatzung, die schon trainiert hat.
+- *Festung:* ein vorgebautes, verstärktes Dungeon, Veteranen mit Klasse, Stufe und Ausrüstung, eine Schatzkammer, ein Burgherr.
+- *Bergfried / Zitadelle:* mehrere Mauerringe, Torhäuser, Elite, der König; das Portal ganz innen.
+- Dazu das **Volk** aus Siedlung und Biom: Zwerge im Berg, Elfen im Wald, Menschen im Grasland, gemischt an Handelswegen.
+
+**Ideen: Sondermodifikatoren** (aus Seed, Taten des Spielers, Reaktion der KI)
+- *Gesegnet / geweiht:* Ein Priester hat die Region geheiligt: alles Wasser ist Weihwasser und verletzt böse Kreaturen; Untote sind schwächer. Nebenziel: den Schrein entweihen (die Segnung endet, der Tempel wird deiner). *Reaktion der KI:* Wer Tempel plündert, bringt Priester dazu, die Nachbarorte zu weihen.
+- *Verflucht:* Wer stirbt, steht nach einer Weile als **neutraler Untoter** auf und greift jeden an, außer er wird rechtzeitig begraben (Friedhof, Leichen tragen). Dichterer Nebel. *Aus Taten des Spielers:* korrumpierte Bosse und geschändete Heiligtümer verfluchen das Land ringsum.
+- *Verfallen / ruiniert:* alte Bauwerke, eingestürzte Gänge, Fallen, neutrale Räume zum Erobern, Schätze.
+- *Vorbereitet / alarmiert:* Wellen aus dem Portal, verstärkte Mauern, frühe Späher. *Aus Taten des Spielers:* jeder Sieg alarmiert die Nachbarn (gibt es schon).
+- *Zwei Könige:* zwei Burgen, die auch gegeneinander kämpfen. Wer einen korrumpiert, hetzt ihn auf den anderen.
+- *Kleiner Dungeon Lord:* ein rivalisierender dunkler Herrscher mit eigenem Dungeon. Vernichten (seine Kreaturen laufen über) oder unterwerfen (er wird Vasall und schickt in späteren Leveln Tribut oder Kreaturen).
+- *Seuche:* Kreaturen erkranken; Hühnerfarm und Tempel werden wichtiger; Ratten als Köder.
+- *Flut:* der Wasserspiegel steigt mit der Zeit (Zeitdruck; die Idee „Atlantis“ steht schon im Design).
+- *Erdbeben:* in Abständen stürzen unverstärkte Gänge ein.
+- *Ewige Nacht:* kleinerer Sichtradius; Kreaturen der Dunkelheit stärker, Helden schwächer.
+- *Wandernde Bestie:* ein legendäres neutrales Wesen (Lindwurm, Riesenspinne) zieht durch die Höhlen; zähmen als Nebenziel.
+- *Pilgerweg:* Gruppen von Pilgern und Abenteurern ziehen regelmäßig durch (Beute, aber sie rufen Helden).
+
+**Ideen: Nebenziele aus der Karte** (ein Fundort trägt sein Ziel)
+- *Uralter Baum:* entwurzeln (gibt es als Oberons Weg).
+- *Antike Ruine:* ein mächtiges Artefakt bergen, bewacht von Fallen und einem neutralen Wächter.
+- *Verlassene Bibliothek:* ein verbotenes Totenbuch finden; mit Bibliothek und Friedhof lässt sich damit ein **Lich heranzüchten**.
+- *Gruft eines Kriegsherrn:* eine **verfluchte Waffe** für den Dungeon Lord (stark, mit Preis).
+- *Schlafender Drache:* den Hort plündern, ohne ihn zu wecken, oder ihn wecken und zähmen.
+- *Kerker der Guten:* gefangene dunkle Kreaturen befreien (ein Vampir, ein Dämon schließt sich an).
+- *Heiliger Schrein:* entweihen.
+- *Erkaltete Zwergenesse:* wieder anfeuern und eine einmalige Waffe schmieden.
+- *Mondquelle:* heilt deine Kreaturen; vergiftet schwächt sie die Helden.
+- *Reliquie, Kriegsbanner der Guten:* stehlen senkt die Moral ihrer Helden.
+- *Ein Prinz in der Burg:* gefangen nehmen (Lösegeld in Gold oder ein Verbündeter).
+- *Zwei Könige:* einen gegen den anderen ausspielen.
+
+**Ideen: neutrale Bausteine**
+- *Neutrale Wesen:* wandern durch die Höhlen und greifen jeden an (Höhlenspinnen, Würmer, Trolle); manche schließen sich an, wenn man ihren Raum erobert.
+- *Neutrale Fallen:* in Ruinen und alten Gängen (Druckplatten, Fallgitter, Rollsteine); nach dem Erobern gehören sie dem Spieler.
+- *Neutrale Räume:* verlassene Bibliothek, Schmiede, Gefängnis mit Insassen, Tempel: erobern statt bauen.
+- *Neutrale Abenteurer:* Schatzsucher, die beide Seiten bestehlen.
+- *Lavagruben, Giftnebel, Weihwasser:* Gelände, das Wege sperrt oder schadet.
+
 ### Beispiele
 
 | Ort | Charakter | Beispiel-Nebenziel |
