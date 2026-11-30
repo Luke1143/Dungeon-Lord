@@ -263,16 +263,15 @@ Ein Ort setzt sich aus **sieben Achsen** zusammen: Biom und Biom-Modifikator pr�
 - **Sichtbarkeit auf der Kampagnenkarte:** Biom immer; Biom-Modifikator, Zivilisationsstufe, Streitkräfte und Streitkräfte-Modifikator, wenn der Ort aufgeklärt ist; Zivilisations-Modifikator und Sondermodifikator erst beim Betreten des Levels.
 - **Zwei Könige:** Beide Portale müssen fallen, das Böse macht keine halben Sachen.
 - **Rivalisierender Dungeon Lord:** Besiegt hat er eine Chance, später als Vasall zu erscheinen; seine Kreaturen übernimmt der Spieler nicht.
-- **Legendäre Modifikatoren:** extrem selten, sehr mächtig (Beispiele des Spielers: die legendäre Zwergenschmiede; ein mächtiges Artefakt im Zauberturm, das alle Kreaturen stärkt). Ideen zur Auswahl:
-  - *Esse der Urväter* (Zwergenschmiede): schmiedet einmalig eine legendäre Waffe für den Lord; bewacht von Schmiedegolems.
-  - *Herz des Turms* (Zauberturm): ein Kristall, der alle Kreaturen seines Besitzers stärkt; erobert stärkt er die Kreaturen des Spielers für den Rest der Kampagne.
-  - *Drachennest:* eine Drachenmutter mit Gelege; ein gestohlenes Ei schlüpft in einem späteren Level als eigener Drache.
-  - *Höllenschlund:* ein Riss, aus dem neutrale Dämonen strömen; erobert lockt er Dämonen auch in späteren Leveln an.
-  - *Grab eines gefallenen Gottes:* gibt dem Lord einen neuen, göttlichen Zauber.
-  - *Sternenfall:* ein Meteorit mit Sternenmetall; daraus geschmiedete Ausrüstung ist episch.
-  - *Quelle der Jugend:* Wer darin badet, wird geheilt und steigt eine Stufe auf (einmal pro Kreatur).
-  - *Thron des ersten Herrschers:* der Lord steigt auf, bekommt ein neues Aussehen und eine Fähigkeit.
-  - *Kriegsglocke der Guten:* ihr Läuten ruft alle Heere der Gegend herbei; zerstört ruht der Zug der Guten einige Runden.
+- **Legendäre Modifikatoren:** extrem selten, sehr mächtig. Ausgewählt (Spieler):
+  - *Esse der Urväter* (legendäre Zwergenschmiede): schmiedet einmalig eine legendäre Waffe für den Lord; bewacht von Schmiedegolems.
+  - *Herz des Turms* (Zauberturm): ein Artefakt, das allen Kreaturen +10 auf alle Werte gibt.
+  - *Drachennest:* Aus einem gestohlenen Ei schlüpft in einem späteren Level der eigene Drache.
+  - *Höllenschlund:* Aus einem Riss strömen neutrale Dämonen; erobert lockt er Dämonen auch in späteren Leveln an.
+  - *Grab eines gefallenen Gottes:* Der Lord lernt einen göttlichen Zauber.
+  - *Sternenfall:* Auf der Karte liegt **Mythrilerz**; Ausrüstung daraus bekommt einen extrem starken Bonus auf ihre Werte.
+  - *Quelle der Jugend:* der Dungeon Lord verteilt seine Fertigkeitspunkte neu und bekommt einen dauerhaften positiven Modifikator.
+  - *Thron des ersten Herrschers:* Der Lord steigt auf und bekommt ein neues Aussehen, eine Fähigkeit und ein neues Aussehen für den Thronsaal.
   - *Seelenspiegel:* verdoppelt einmal eine Kreatur samt Stufe und Ausrüstung.
   - Seltenheit etwa einmal pro Welt, manchmal gar nicht; auf der Karte vielleicht nur als **Gerücht** zu sehen („man erzählt sich von …“), Genaueres erst beim Betreten.
 
