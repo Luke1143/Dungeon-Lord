@@ -146,11 +146,11 @@
     if(screen!=='level') return 'Kein Level offen.';
     if(!inBounds(x,y)) return 'Außerhalb der Karte.';
     const p=tilePoint(x,y);
-    const before=textOf('inspectPanel');
+    const before=inspectN, mode=(typeof godSpell!=='undefined'&&godSpell)?'Zauber '+godSpell:(typeof buildMode!=='undefined'&&buildMode)?'Bauen '+buildMode:'Graben';       // the mode the click is made in (spells and rooms are switches)
     if(button==='right'){ mouse(canvas,'contextmenu',p,2); settle(); return 'Rechtsklick auf '+x+','+y+': '+textOf('inspectPanel'); }
     mouse(canvas,'mousedown',p,0); mouse(window,'mouseup',p,0); mouse(canvas,'click',p,0); settle();
-    const after=textOf('inspectPanel');       // only what the click itself said (the panel keeps older text otherwise)
-    return 'Klick auf '+x+','+y+(textOf('status')?': '+textOf('status'):'')+(after&&after!==before?' · '+after:'');
+    const said=inspectN!==before?textOf('inspectPanel'):'';       // only what the click itself said (the panel keeps older text otherwise), even when it is the same words again
+    return 'Klick ('+mode+') auf '+x+','+y+(textOf('status')?': '+textOf('status'):'')+(said?' · '+said:'');
   }
   function drag(x0,y0,x1,y1){
     record('drag',[x0,y0,x1,y1]);
@@ -188,7 +188,9 @@
   function draw(){ const was=noDraw; noDraw=false; drawing=true; try{ if(typeof renderFrame==='function') renderFrame(performance.now()); } finally{ noDraw=was; drawing=false; } return 'gezeichnet'; }
   function errors(){ return (typeof errorCounts!=='undefined'&&Object.keys(errorCounts).length)?JSON.stringify(errorCounts):'keine Fehler'; }
 
+  let inspectN=0;       // how often the game has said something in its inspector (setInspect)
   function start(opts){
+    if(typeof setInspect==='function'&&!setInspect._agent){ const f=setInspect; window.setInspect=function(){ inspectN++; return f.apply(this,arguments); }; window.setInspect._agent=true; }
     opts=opts||{}; on=true; noDraw=opts.draw?false:true; rngSeed=opts.seed===undefined?1:opts.seed; actions=[]; seenEvent=-1;
     seedRandom(rngSeed);
     if(typeof setSpeed==='function') setSpeed(0);

@@ -3759,7 +3759,10 @@ function findCorpseHaulJob(imp){
 function findLooseItemJob(imp){
   const canCarry=(it)=> it.kind!=='equipment' || (hasFreeSlot(imp, looseInst(it)) && (it.itemId!=='seal_stasis' || !!findSealSpot(imp)));
   const stored=(it)=> it.kind==='equipment' && (onArmoryTile(it.x,it.y) || state.grid[it.y][it.x].room==='storage' || (it.itemId==='seal_stasis' && state.grid[it.y][it.x].room==='library'));   // already put away
-  const test=(x,y)=> state.looseItems.some(it=>it.x===x && it.y===y && !it.reservedBy && !stored(it) && canCarry(it) && (it.kind==='book' || it.kind==='gold' || it.kind==='equipment'));
+  // only what can be put somewhere (playtests: imps picked a sword up, found no store, dropped it and began again, for ever), on seen ground that is not the enemy's
+  const hasStore=tilesOfRoom('storage').length>0||tilesOfRoom('armory').length>0, hasLib=tilesOfRoom('library').length>0;
+  const placeable=it=> it.kind==='gold' || (it.kind==='equipment'&&(hasStore||it.itemId==='seal_stasis')) || (it.kind==='book'&&hasLib);
+  const test=(x,y)=> !enemyGround(state.grid[y][x]) && fogSeen(state.grid[y][x]) && state.looseItems.some(it=>it.x===x && it.y===y && !it.reservedBy && !stored(it) && canCarry(it) && placeable(it));
   const res=bfsFind(imp.x,imp.y,test);
   if(!res) return null;
   return { path:res.path, target:res.target };
@@ -7500,6 +7503,14 @@ const FIRST_LURE={ fly:'Euer Schlafsaal hat eine Fliege angelockt.', beetle:'Ein
   demon:'Lava und Tempel haben einen Dämon angelockt.', banshee:'Friedhof und Tempel haben eine Banshee angelockt.', ghost:'Euer Friedhof hat einen Geist angelockt.',
   werewolf:'Die vielen Hühner haben einen Werwolf angelockt.', lich:'Bibliothek, Friedhof und Tempel haben einen Lich angelockt.', dragon:'Euer Goldhort hat einen Drachen angelockt.',
   troll:'Die Hitze von Esse und Schmelze hat einen Troll angelockt.', skeleton:'Aus einer Leiche hat sich ein Skelett erhoben.', zombie:'Aus einer Leiche ist ein Zombie auferstanden.' };
+// A tile reserved by an imp that no longer works on it (dead, carried off, run away, on another task) is freed again (playtests: a tunnel stayed unclaimed for
+// 3000 ticks while seven imps stood idle: its tiles were held by reservations nobody would ever use)
+function sweepReservations(){
+  const busy=new Map(state.imps.map(i=>[i.id,i]));
+  const uses=(i,x,y)=>[i.digTile,i.claimTile,i.buildTile,i.wallTile,i.feedTile,i.cargoTile,i.targetPile,i.corpseTile,i.itemTile].some(t=>t&&t.x===x&&t.y===y);
+  for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){ const t=state.grid[y][x]; if(t.reserved===null||t.reserved===undefined) continue;
+    const i=busy.get(t.reserved); if(!i||i.held||!uses(i,x,y)) t.reserved=null; }
+}
 function noteArrivals(){
   const seen=state.kindsSeen||(state.kindsSeen={}), quiet=state.tickCount<10;
   state.creatures.forEach(c=>{ if(c._noted||factionOf(c)!=='evil'||!c.kind) return; c._noted=true;
@@ -7514,6 +7525,7 @@ function gameTick(){
   state.imps.slice().forEach(i=>guard('imp '+(i.state||''),tickImp,i));
   state.creatures.slice().forEach(c=>guard('creature '+(c.kind||'')+' '+(c.state||''),tickCreature,c));
   if(state.tickCount%5===0) guard('arrivals',noteArrivals);
+  if(state.tickCount%40===0) guard('reservations',sweepReservations);
   guard('projectiles',tickProjectiles);
   [processDeaths,tickLures,tickArenas,tickTantrums,tickCorpses,tickEffects,tickFlySpawning,tickWarlockSpawning,tickBeetleSpawning,tickHoundSpawning,tickHatcheries,tickSmelters,pruneEventLog,tickPayday,tickWar].forEach(f=>guard(f.name,f));
   guard('impBerserk',tickImpBerserk);
