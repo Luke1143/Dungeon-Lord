@@ -5255,7 +5255,7 @@ const CARGO={
       const spots=freePrisonSpots(); return spots.size ? bfsFind(imp.x,imp.y,(x,y)=>spots.has(x+','+y)) : null; },
     drop(imp,x,y){
       const c=imp.carryingPrisoner; if(!c) return;
-      if(factionOf(c)==='evil'){ imp.carryingPrisoner=null; Object.assign(c,{ x, y, renderX:x, renderY:y, reservedBy:null, unconsciousTimer:Math.ceil(UNCONSCIOUS_TICKS*0.4) }); state.creatures.push(c); logEvent(`${c.name} wird ins Bett gebracht.`, x, y); return; }
+      if(factionOf(c)==='evil'){ imp.carryingPrisoner=null; Object.assign(c,{ x, y, renderX:x, renderY:y, reservedBy:null, unconsciousTimer:Math.ceil(UNCONSCIOUS_TICKS*0.4) }); state.creatures.push(c); logEvent(`${actorLabel(c)} wird ins Bett gebracht.`, x, y); return; }
       imp.carryingPrisoner=null;
       Object.assign(c,{ x, y, renderX:x, renderY:y, reservedBy:null, imprisoned:{ progress:0 }, unconscious:true });
       state.creatures.push(c);
@@ -7700,6 +7700,7 @@ async function load(){
       corpseIdCounter=data.corpseIdCounter || corpses.length;
       state={ grid, imps, creatures, gold:data.gold||0, eventLog: data.eventLog || [], flySpawnTimer: data.flySpawnTimer || randInt(30,60), hatcheries, tickCount: data.tickCount || 0, paydayTimer: data.paydayTimer || PAYDAY_INTERVAL, corpses, libraryBooks: data.libraryBooks || {}, warlockSpawnTimer: data.warlockSpawnTimer || randInt(40,70), allowCorpseFeeding: data.allowCorpseFeeding!==undefined ? data.allowCorpseFeeding : true, looseItems: (data.looseItems||[]).map(it=>({...it, reservedBy:null})), effects:[], researchExhaustedLogged: !!data.researchExhaustedLogged, ore: data.ore||0, iron: data.iron||0, storageFilters: data.storageFilters||{}, banners: data.banners||null, storageWarnings:{}, forges: data.forges||{}, arenas:{}, beetleSpawnTimer: data.beetleSpawnTimer||randInt(80,140), houndSpawnTimer: data.houndSpawnTimer||randInt(90,160), war: Object.assign(newWar(), data.war||{}),
         smelters: Object.fromEntries(Object.entries(data.smelters||{}).map(([k,v])=>[k,{...v, workers:{bellows:[], anvil:[], bench:[]}}])) };
+      { const th=tilesOfRoom('throne'); if(th.length) throneAt={ x:th[Math.floor(th.length/2)].x, y:th[Math.floor(th.length/2)].y }; }       // (not saved: found again from the map)
       return true;
     }
   }catch(e){ console.log('Kein Spielstand gefunden, starte neu.'); }
@@ -9059,7 +9060,8 @@ document.getElementById('summonBtn').addEventListener('click', ()=>{
   const cost=summonCost();
   if(state.gold>=cost){
     state.gold-=cost;
-    state.imps.push(createImp(throneAt.x, throneAt.y));
+    const th=tilesOfRoom('throne'), spot=th.length?(th.find(t=>!tileOccupied(t.x,t.y))||th[Math.floor(th.length/2)]):throneAt;       // the throne as it is (a remembered spot was stale after a reload: imps appeared far away)
+    state.imps.push(createImp(spot.x, spot.y));
     const next=summonCost();       // each imp costs more than the last: say so (playtests: the price rose without a word)
     setInspect(`Ein Imp erscheint am Thron. Jeder weitere kostet mehr: der nächste ${next>0?gd(next)+' Gold':'nichts'}.`); holdInspect(3500);
     draw(); updateUI(); markDirty();

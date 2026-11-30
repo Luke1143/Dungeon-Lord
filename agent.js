@@ -79,7 +79,7 @@
       o.stats={ gold:textOf('goldVal'), ore:textOf('oreVal'), iron:textOf('ironVal'), imps:textOf('impVal'), wage:textOf('wageVal'), wave:textOf('waveVal'), throne:textOf('throneVal'), lord:textOf('lordVal') };
       o.goal=textOf('levelSubtitle'); o.side=textOf('goalsBox'); o.hint=textOf('warHint'); o.status=textOf('status'); o.inspect=textOf('inspectPanel');
       o.events=events(); Object.assign(o,creatures()); o.map=m.rows; o.legend=m.legend;
-      if(state.war&&state.war.over) o.over=state.war.won?'gewonnen':'verloren';
+      if(state.war&&state.war.over) o.over=state.war.over==='won'?'gewonnen':'verloren';
     }
     return o;
   }
