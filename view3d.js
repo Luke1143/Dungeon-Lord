@@ -200,7 +200,7 @@ function makeView3D(){
   }
   // an SVG figure's picture (svg-figures.js): read smoothly, with mip maps; dropped when the figure cache lets it go
   const svgTex=new Map();
-  function texOfSvg(cv){ let t=svgTex.get(cv); if(!t){ t=new T.CanvasTexture(cv); t.magFilter=T.LinearFilter; t.minFilter=T.LinearMipmapLinearFilter; t.generateMipmaps=true; t.colorSpace=T.SRGBColorSpace; svgTex.set(cv,t); } return t; }
+  function texOfSvg(cv){ let t=svgTex.get(cv); if(!t){ t=new T.CanvasTexture(cv); t.magFilter=cv._hard?T.NearestFilter:T.LinearFilter; t.minFilter=T.LinearMipmapLinearFilter; t.generateMipmaps=true; t.colorSpace=T.SRGBColorSpace; svgTex.set(cv,t); } return t; }       // (hard pixels stay hard)
   function dropCanvas(cv){ const t=svgTex.get(cv); if(t){ t.dispose(); svgTex.delete(cv); } const u=canvasTex.get(cv); if(u){ u.dispose(); canvasTex.delete(cv); } }
   function texOfCanvas(cv){
     let t=canvasTex.get(cv);

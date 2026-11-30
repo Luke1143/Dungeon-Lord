@@ -53,7 +53,7 @@
   }
   function creatures(){
     const own=state.creatures.filter(c=>c.faction!=='good'&&!c.removed).concat(state.imps);
-    const line=c=>`#${c.id} ${T(c.name||(SPECIES[c.kind]&&SPECIES[c.kind].label)||c.kind||'Imp')}${c.kind&&c.name?' ('+T((SPECIES[c.kind]||{}).label||c.kind)+')':''} @${Math.round(c.x)},${Math.round(c.y)} St.${c.level||1} LP ${Math.max(0,Math.round(c.hp))}/${c.maxHp}${c.unconscious?' bewusstlos':''}${c.state?' · '+c.state:''}`;
+    const line=c=>`#${(!c.kind||c.kind==='imp')?'i':''}${c.id} ${T(c.name||(SPECIES[c.kind]&&SPECIES[c.kind].label)||c.kind||'Imp')}${c.kind&&c.name?' ('+T((SPECIES[c.kind]||{}).label||c.kind)+')':''} @${Math.round(c.x)},${Math.round(c.y)} St.${c.level||1} LP ${Math.max(0,Math.round(c.hp))}/${c.maxHp}${c.unconscious?' bewusstlos':''}${c.state?' · '+c.state:''}`;
     const heroes=state.creatures.filter(c=>c.faction==='good'&&!c.removed&&state.vis&&state.vis[Math.round(c.y)*WORLD_COLS+Math.round(c.x)]);
     return { own:own.map(line), heroesInSight:heroes.map(line) };
   }
@@ -146,9 +146,11 @@
     if(screen!=='level') return 'Kein Level offen.';
     if(!inBounds(x,y)) return 'Außerhalb der Karte.';
     const p=tilePoint(x,y);
+    const before=textOf('inspectPanel');
     if(button==='right'){ mouse(canvas,'contextmenu',p,2); settle(); return 'Rechtsklick auf '+x+','+y+': '+textOf('inspectPanel'); }
     mouse(canvas,'mousedown',p,0); mouse(window,'mouseup',p,0); mouse(canvas,'click',p,0); settle();
-    return 'Klick auf '+x+','+y+(textOf('status')?': '+textOf('status'):'');
+    const after=textOf('inspectPanel');       // only what the click itself said (the panel keeps older text otherwise)
+    return 'Klick auf '+x+','+y+(textOf('status')?': '+textOf('status'):'')+(after&&after!==before?' · '+after:'');
   }
   function drag(x0,y0,x1,y1){
     record('drag',[x0,y0,x1,y1]);

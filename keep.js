@@ -250,7 +250,7 @@ function keepRecruit(){
   if(w.champions && w.champions.length && k.recruited>=Math.ceil(k.total*0.6)){
     w.champions.splice(0).forEach((ch,i)=>{
       const c2=spawnHero(ch.kind, Math.min(MAX_LEVEL, level+3), false, i, Object.assign({}, mods, { gearTier:tier }));
-      if(c2){ c2.name=ch.name; c2.maxHp=Math.round(statMaxHp(c2)*1.5); c2.hp=c2.maxHp; c2.inventory=heroGear(ch.kind, c2.level, true, tier); logEvent(`${ch.name} schickt einen Streiter: ${ch.name}!`, tiles[0].x, tiles[0].y); }
+      if(c2){ c2.name=ch.name; c2.champion=true; c2.maxHp=Math.round(statMaxHp(c2)*1.5); c2.hp=c2.maxHp; c2.inventory=heroGear(ch.kind, c2.level, true, tier); logEvent(`${ch.name} schickt einen Streiter: ${ch.name}!`, tiles[0].x, tiles[0].y); }
     });
   }
   // by default a recruit waits at the portal (user, November 2026: "by default the enemies send no waves, they play like the player"); only a profile

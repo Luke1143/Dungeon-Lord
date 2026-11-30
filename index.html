@@ -1066,6 +1066,7 @@ function dropLoot(c){
     const ids=knownAbilities(c).filter(id=>!ABILITIES[id].passive);
     if(ids.length){ const id=ids[Math.floor(Math.random()*ids.length)]; state.looseItems.push({ kind:'book', label:'Schriftrolle: '+ABILITIES[id].name, ability:id, x:c.x, y:c.y, reservedBy:null }); }
   }
+  if(c.carryGold){ dropGold(c.x,c.y,c.carryGold); c.carryGold=0; }       // a worker of the other side drops the gold it was carrying home
   if(c.loot){ state.gold+=c.loot; logEvent(`${actorLabel(c)} lässt ${gd(c.loot)} gestohlenes Gold fallen.`, c.x, c.y); c.loot=0; }
   if(c.kind==='imp' || !c.inventory || !c.inventory.length) return;
   const kept=[];
@@ -1093,9 +1094,11 @@ function killCreature(c, killer){
   }
   if(c.isBoss && c.faction==='good') state.war.bossDead=true;
   if(killer){ killer.kills=(killer.kills||0)+1; grantXp(killer, 3); }
-  if(c.category==='hero'){
-    state.war.heroKills=(state.war.heroKills||0)+1; if(c.name==='Der Ritter') state.war.knightDead=true;
-    const bounty=HERO_GOLD_REWARD*(c.level||1);
+  if(c.category==='hero'){ state.war.heroKills=(state.war.heroKills||0)+1; if(c.name==='Der Ritter') state.war.knightDead=true; }
+  // a bounty only on the special ones (user, November 2026): the knight who leads the last of them, the named champions, the bosses; a common recruit
+  // leaves only what it carried
+  if(c.faction==='good'&&(c.name==='Der Ritter'||c.champion||c.isBoss)){
+    const bounty=HERO_GOLD_REWARD*(c.level||1)*(c.isBoss?2:1);
     state.gold+=bounty;
     logEvent(`Kopfgeld: ${gd(bounty)} Gold für ${actorLabel(c)}.`, c.x, c.y);
   }
@@ -2800,7 +2803,8 @@ function bfsFind(sx,sy,targetTest,opts){
   return null;
 }
 
-function findDigJob(imp){
+// gem: whether a marked diamond field counts (user, November 2026: it never runs dry, so it is the lowest dig: after building and claiming)
+function findDigJob(imp,gem){
   // Keine Reservierung mehr: Arbeitspunkte liegen an der Wand, mehrere Imps
   // duerfen gemeinsam daran arbeiten. Nur der Standplatz muss frei sein.
   // the Dungeon Lord (who stands about wherever the player leaves him) never blocks a place to work from: the imp simply stands next to him
@@ -2808,14 +2812,14 @@ function findDigJob(imp){
     if(state.creatures.some(o=>o!==imp && o.kind!=='dungeonlord' && !o.held && o.x===x && o.y===y) || state.imps.some(o=>o!==imp && !o.held && o.x===x && o.y===y)) return false;
     return neighbors(x,y).some(([nx,ny])=>{
       const t=state.grid[ny][nx];
-      return isDiggable(t) && t.marked;
+      return isDiggable(t) && t.marked && (gem || !t.gem);
     });
   };
   const res=bfsFind(imp.x,imp.y,test);
   if(!res) return null;
   const {x:fx,y:fy}=res.target;
   const dig=neighbors(fx,fy).find(([nx,ny])=>{
-    const t=state.grid[ny][nx]; return isDiggable(t)&&t.marked;
+    const t=state.grid[ny][nx]; return isDiggable(t)&&t.marked&&(gem||!t.gem);
   });
   if(!dig) return null;
   if(senseHollow(imp,dig[0],dig[1])) return null;
@@ -5602,6 +5606,7 @@ function tickImpOnce(imp){
     if(!t.marked || t.type==='floor'){
       resetImp(imp); return;
     }
+    if(t.gem && (state.tickCount+imp.id)%10===0 && (findDigJob(imp)||findBuildJob(imp)||findClaimJob(imp))){ resetImp(imp); return; }       // a diamond field waits for other work
   }
   if(imp.task==='reinforce' && imp.wallTile){
     const t=state.grid[imp.wallTile.y][imp.wallTile.x];
@@ -5716,6 +5721,12 @@ function tickImpOnce(imp){
       state.grid[job.target.y][job.target.x].reserved=imp.id;
       imp.task='claim'; imp.path=job.path; imp.claimTile=job.target;
       imp.state=imp.path.length?'walking':'claiming'; imp.digProgress=0;
+      return;
+    }
+    job=findDigJob(imp,true);      // only now the diamond fields
+    if(job){
+      imp.task='dig'; imp.digTile=job.digTile; imp.path=job.path;
+      imp.state=imp.path.length?'walking':'digging'; imp.digProgress=0;
       return;
     }
     job=findPrisonerJob(imp);      // a fallen hero must reach a cell before he wakes: ahead of reinforcing and feeding
@@ -7479,6 +7490,22 @@ function reportError(where,e){
   }
 }
 function guard(where,fn,arg){ try{ fn(arg); }catch(e){ reportError(where,e); } }
+// The first of a kind in the dungeon says why it came (user, November 2026: "your dormitory has lured a fly", "the many flies have lured a spider");
+// once per kind and level (state.kindsSeen is saved). What was there from the start (the Dungeon Lord, allies) is noted without a word.
+const FIRST_LURE={ fly:'Euer Schlafsaal hat eine Fliege angelockt.', beetle:'Ein verstärkter Schlafsaal, Erz im Lager und eine Hühnerfarm haben einen Käfer angelockt.',
+  hound:'Der Geruch eures Federviehs hat einen Höllenhund angelockt.', warlock:'Eure Bibliothek hat einen Warlock angelockt.', ork:'Eure Arena hat einen Ork angelockt.',
+  goblin:'Das Gold in eurem Lager hat einen Goblin angelockt.', priest:'Euer Tempel hat einen Dunklen Priester angelockt.', darkelf:'Eure Trainingskammer hat einen Dunkelelfen angelockt.',
+  vampire:'Euer großer Friedhof hat einen Vampir angelockt.', lizard:'Das Wasser an eurem Gebiet hat eine Echse angelockt.', spider:'Die vielen Fliegen haben eine Spinne angelockt.',
+  brood:'Die Lava an eurem Gebiet hat Dämonenbrut angelockt.', darkknight:'Wachposten und Schmiede haben einen Dunklen Ritter angelockt.', succubus:'Taverne und Tempel haben eine Succubus angelockt.',
+  demon:'Lava und Tempel haben einen Dämon angelockt.', banshee:'Friedhof und Tempel haben eine Banshee angelockt.', ghost:'Euer Friedhof hat einen Geist angelockt.',
+  werewolf:'Die vielen Hühner haben einen Werwolf angelockt.', lich:'Bibliothek, Friedhof und Tempel haben einen Lich angelockt.', dragon:'Euer Goldhort hat einen Drachen angelockt.',
+  troll:'Die Hitze von Esse und Schmelze hat einen Troll angelockt.', skeleton:'Aus einer Leiche hat sich ein Skelett erhoben.', zombie:'Aus einer Leiche ist ein Zombie auferstanden.' };
+function noteArrivals(){
+  const seen=state.kindsSeen||(state.kindsSeen={}), quiet=state.tickCount<10;
+  state.creatures.forEach(c=>{ if(c._noted||factionOf(c)!=='evil'||!c.kind) return; c._noted=true;
+    if(seen[c.kind]) return; seen[c.kind]=true;
+    if(!quiet&&FIRST_LURE[c.kind]) logEvent('Neu im Dungeon: '+FIRST_LURE[c.kind], c.x, c.y); });
+}
 function gameTick(){
   if(screen!=='level') return;
   if(state.arena){ arenaTick(); return; }       // arena.js: the creature arena has its own, lean tick
@@ -7486,6 +7513,7 @@ function gameTick(){
   state.tickCount++;
   state.imps.slice().forEach(i=>guard('imp '+(i.state||''),tickImp,i));
   state.creatures.slice().forEach(c=>guard('creature '+(c.kind||'')+' '+(c.state||''),tickCreature,c));
+  if(state.tickCount%5===0) guard('arrivals',noteArrivals);
   guard('projectiles',tickProjectiles);
   [processDeaths,tickLures,tickArenas,tickTantrums,tickCorpses,tickEffects,tickFlySpawning,tickWarlockSpawning,tickBeetleSpawning,tickHoundSpawning,tickHatcheries,tickSmelters,pruneEventLog,tickPayday,tickWar].forEach(f=>guard(f.name,f));
   guard('impBerserk',tickImpBerserk);
@@ -7599,7 +7627,7 @@ async function save(){
       researchExhaustedLogged: state.researchExhaustedLogged,
       ore: state.ore,
       iron: state.iron,
-      storageFilters: state.storageFilters, banners: state.banners||null,
+      storageFilters: state.storageFilters, banners: state.banners||null, kindsSeen: state.kindsSeen||{},
       smelters: state.smelters,
       forges: state.forges,
       beetleSpawnTimer: state.beetleSpawnTimer,
@@ -7698,7 +7726,7 @@ async function load(){
       });
       const corpses=(data.corpses||[]).map(c=>({ id:c.id, x:c.x, y:c.y, decayTimer: c.decayTimer!==undefined?c.decayTimer:CORPSE_DECAY_TICKS, reservedBy:null }));
       corpseIdCounter=data.corpseIdCounter || corpses.length;
-      state={ grid, imps, creatures, gold:data.gold||0, eventLog: data.eventLog || [], flySpawnTimer: data.flySpawnTimer || randInt(30,60), hatcheries, tickCount: data.tickCount || 0, paydayTimer: data.paydayTimer || PAYDAY_INTERVAL, corpses, libraryBooks: data.libraryBooks || {}, warlockSpawnTimer: data.warlockSpawnTimer || randInt(40,70), allowCorpseFeeding: data.allowCorpseFeeding!==undefined ? data.allowCorpseFeeding : true, looseItems: (data.looseItems||[]).map(it=>({...it, reservedBy:null})), effects:[], researchExhaustedLogged: !!data.researchExhaustedLogged, ore: data.ore||0, iron: data.iron||0, storageFilters: data.storageFilters||{}, banners: data.banners||null, storageWarnings:{}, forges: data.forges||{}, arenas:{}, beetleSpawnTimer: data.beetleSpawnTimer||randInt(80,140), houndSpawnTimer: data.houndSpawnTimer||randInt(90,160), war: Object.assign(newWar(), data.war||{}),
+      state={ grid, imps, creatures, gold:data.gold||0, eventLog: data.eventLog || [], flySpawnTimer: data.flySpawnTimer || randInt(30,60), hatcheries, tickCount: data.tickCount || 0, paydayTimer: data.paydayTimer || PAYDAY_INTERVAL, corpses, libraryBooks: data.libraryBooks || {}, warlockSpawnTimer: data.warlockSpawnTimer || randInt(40,70), allowCorpseFeeding: data.allowCorpseFeeding!==undefined ? data.allowCorpseFeeding : true, looseItems: (data.looseItems||[]).map(it=>({...it, reservedBy:null})), effects:[], researchExhaustedLogged: !!data.researchExhaustedLogged, ore: data.ore||0, iron: data.iron||0, storageFilters: data.storageFilters||{}, banners: data.banners||null, kindsSeen: data.kindsSeen||{}, storageWarnings:{}, forges: data.forges||{}, arenas:{}, beetleSpawnTimer: data.beetleSpawnTimer||randInt(80,140), houndSpawnTimer: data.houndSpawnTimer||randInt(90,160), war: Object.assign(newWar(), data.war||{}),
         smelters: Object.fromEntries(Object.entries(data.smelters||{}).map(([k,v])=>[k,{...v, workers:{bellows:[], anvil:[], bench:[]}}])) };
       { const th=tilesOfRoom('throne'); if(th.length) throneAt={ x:th[Math.floor(th.length/2)].x, y:th[Math.floor(th.length/2)].y }; }       // (not saved: found again from the map)
       return true;
