@@ -258,6 +258,24 @@ Ein Ort setzt sich aus **sieben Achsen** zusammen: Biom und Biom-Modifikator pr�
 - *Ruine:* mindestens ein Artefakt irgendwo auf der Karte, bewacht oder mit Fallen gesichert.
 - *Schlafender Drache:* bewacht seinen Hort; wer ihn weckt, spürt seinen Zorn.
 
+### Ortsrezepte: Regeln *(Entscheidungen des Spielers, November 2026)*
+- **0 bis 3 Modifikatoren pro Level**, auch mehrere aus einer Kategorie; manche schließen sich aus (Vulkan und gefroren). **Kein Modifikator ist häufig**: Ein Wald ist oft nur ein Wald, sonst verlieren Modifikatoren ihre Besonderheit.
+- **Sichtbarkeit auf der Kampagnenkarte:** Biom immer; Biom-Modifikator, Zivilisationsstufe, Streitkräfte und Streitkräfte-Modifikator, wenn der Ort aufgeklärt ist; Zivilisations-Modifikator und Sondermodifikator erst beim Betreten des Levels.
+- **Zwei Könige:** Beide Portale müssen fallen, das Böse macht keine halben Sachen.
+- **Rivalisierender Dungeon Lord:** Besiegt hat er eine Chance, später als Vasall zu erscheinen; seine Kreaturen übernimmt der Spieler nicht.
+- **Legendäre Modifikatoren:** extrem selten, sehr mächtig (Beispiele des Spielers: die legendäre Zwergenschmiede; ein mächtiges Artefakt im Zauberturm, das alle Kreaturen stärkt). Ideen zur Auswahl:
+  - *Esse der Urväter* (Zwergenschmiede): schmiedet einmalig eine legendäre Waffe für den Lord; bewacht von Schmiedegolems.
+  - *Herz des Turms* (Zauberturm): ein Kristall, der alle Kreaturen seines Besitzers stärkt; erobert stärkt er die Kreaturen des Spielers für den Rest der Kampagne.
+  - *Drachennest:* eine Drachenmutter mit Gelege; ein gestohlenes Ei schlüpft in einem späteren Level als eigener Drache.
+  - *Höllenschlund:* ein Riss, aus dem neutrale Dämonen strömen; erobert lockt er Dämonen auch in späteren Leveln an.
+  - *Grab eines gefallenen Gottes:* gibt dem Lord einen neuen, göttlichen Zauber.
+  - *Sternenfall:* ein Meteorit mit Sternenmetall; daraus geschmiedete Ausrüstung ist episch.
+  - *Quelle der Jugend:* Wer darin badet, wird geheilt und steigt eine Stufe auf (einmal pro Kreatur).
+  - *Thron des ersten Herrschers:* der Lord steigt auf, bekommt ein neues Aussehen und eine Fähigkeit.
+  - *Kriegsglocke der Guten:* ihr Läuten ruft alle Heere der Gegend herbei; zerstört ruht der Zug der Guten einige Runden.
+  - *Seelenspiegel:* verdoppelt einmal eine Kreatur samt Stufe und Ausrüstung.
+  - Seltenheit etwa einmal pro Welt, manchmal gar nicht; auf der Karte vielleicht nur als **Gerücht** zu sehen („man erzählt sich von …“), Genaueres erst beim Betreten.
+
 ### Beispiele
 
 | Ort | Charakter | Beispiel-Nebenziel |
