@@ -1379,4 +1379,8 @@ i18nRegister({"Thronsaal":"Throne Room",
 "Die Gegner pflanzen ihr Banner in euren Thronsaal und greifen mit {0} Mann an!":"The enemy plants its banner in your throne room and attacks with {0} men!",
 "Der Hunger treibt die Gegner zum Angriff!":"Hunger drives the enemy to attack!",
 "Figuren rundum":"Figures all round",
-"Jede Figur schaut, wohin sie will (beim Gehen in Laufrichtung, im Kampf zum Gegner, sonst sieht sie sich um), und wird aus Sicht der Kamera gezeichnet: Dreht man die Kamera, sieht man sie von allen Seiten. Aus: aufrecht von vorn, von hinten oder von der Seite.":"Every figure looks where it will (walking the way it goes, fighting at its foe, otherwise it looks about) and is drawn as the camera sees it: turn the camera and you see it from every side. Off: upright from the front, the back or the side."});
+"Jede Figur schaut, wohin sie will (beim Gehen in Laufrichtung, im Kampf zum Gegner, sonst sieht sie sich um), und wird aus Sicht der Kamera gezeichnet: Dreht man die Kamera, sieht man sie von allen Seiten. Aus: aufrecht von vorn, von hinten oder von der Seite.":"Every figure looks where it will (walking the way it goes, fighting at its foe, otherwise it looks about) and is drawn as the camera sees it: turn the camera and you see it from every side. Off: upright from the front, the back or the side.",
+"Die Gegner haben euren Thronsaal entdeckt und tragen ihr Banner hinein!":"The enemy has found your throne room and carries its banner into it!",
+"Die Gegner schicken einen Späher aus.":"The enemy sends out a scout.",
+"Die Gegner pflanzen ihr Banner an den Rand eures Gebiets und rücken mit {0} Mann vor!":"The enemy plants its banner at the edge of your land and advances with {0} men!",
+"Die Gegner rücken mit ihrem Banner tiefer in euer Gebiet vor!":"The enemy advances its banner deeper into your land!"});

@@ -2739,6 +2739,10 @@ function updateFog(){
   for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){ const t=g[y][x]; if(t.type==='rock'&&t.gold) t.seen=true; }       // gold veins glitter through the dark: always seen (user, November 2026)
   state.imps.forEach(i=>see(Math.round(i.x),Math.round(i.y),FOG_UNIT_RADIUS));
   state.creatures.forEach(c=>{ if(c.faction!=='good') see(Math.round(c.x),Math.round(c.y),FOG_UNIT_RADIUS); });
+  // the good side sees for itself (seenGood): its units around them, its ground around it, the portal; its banner may only go where it has seen
+  const seeG=(cx,cy,r)=>{ for(let y=Math.max(0,cy-r);y<=Math.min(WORLD_ROWS-1,cy+r);y++) for(let x=Math.max(0,cx-r);x<=Math.min(WORLD_COLS-1,cx+r);x++) g[y][x].seenGood=true; };
+  state.creatures.forEach(c=>{ if(c.faction==='good'&&!c.unconscious&&!c.removed) seeG(Math.round(c.x),Math.round(c.y),FOG_UNIT_RADIUS); });
+  if(state.tickCount%10===0) for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){ const t=g[y][x]; if(t.type==='floor'&&(t.enemy||t.goodRoom||t.room==='portal')&&!t.owned) seeG(x,y,FOG_TILE_RADIUS); }
   // A cave that still looks like rock must not hide a body walking in it: a creature standing in a lit, undiscovered cave tile, or any
   // player unit or owned floor right next to one, reveals that cave (the whole connected cave, as when you dig into it).
   const near=[]; state.imps.forEach(i=>near.push([Math.round(i.x),Math.round(i.y)])); state.creatures.forEach(c=>{ if(c.faction!=='good') near.push([Math.round(c.x),Math.round(c.y)]); });
@@ -7146,10 +7150,33 @@ function tickHero(c){
   if(c.path && c.path.length){ stepAlong(c); return; }
   if(c.guardRoot){ if(keepGuardRoot(c)) return; }
   if(c.post){ if(keepGarrison(c)) return; }
-  if(state.grid[c.y][c.x].room==='throne'){ c.state='besieging'; return; }
-  const res=bfsFind(c.x, c.y, (x,y)=> state.grid[y][x].room==='throne', (SPECIES[c.kind]||{}).flies?{ fly:true }:undefined);
+  if(c.scout&&state.banners&&state.banners.good) c.scout=null;       // a banner is up: the scout joins the march
+  if(c.scout){ heroScout(c); return; }
+  // the good side knows only what it has seen (user, November 2026): a hero marches to its side's banner, not to a throne room it never saw
+  const b=state.banners&&state.banners.good;
+  if(!b){ if(state.keep){ const t=heroSpawnTiles()[0]; if(t) c.post={ x:t.x+randInt(-1,1), y:t.y+randInt(-1,1) }; } c.state='returning'; return; }       // no banner: back to the portal
+  const atThrone=state.grid[c.y][c.x].room==='throne', goal=(x,y)=> state.grid[b.y][b.x].room==='throne' ? state.grid[y][x].room==='throne' : Math.abs(x-b.x)+Math.abs(y-b.y)<=1;
+  if(atThrone&&state.grid[b.y][b.x].room==='throne'){ c.state='besieging'; return; }
+  if(goal(c.x,c.y)){ c.state='holding'; return; }
+  const res=bfsFind(c.x, c.y, goal, (SPECIES[c.kind]||{}).flies?{ fly:true }:undefined);
   if(res && res.path.length){ c.path=res.path; c.state='marching'; stepAlong(c); return; }
-  if(!res) heroDig(c);
+  if(!res) heroDig(c,goal);
+}
+// A scout of the good side digs out into what its side has not seen yet, one far spot after another, until the keep knows where the player is
+function heroScout(c){
+  const t=c.scout;
+  if(!t.x||Math.abs(c.x-t.x)+Math.abs(c.y-t.y)<=1||(t.until||0)<state.tickCount){
+    let best=null;
+    for(let i=0;i<40;i++){ const x=randInt(2,WORLD_COLS-3), y=randInt(2,WORLD_ROWS-3), q=state.grid[y][x];
+      if(q.seenGood||q.type==='bedrock'||q.gem) continue; const d=Math.abs(x-c.x)+Math.abs(y-c.y); if(d<8) continue; if(!best||d<best.d) best={ x, y, d }; }
+    if(!best){ c.scout=null; return; }
+    c.scout={ x:best.x, y:best.y, until:state.tickCount+600 };
+  }
+  const s2=c.scout, goal=(x,y)=>Math.abs(x-s2.x)+Math.abs(y-s2.y)<=1;
+  c.state='scouting';
+  const res=bfsFind(c.x,c.y,goal);
+  if(res&&res.path.length){ c.path=res.path.slice(0,12); stepAlong(c); return; }
+  heroDig(c,goal);
 }
 
 // ===== Reinforced walls (the original game's rules, user November 2026) =====
@@ -7209,20 +7236,20 @@ function heroWiden(c, wall){
   if(res && res.path.length && res.path.length<40){ c.path=res.path; c.state='marching'; stepAlong(c); return true; }
   return false;
 }
-function heroDig(c){
+function heroDig(c,goal){
   // a siege in progress: stay with the wall that stopped us until it falls
   if(c.siege){
     const sw=state.grid[c.siege.y][c.siege.x];
     if(sw.type!=='rock' || !sw.reinforced) c.siege=null;
   }
   if(c.siege){
-    if(digRouteToThrone(c,false)) c.siege=null;      // another way opened up
+    if(digRouteToThrone(c,false,goal)) c.siege=null;      // another way opened up
   }
   if(!c.siege){
     // 1. a route that only needs plain rock (or walls that are neutralized right now)
-    let route=digRouteToThrone(c,false), blocked=false;
+    let route=digRouteToThrone(c,false,goal), blocked=false;
     // 2. none: the cheapest route through reinforced walls; the first wall on it becomes the siege target
-    if(!route){ route=digRouteToThrone(c,true); blocked=true; }
+    if(!route){ route=digRouteToThrone(c,true,goal); blocked=true; }
     if(!route || !route.length) return;
     const walk=[];
     for(const st of route){ if(isWalkable(st.x,st.y)) walk.push(st); else break; }
@@ -7545,7 +7572,7 @@ async function save(){
     const payload={
       grid: state.grid.map(row=>row.map(t=>({
         type:t.type, lava:t.lava, crystal:t.crystal, crystalFloor:t.crystalFloor, castle:t.castle, gold:t.gold, gem:t.gem, gemRevealed:t.gemRevealed, ore:t.ore, goldPile:t.goldPile, orePile:t.orePile, marked:t.marked, room:t.room, queuedRoom:t.queuedRoom,
-        owned:t.owned, reinforced:t.reinforced, natural:t.natural, discovered:t.discovered, seen:t.seen, goodRoom:t.goodRoom, wasGood:t.wasGood, enemy:t.enemy, lairOwner:t.lairOwner, fakeMarked:t.fakeMarked
+        owned:t.owned, reinforced:t.reinforced, natural:t.natural, discovered:t.discovered, seen:t.seen, seenGood:t.seenGood, goodRoom:t.goodRoom, wasGood:t.wasGood, enemy:t.enemy, lairOwner:t.lairOwner, fakeMarked:t.fakeMarked
       }))),
       imps: state.imps.map(i=>({id:i.id,x:i.x,y:i.y,carrying:i.carrying,name:i.name,flavor:i.flavor,hp:i.hp,maxHp:i.maxHp,level:i.level,scars:i.scars||0,xp:i.xp,baseHp:i.baseHp,baseStrength:i.baseStrength,baseDefense:i.baseDefense,baseDex:i.baseDex,baseSpeed:i.baseSpeed,baseTempo:i.baseTempo,luck:i.luck,loyalty:i.loyalty,kills:i.kills,goldEarned:i.goldEarned,inventory:i.inventory})),
       creatures: state.creatures.map(c=>({id:c.id,kind:c.kind,x:c.x,y:c.y,hp:c.hp,maxHp:c.maxHp,level:c.level,hunger:c.hunger,energy:c.energy,name:c.name,faction:c.faction,happiness:c.happiness,earnedWage:c.earnedWage,owedWages:c.owedWages,xp:c.xp,workLog:c.workLog,lastPayslip:c.lastPayslip,baseHp:c.baseHp,baseStrength:c.baseStrength,baseDefense:c.baseDefense,baseDex:c.baseDex,baseSpeed:c.baseSpeed,baseTempo:c.baseTempo,luck:c.luck,loyalty:c.loyalty,kills:c.kills,goldEarned:c.goldEarned,inventory:c.inventory})),

@@ -217,33 +217,57 @@ function keepRecruit(){
   // by default a recruit waits at the portal (user, November 2026: "by default the enemies send no waves, they play like the player"); only a profile
   // with waves (Oberon's hyper aggression) sends some at once, by its aggression
   if(!(prof.waves&&Math.random()<prof.aggression)){ h.post={ x:tiles[0].x+randInt(-1,1), y:tiles[0].y+randInt(-1,1) }; }
+  else h.scout={};       // a wave goes out at once, but even it has to find the player first
   return true;
 }
 // how many heroes the keep can hold at once: its barracks
 function keepCap(rooms,prof){ return 4+Math.floor(((rooms.dormitory||0))/2)+Math.round(prof.aggression*3); }
 
-// The keep plays as the player does: it gathers its army at the portal (training while it waits) and, when its barracks are full and it has waited its
-// patience out, or its pool is spent, it plants its banner in the player's throne room (the same banner as the player's, spells.js): the whole garrison
-// marches. When the attack is beaten back the banner comes down and the keep gathers again.
+// The keep plays as the player does, by the player's rules (user, November 2026): it gathers its army at the portal (training while it waits); when the
+// barracks are full and it has waited its patience out (or the pool is spent, or hunger drives it) it plants its banner, but only on ground it has seen
+// (tile.seenGood): in the player's throne room once it has found it, else at the nearest of the player's ground it knows. Knowing nothing, it sends a scout
+// out to dig into the unknown. The banner moves on to the throne room when that is found; beaten back, the keep takes it in and gathers again.
 const KEEP_FULL_WAIT=300;       // ticks a full garrison trains before it goes (times the profile's patience)
+function keepBannerTarget(){
+  const th=tilesOfRoom('throne').filter(t=>state.grid[t.y][t.x].seenGood);
+  if(th.length) return th[Math.floor(th.length/2)];
+  const from=heroSpawnTiles()[0]; if(!from) return null; let best=null;
+  for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){ const t=state.grid[y][x];
+    if(t.type==='floor'&&t.owned&&t.seenGood){ const d=Math.abs(x-from.x)+Math.abs(y-from.y); if(!best||d<best.d) best={ x, y, d }; } }
+  return best;
+}
+function keepDeepest(){
+  const from=heroSpawnTiles()[0]; if(!from) return null; let best=null;
+  for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){ const t=state.grid[y][x];
+    if(t.type==='floor'&&t.owned&&t.seenGood){ const d=Math.abs(x-from.x)+Math.abs(y-from.y); if(!best||d>best.d) best={ x, y, d }; } }
+  return best;
+}
 function keepDirector(){
   const k=state.keep, prof=k.profile, b=state.banners&&state.banners.good;
   if(b){
-    const out=state.creatures.some(c=>c.category==='hero'&&!c.post&&!c.unconscious&&!c.removed&&!c.guardRoot);
-    if(!out){ state.banners.good=null; logEvent('Der Angriff der Gegner ist zurückgeschlagen, sie holen ihr Banner ein.', b.x, b.y); }
+    const out=state.creatures.some(c=>c.category==='hero'&&!c.post&&!c.scout&&!c.unconscious&&!c.removed&&!c.guardRoot);
+    if(!out){ state.banners.good=null; logEvent('Der Angriff der Gegner ist zurückgeschlagen, sie holen ihr Banner ein.', b.x, b.y); return; }
+    const t=keepBannerTarget();
+    if(t&&state.grid[t.y][t.x].room==='throne'&&state.grid[b.y][b.x].room!=='throne'){ placeBanner('good',t.x,t.y); logEvent('Die Gegner haben euren Thronsaal entdeckt und tragen ihr Banner hinein!', t.x, t.y); return; }
+    // holding at the edge of the player's land for a while: the banner goes on, to the deepest of the player's ground they have seen
+    const holders=state.creatures.filter(c=>c.category==='hero'&&c.state==='holding').length;
+    if(state.grid[b.y][b.x].room!=='throne'&&holders&&state.tickCount-b.tick>200){ const d=keepDeepest(); if(d&&(d.x!==b.x||d.y!==b.y)){ placeBanner('good',d.x,d.y); logEvent('Die Gegner rücken mit ihrem Banner tiefer in euer Gebiet vor!', d.x, d.y); } }
     return;
   }
   const garrison=state.creatures.filter(c=>c.category==='hero'&&c.post&&!c.unconscious);
   if(!garrison.length) return;
   const full=garrison.length>=keepCap(keepRoomCounts(),prof), spent=k.recruited>=k.total;
-  k.fullFor=(full||spent)?(k.fullFor||0)+20:0;
-  if(k.fullFor>=KEEP_FULL_WAIT*prof.patience*(spent&&!full?0.5:1)){
-    const th=tilesOfRoom('throne'); if(!th.length) return;
-    const mid=th[Math.floor(th.length/2)];
-    placeBanner('good',mid.x,mid.y); k.fullFor=0;
-    garrison.forEach(c=>{ c.post=null; });
-    logEvent(`Die Gegner pflanzen ihr Banner in euren Thronsaal und greifen mit ${garrison.length} Mann an!`, mid.x, mid.y);
+  k.fullFor=(full||spent)?(k.fullFor||0)+20:k.fullFor>=1e6?k.fullFor:0;
+  const t=keepBannerTarget();
+  if(!(prof.waves&&t)&&k.fullFor<KEEP_FULL_WAIT*prof.patience*(spent&&!full?0.5:1)) return;       // (a profile with waves goes as soon as it knows a target)
+  if(!t){       // nothing of the player seen yet: one scout goes out (one at a time)
+    if(!state.creatures.some(c=>c.scout&&!c.unconscious&&!c.removed)){ const sc=garrison[0]; sc.post=null; sc.scout={}; logEvent('Die Gegner schicken einen Späher aus.', sc.x, sc.y); }
+    return;
   }
+  placeBanner('good',t.x,t.y); k.fullFor=0;
+  garrison.forEach(c=>{ c.post=null; });
+  const throne=state.grid[t.y][t.x].room==='throne';
+  logEvent(throne?`Die Gegner pflanzen ihr Banner in euren Thronsaal und greifen mit ${garrison.length} Mann an!`:`Die Gegner pflanzen ihr Banner an den Rand eures Gebiets und rücken mit ${garrison.length} Mann vor!`, t.x, t.y);
 }
 
 // Oberon's reaction: every root the player cuts speeds up his recruiting and sends guards to dig toward the remaining roots

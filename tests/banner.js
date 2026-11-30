@@ -1,5 +1,5 @@
 // The original's wall rule: a reinforced wall holds against the other side. The banner (spells.js): the player's creatures that want to fight gather at it; imps do not come. The good side sends no waves by default: its recruits
-// wait at the portal until the keep plants its own banner in the player's throne room.
+// wait at the portal; a scout finds the player, then the keep plants its own banner, only on ground it has seen.
 const { chromium }=require('playwright');
 const { open, buildScene, GAME, finish }=require('./lib');
 (async()=>{
@@ -30,10 +30,12 @@ const { open, buildScene, GAME, finish }=require('./lib');
     await p.goto('file://'+GAME+'/index.html?agent'); await p.waitForTimeout(600);
     await p.evaluate('DLAgent.press("New World")'); await p.evaluate('DLAgent.place(0)'); await p.evaluate('DLAgent.press("Attack")');
     let early=null, banner=null;
-    for(let i=0;i<25&&!banner;i++){ await p.evaluate('DLAgent.step(200)');
-      const s=await p.evaluate(`({ t:state.tickCount, b:!!(state.banners&&state.banners.good), out:state.creatures.filter(c=>c.category==='hero'&&!c.post&&!c.unconscious&&!c.guardRoot&&Math.abs(c.x-heroSpawnTiles()[0].x)+Math.abs(c.y-heroSpawnTiles()[0].y)>8).length, over:state.war.over })`);
+    for(let i=0;i<55&&!banner;i++){ await p.evaluate('DLAgent.step(200)');
+      const s=await p.evaluate(`({ t:state.tickCount, b:!!(state.banners&&state.banners.good), out:state.creatures.filter(c=>c.category==='hero'&&!c.post&&!c.scout&&!c.unconscious&&!c.guardRoot&&Math.abs(c.x-heroSpawnTiles()[0].x)+Math.abs(c.y-heroSpawnTiles()[0].y)>8).length, over:state.war.over })`);
       if(s.b) banner=s.t; else if(s.out&&!early) early=s; if(s.over) break; }
     if(early) fail+='heroes marched before the keep planted its banner: '+JSON.stringify(early)+'; ';
+    if(!banner) fail+='the keep never planted its banner (no scout found the player?); ';
+    else { const seen=await p.evaluate(()=>{ const b=state.banners.good; return !!state.grid[b.y][b.x].seenGood; }); if(!seen) fail+='the keep planted its banner on ground it has not seen; '; }
     console.log('  keep banner at tick '+banner);
     await browser.close(); errs.forEach(e=>fail+=e+'; ');
   }
