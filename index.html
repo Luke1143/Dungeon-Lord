@@ -2167,9 +2167,9 @@ function recipeFor(actor, x, y){
     // Verstaerkte Waende halten doppelt so viel aus
     if(actor.faction==='good'){
       if(t.gem) return null;
-      // Heroes tunnel through plain rock. A reinforced wall holds against them (as in the original game) until they
-      // outweigh the defenders around it: see wallNeutralized().
-      if(t.reinforced && !wallNeutralized(x,y)) return null;
+      // Heroes tunnel through plain rock. A reinforced wall holds against them, as in the original game: it only falls back to rock when no ground
+      // of its owner touches it any more (decayReinforcedWalls)
+      if(t.reinforced) return null;
       return { id:'dig', cost:WORK_COST.rock*(t.reinforced?2:1), range:1 };
     }
     if(t.marked) return { id:'dig', cost:WORK_COST.rock*(t.reinforced?2:1)*(t.root?2:1), range:1 };
@@ -7152,27 +7152,9 @@ function tickHero(c){
   if(!res) heroDig(c);
 }
 
-// ===== Tug of war over reinforced walls =====
-// Original rule: enemies cannot dig reinforced walls. Ours adds a contest: every floor tile around the wall
-// (the 24 tiles within two steps) counts for whoever holds it. Only territory counts, not units. When the heroes hold more, the wall is neutralized
-// and they can dig it. Floors the heroes walk through turn to enemy control until an imp claims them back.
-const wallScoreCache={ tick:-1, map:new Map() };
-function wallScores(x,y){
-  let player=0, enemy=0;
-  for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++){
-    if(!dx&&!dy) continue;
-    const nx=x+dx, ny=y+dy; if(nx<0||ny<0||nx>=WORLD_COLS||ny>=WORLD_ROWS) continue;
-    const t=state.grid[ny][nx];
-    if(t.type==='floor'){ if(t.owned) player++; else if(t.enemy) enemy++; }
-  }
-  return { player, enemy };   // territory only: units do not count
-}
-function wallNeutralized(x,y){
-  if(wallScoreCache.tick!==state.tickCount){ wallScoreCache.tick=state.tickCount; wallScoreCache.map.clear(); }
-  const k=y*WORLD_COLS+x; let v=wallScoreCache.map.get(k);
-  if(v===undefined){ const sc=wallScores(x,y); v=sc.enemy>sc.player; wallScoreCache.map.set(k,v); }
-  return v;
-}
+// ===== Reinforced walls (the original game's rules, user November 2026) =====
+// The other side cannot dig a reinforced wall at all. A wall only stays reinforced while ground of its owner touches it: whoever cuts it off from that
+// ground (takes the floor behind it) turns it back into rock. (An earlier tug of war, the majority of the ground around a wall, is gone: too easy.)
 // a reinforced wall only stays reinforced while claimed land touches it (original rule)
 function decayReinforcedWalls(){
   for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){
@@ -7189,7 +7171,7 @@ function digRouteToThrone(c, allowReinforced, goal){
     const t=state.grid[y][x];
     if(t.type==='floor') return 1;
     if(t.type==='water') return 2;
-    if(t.type==='rock'){ if(t.gem) return Infinity; return t.reinforced ? (allowReinforced||wallNeutralized(x,y) ? 30 : Infinity) : 10; }   // a diamond field never breaks: heroes keep out
+    if(t.type==='rock'){ if(t.gem) return Infinity; return t.reinforced ? (allowReinforced ? 30 : Infinity) : 10; }   // a diamond field never breaks: heroes keep out
     return Infinity;   // bedrock
   };
   const key=(x,y)=>y*WORLD_COLS+x, dist=new Map([[key(c.x,c.y),0]]), prev=new Map();
@@ -7246,28 +7228,16 @@ function heroDig(c){
     for(const st of route){ if(isWalkable(st.x,st.y)) walk.push(st); else break; }
     if(walk.length){ c.path=walk; c.state='marching'; stepAlong(c); return; }
     const wall=state.grid[route[0].y][route[0].x];
-    if(blocked && wall.reinforced && !wallNeutralized(route[0].x,route[0].y)){ c.siege={ x:route[0].x, y:route[0].y }; }
+    if(blocked && wall.reinforced){ c.siege={ x:route[0].x, y:route[0].y }; }
     else {
       c.state='digging';
-      if(wall.reinforced && !wall.breachLogged){ wall.breachLogged=true; logEvent('Helden überwältigen eine verstärkte Wand!', route[0].x, route[0].y); }
       interact(c, route[0].x, route[0].y);
       return;
     }
   }
-  // siege: break the wall if it is neutralized, otherwise dig out and take the ground around it
-  const sx=c.siege.x, sy=c.siege.y, sw=state.grid[sy][sx];
+  // siege: the wall holds; dig out the ground before it and wait there for a way (the wall cut off, or another way opened)
+  const sx=c.siege.x, sy=c.siege.y;
   const adjacent=Math.abs(c.x-sx)+Math.abs(c.y-sy)===1;
-  if(wallNeutralized(sx,sy)){
-    if(adjacent){
-      c.state='digging';
-      if(!sw.breachLogged){ sw.breachLogged=true; logEvent('Helden überwältigen eine verstärkte Wand!', sx, sy); }
-      interact(c, sx, sy);
-    } else {
-      const res=bfsFind(c.x,c.y,(x,y)=>Math.abs(x-sx)+Math.abs(y-sy)===1);
-      if(res && res.path.length){ c.path=res.path; c.state='marching'; stepAlong(c); }
-    }
-    return;
-  }
   if(heroWiden(c, c.siege)) return;
   c.state='probing';
   if(!adjacent && Math.abs(c.x-sx)+Math.abs(c.y-sy)>2){

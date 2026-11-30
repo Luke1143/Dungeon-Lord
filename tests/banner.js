@@ -1,4 +1,4 @@
-// The banner (spells.js): the player's creatures that want to fight gather at it; imps do not come. The good side sends no waves by default: its recruits
+// The original's wall rule: a reinforced wall holds against the other side. The banner (spells.js): the player's creatures that want to fight gather at it; imps do not come. The good side sends no waves by default: its recruits
 // wait at the portal until the keep plants its own banner in the player's throne room.
 const { chromium }=require('playwright');
 const { open, buildScene, GAME, finish }=require('./lib');
@@ -13,6 +13,13 @@ const { open, buildScene, GAME, finish }=require('./lib');
       for(let i=0;i<150;i++) gameTick();
       const own=state.creatures.filter(c=>factionOf(c)==='evil'&&c.kind!=='dungeonlord'&&!c.unconscious);
       return { placed, gold, rallied:own.filter(c=>c.state==='rallied').length, n:own.length, impsThere:state.imps.filter(i=>Math.abs(i.x-x+9)+Math.abs(i.y-y)<=2).length }; },r);
+    // the original's wall rule: a reinforced wall holds against heroes even with their ground all around it
+    const wall=await p.evaluate(({x,y})=>{ const g=state.grid; let w=null;
+      for(let yy=1;yy<WORLD_ROWS-1&&!w;yy++) for(let xx=1;xx<WORLD_COLS-1&&!w;xx++){ const t=g[yy][xx]; if(t.type==='rock'&&!t.gem&&!t.room) w={x:xx,y:yy}; }
+      const t=g[w.y][w.x]; t.reinforced=true;
+      neighbors(w.x,w.y).concat([[w.x+1,w.y+1],[w.x-1,w.y-1],[w.x+1,w.y-1],[w.x-1,w.y+1]]).forEach(([nx,ny])=>{ const q=g[ny][nx]; if(q.type==='rock'&&!q.reinforced){ q.type='floor'; q.enemy=true; q.owned=false; } });
+      const h=createHero('barbarian',w.x+1,w.y); return { held:recipeFor(h,w.x,w.y)===null }; },r);
+    if(!wall.held) fail+='a reinforced wall gave way to a hero; ';
     if(!res.placed) fail+='the banner was not placed; ';
     if(res.gold!==8) fail+='the banner did not cost 2 gold units; ';
     if(res.rallied<res.n*0.6) fail+=`only ${res.rallied}/${res.n} creatures gathered at the banner; `;
