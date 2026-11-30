@@ -919,6 +919,7 @@ function tickGrudges(c){
 // Die zentrale Frage: sind diese beiden gerade feindlich?
 function areHostile(a, b){
   if(!a || !b || a===b) return false;
+  if(a.captive || b.captive || a.dormant || b.dormant) return false;       // a prisoner and a sleeping dragon are left alone (sites)
   if(a.unconscious || b.unconscious){
     // the fallen Dungeon Lord stays vulnerable to the other side
     const lord=a.unconscious&&a.kind==='dungeonlord'?a:(b.unconscious&&b.kind==='dungeonlord'?b:null);
@@ -2271,6 +2272,7 @@ function applyRecipe(actor, rec, x, y){
   if(rec.id==='claim'){
     const wasEntrance=t.room==='entrance';
     t.owned=true; t.enemy=false; t.reserved=null;
+    if(t.relic) claimRelic(t,x,y);
     if(t.goodRoom){ if(state.war.takenTiles) state.war.takenTiles[x+','+y]=t.goodRoom; t.room=t.goodRoom; t.goodRoom=null; logEvent('Ein Raum der Gegner gehört nun euch.', x, y); }   // conquered structures switch to the player's skin
     if(wasEntrance && entranceFullyClaimed()) logEvent('Ihr habt den Eingang erobert.', x, y);
     return;
@@ -3971,6 +3973,7 @@ function pickWanderTarget(entity){
 
 function tickCreature(c){
   if(c.held) return;
+  if(c.captive){ tickCaptive(c); return; }
   if(c.rootedTicks>0) c.rootedTicks--;
   if(c.rallyTicks>0) c.rallyTicks--;
   if(c.weakTicks>0) c.weakTicks--;
@@ -5022,6 +5025,9 @@ function tickTantrums(){
 function makeNeutral(c){ c.faction='neutral'; c.neutral=true; c.home=c.home||{ x:c.x, y:c.y }; c.post=null; return c; }
 function tickNeutral(c){
   if(c.hunger!==undefined) c.hunger=HUNGER_MAX; if(Number.isFinite(c.energy)) c.energy=ENERGY_MAX;       // nothing to eat, nowhere to sleep: they do not need it
+  if(c.dormant){ c.state='sleeping';       // the sleeping dragon wakes when it is hurt or someone comes close
+    if(c.hp<c.maxHp||state.creatures.concat(state.imps).some(o=>o!==c&&factionOf(o)!=='neutral'&&!o.unconscious&&Math.max(Math.abs(o.x-c.x),Math.abs(o.y-c.y))<=2)){ c.dormant=false; logEvent(`${actorLabel(c)} erwacht, und sein Zorn ist groß!`, c.x, c.y); }
+    return; }
   if(c.asleep){ c.state='sleeping'; return; }
   if(c.path&&c.path.length){ stepAlong(c); return; }
   c.state='roaming';
@@ -5041,6 +5047,73 @@ function spawnNeutralBeasts(b){
     makeNeutral(c); c.roam=4; c.level=randInt(1,3); c.maxHp=statMaxHp(c); c.hp=c.maxHp; state.creatures.push(c); }
 }
 const placeHas=id=>!!(state.war&&state.war.recipe&&state.war.recipe.mods.some(m=>m.id===id));
+// Sites (places.js, placeholders for the civilisation and special traits): a chamber hidden in the rock, far from the throne and the portal, found the way
+// every cave is (the imps sense it). It holds what its trait gives: gold piles, scrolls, gear, a relic (an artifact once its tile is claimed, paid on
+// the win), prisoners of the player's side (they join when one of his reaches them and no guard is left), neutral guards, a sleeping dragon on its hoard.
+function siteSpot(w,h,taken){
+  const g=state.grid, portal=tilesOfRoom('portal')[0];
+  for(let tries=0;tries<2400;tries++){
+    const far=tries<1200?16:11;       // (a crowded map: a little closer to the throne rather than no site)
+    const x0=randInt(2,WORLD_COLS-w-3), y0=randInt(2,WORLD_ROWS-h-3), cx=x0+w/2, cy=y0+h/2;
+    if(Math.abs(cx-throneAt.x)+Math.abs(cy-throneAt.y)<far) continue;
+    if(portal&&Math.abs(cx-portal.x)+Math.abs(cy-portal.y)<10) continue;
+    if(taken.some(o=>Math.abs(cx-o.x)+Math.abs(cy-o.y)<8)) continue;
+    let ok=true;
+    for(let y=y0-1;y<=y0+h&&ok;y++) for(let x=x0-1;x<=x0+w&&ok;x++){ const t=g[y][x]; if(t.type!=='rock'&&t.type!=='bedrock'||t.reinforced||t.room||t.goodRoom||(t.type==='bedrock'&&y>=y0&&y<y0+h&&x>=x0&&x<x0+w)) ok=false; }
+    if(ok) return { x0, y0, x:cx, y:cy };
+  }
+  return null;
+}
+function placeSites(list){
+  const taken=[]; state.sites=[];
+  (list||[]).forEach(s=>{
+    const [w,h]=s.size||[4,3], at=siteSpot(w,h,taken); if(!at) return;
+    taken.push(at);
+    const tiles=[];
+    for(let y=at.y0;y<at.y0+h;y++) for(let x=at.x0;x<at.x0+w;x++){ const t=state.grid[y][x];
+      Object.assign(t,{ type:'floor', natural:true, discovered:false, owned:false, gold:false, gem:false, ore:false, marked:false, site:s.id }); tiles.push({ x, y }); }
+    const site={ id:s.id, label:s.label, x0:at.x0, y0:at.y0, w, h, found:false }; state.sites.push(site);
+    const spot=()=>tiles[randInt(0,tiles.length-1)];
+    for(let left=s.gold||0;left>0;){ const p=spot(), t=state.grid[p.y][p.x], k=Math.min(3,left); t.goldPile=(t.goldPile||0)+k; left-=k; }
+    const abil=Object.keys(ABILITIES).filter(id=>!ABILITIES[id].passive);
+    for(let i=0;i<(s.books||0)&&abil.length;i++){ const p=spot(), id=abil[randInt(0,abil.length-1)]; state.looseItems.push({ kind:'book', label:'Schriftrolle: '+ABILITIES[id].name, ability:id, x:p.x, y:p.y, reservedBy:null }); }
+    const tier=TIER_IDS[Math.min(3,1+((state.war.mods&&state.war.mods.gearTier)||0))], gear=Object.keys(ITEMS).filter(id=>ITEMS[id].tier===tier);
+    for(let i=0;i<(s.gear||0)&&gear.length;i++){ const p=spot(); state.looseItems.push(looseOf({ id:gear[randInt(0,gear.length-1)], q:1 }, p.x, p.y)); }
+    if(s.relic){ const p=tiles[Math.floor(tiles.length/2)]; state.grid[p.y][p.x].relic=true; }
+    const lvl=1+((state.war.mods&&state.war.mods.levelBonus)||0);
+    if(s.guards){ const n=randInt(s.guards.n[0],s.guards.n[1]); for(let i=0;i<n;i++){ const p=spot(), k=s.guards.kinds[randInt(0,s.guards.kinds.length-1)];
+      const c=makeNeutral(SPECIES[k]&&SPECIES[k].category==='hero'?createHero(k,p.x,p.y):createHorde(k,p.x,p.y)); c.roam=2; c.level=lvl+1; c.maxHp=statMaxHp(c); c.hp=c.maxHp; c.siteGuard=s.id;
+      if(c.category==='hero') c.inventory=heroGear(k,c.level,false,(state.war.mods&&state.war.mods.gearTier)||0);
+      state.creatures.push(c); } }
+    if(s.prisoners){ const n=randInt(s.prisoners.n[0],s.prisoners.n[1]); for(let i=0;i<n;i++){ const p=spot(), k=s.prisoners.kinds[randInt(0,s.prisoners.kinds.length-1)];
+      const c=createHorde(k,p.x,p.y); c.faction='captive'; c.captive=s.id; c.level=lvl; c.maxHp=statMaxHp(c); c.hp=Math.round(c.maxHp*0.5); state.creatures.push(c); } }
+    if(s.dragon){ const c=makeNeutral(createHorde('dragon',at.x0+Math.floor(w/2),at.y0+Math.floor(h/2))); c.name='Der schlafende Drache'; c.dormant=true; c.roam=8; c.level=lvl+4; c.maxHp=statMaxHp(c); c.hp=c.maxHp; c.isBoss=true; state.creatures.push(c); }
+  });
+}
+// a site is found when its first tile is: the player learns what it is
+function tickSites(){
+  (state.sites||[]).forEach(s=>{ if(s.found) return;
+    for(let y=s.y0;y<s.y0+s.h;y++) for(let x=s.x0;x<s.x0+s.w;x++) if(state.grid[y][x].discovered){ s.found=true; logEvent(`Eine verborgene Kammer: ${s.label}.`, x, y); return; } });
+}
+// a prisoner of the good: freed (and the player's) once one of the player's stands next to him and no guard of the site is left
+function tickCaptive(c){
+  c.state='captive'; c.path=[]; if(c.hunger!==undefined) c.hunger=HUNGER_MAX; if(Number.isFinite(c.energy)) c.energy=ENERGY_MAX;
+  if((state.tickCount+(c.id||0))%5) return;
+  if(state.creatures.some(o=>o.siteGuard===c.captive&&!o.dead&&!o.unconscious&&!o.removed)) return;
+  const near=state.creatures.concat(state.imps).some(o=>factionOf(o)==='evil'&&!o.unconscious&&Math.max(Math.abs(o.x-c.x),Math.abs(o.y-c.y))<=1);
+  if(!near) return;
+  c.faction='evil'; c.captive=null; c.state='seekingLair';
+  logEvent(`${actorLabel(c)} ist aus dem Kerker befreit und schließt sich euch an.`, c.x, c.y);
+}
+// a relic in a site: claimed, it is an artifact the win pays
+function claimRelic(t,x,y){
+  t.relic=false; const w=state.war; w.relics=w.relics||[];
+  if(typeof campaign==='undefined'||!campaign||typeof rollArtifact!=='function'){ w.relics.push(null); logEvent('Ihr habt ein Relikt geborgen.', x, y); return; }
+  const rng=mulberry32(hashSeed(campaign.seed+'|relic|'+x+','+y+'|'+campaign.round)), progress=(campaign.round||0)+(campaign.conquered.length||0)/2;
+  let a=null; for(let i=0;i<6&&!a;i++){ const r=rollArtifact(rng,progress); if(!campaign.artifacts.includes(r.id)&&!w.relics.includes(r.id)) a=r; }
+  if(!a) a=rollArtifact(rng,progress);
+  w.relics.push(a.id); logEvent(`Ihr habt ein Relikt geborgen: ${a.name}. Es gehört euch, wenn ihr siegt.`, x, y);
+}
 // cursed (places.js): a corpse that is not buried or carried off in time rises as a neutral zombie or ghost
 const CURSE_RISE_TICKS=100;       // (a corpse decays after CORPSE_DECAY_TICKS; it must rise before)
 function tickCorpses(){
@@ -7366,7 +7439,7 @@ function spawnHero(kind,lvl,boss,i,mods){
   const spot=tiles[i%tiles.length];
   const h=createHero(kind, spot.x, spot.y);
   h.level=lvl; h.maxHp=statMaxHp(h); h.hp=h.maxHp;
-  h.inventory=heroGear(kind, lvl, boss, mods.gearTier);
+  h.inventory=heroGear(kind, lvl, boss, (mods.gearTier||0)+((state.keep&&state.keep.opt&&state.keep.opt.gearUp)||0));       // (an armory: better gear)
   if(boss) h.name='Der Ritter';
   state.creatures.push(h);
   return h;
@@ -7568,7 +7641,7 @@ function gameTick(){
   if(state.tickCount%5===0) guard('arrivals',noteArrivals);
   if(state.tickCount%40===0) guard('reservations',sweepReservations);
   guard('projectiles',tickProjectiles);
-  [processDeaths,tickLures,tickArenas,tickTantrums,tickCorpses,tickEffects,tickFlySpawning,tickWarlockSpawning,tickBeetleSpawning,tickHoundSpawning,tickHatcheries,tickSmelters,pruneEventLog,tickPayday,tickWar].forEach(f=>guard(f.name,f));
+  [processDeaths,tickLures,tickArenas,tickTantrums,tickCorpses,tickEffects,tickFlySpawning,tickWarlockSpawning,tickBeetleSpawning,tickHoundSpawning,tickHatcheries,tickSmelters,pruneEventLog,tickPayday,tickWar,tickSites].forEach(f=>guard(f.name,f));
   guard('impBerserk',tickImpBerserk);
   if(state.tickCount%2===0 || !state.vis) guard('fog',updateFog);
   guard('ui',updateUI);       // (no draw here: the render loop draws every frame; a draw per tick only piles up GPU work when ticks run in a batch)
@@ -7658,10 +7731,10 @@ async function save(){
     const payload={
       grid: state.grid.map(row=>row.map(t=>({
         type:t.type, lava:t.lava, crystal:t.crystal, crystalFloor:t.crystalFloor, castle:t.castle, gold:t.gold, gem:t.gem, gemRevealed:t.gemRevealed, ore:t.ore, goldPile:t.goldPile, orePile:t.orePile, marked:t.marked, room:t.room, queuedRoom:t.queuedRoom,
-        owned:t.owned, reinforced:t.reinforced, natural:t.natural, discovered:t.discovered, seen:t.seen, seenGood:t.seenGood, goodRoom:t.goodRoom, wasGood:t.wasGood, enemy:t.enemy, lairOwner:t.lairOwner, fakeMarked:t.fakeMarked
+        owned:t.owned, reinforced:t.reinforced, natural:t.natural, discovered:t.discovered, seen:t.seen, seenGood:t.seenGood, goodRoom:t.goodRoom, wasGood:t.wasGood, enemy:t.enemy, lairOwner:t.lairOwner, fakeMarked:t.fakeMarked, relic:t.relic, site:t.site
       }))),
       imps: state.imps.map(i=>({id:i.id,x:i.x,y:i.y,carrying:i.carrying,name:i.name,flavor:i.flavor,hp:i.hp,maxHp:i.maxHp,level:i.level,scars:i.scars||0,xp:i.xp,baseHp:i.baseHp,baseStrength:i.baseStrength,baseDefense:i.baseDefense,baseDex:i.baseDex,baseSpeed:i.baseSpeed,baseTempo:i.baseTempo,luck:i.luck,loyalty:i.loyalty,kills:i.kills,goldEarned:i.goldEarned,inventory:i.inventory})),
-      creatures: state.creatures.map(c=>({id:c.id,kind:c.kind,x:c.x,y:c.y,hp:c.hp,maxHp:c.maxHp,level:c.level,hunger:c.hunger,energy:c.energy,name:c.name,faction:c.faction,happiness:c.happiness,earnedWage:c.earnedWage,owedWages:c.owedWages,xp:c.xp,workLog:c.workLog,lastPayslip:c.lastPayslip,baseHp:c.baseHp,baseStrength:c.baseStrength,baseDefense:c.baseDefense,baseDex:c.baseDex,baseSpeed:c.baseSpeed,baseTempo:c.baseTempo,luck:c.luck,loyalty:c.loyalty,kills:c.kills,goldEarned:c.goldEarned,inventory:c.inventory})),
+      creatures: state.creatures.map(c=>({id:c.id,kind:c.kind,x:c.x,y:c.y,hp:c.hp,maxHp:c.maxHp,level:c.level,hunger:c.hunger,energy:c.energy,name:c.name,faction:c.faction,happiness:c.happiness,earnedWage:c.earnedWage,owedWages:c.owedWages,xp:c.xp,workLog:c.workLog,lastPayslip:c.lastPayslip,baseHp:c.baseHp,baseStrength:c.baseStrength,baseDefense:c.baseDefense,baseDex:c.baseDex,baseSpeed:c.baseSpeed,baseTempo:c.baseTempo,luck:c.luck,loyalty:c.loyalty,kills:c.kills,goldEarned:c.goldEarned,inventory:c.inventory,captive:c.captive,dormant:c.dormant,siteGuard:c.siteGuard,roam:c.roam,home:c.home,isBoss:c.isBoss})),
       gold: state.gold,
       impIdCounter,
       creatureIdCounter,
@@ -7681,7 +7754,7 @@ async function save(){
       researchExhaustedLogged: state.researchExhaustedLogged,
       ore: state.ore,
       iron: state.iron,
-      storageFilters: state.storageFilters, banners: state.banners||null, kindsSeen: state.kindsSeen||{},
+      storageFilters: state.storageFilters, banners: state.banners||null, kindsSeen: state.kindsSeen||{}, sites: state.sites||[],
       smelters: state.smelters,
       forges: state.forges,
       beetleSpawnTimer: state.beetleSpawnTimer,
@@ -7762,6 +7835,7 @@ async function load(){
         }
         return { id:c.id, kind:c.kind, x:c.x, y:c.y, state:'wandering', path:[] };
       });
+      creatures.forEach((c,i)=>{ const d=data.creatures[i]||{}; ['captive','dormant','siteGuard','roam','home','isBoss'].forEach(k=>{ if(d[k]!=null) c[k]=d[k]; }); if(d.faction) c.faction=d.faction; if(c.faction==='neutral') c.neutral=true; });       // the neutral, prisoners and sleepers of the sites
       // Kreaturen, die schon ein eigenes Bett hatten, wieder damit verknüpfen statt neu suchen zu lassen
       for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){
         const owner=grid[y][x].lairOwner;
@@ -7780,7 +7854,7 @@ async function load(){
       });
       const corpses=(data.corpses||[]).map(c=>({ id:c.id, x:c.x, y:c.y, decayTimer: c.decayTimer!==undefined?c.decayTimer:CORPSE_DECAY_TICKS, reservedBy:null }));
       corpseIdCounter=data.corpseIdCounter || corpses.length;
-      state={ grid, imps, creatures, gold:data.gold||0, eventLog: data.eventLog || [], flySpawnTimer: data.flySpawnTimer || randInt(30,60), hatcheries, tickCount: data.tickCount || 0, paydayTimer: data.paydayTimer || PAYDAY_INTERVAL, corpses, libraryBooks: data.libraryBooks || {}, warlockSpawnTimer: data.warlockSpawnTimer || randInt(40,70), allowCorpseFeeding: data.allowCorpseFeeding!==undefined ? data.allowCorpseFeeding : true, looseItems: (data.looseItems||[]).map(it=>({...it, reservedBy:null})), effects:[], researchExhaustedLogged: !!data.researchExhaustedLogged, ore: data.ore||0, iron: data.iron||0, storageFilters: data.storageFilters||{}, banners: data.banners||null, kindsSeen: data.kindsSeen||{}, storageWarnings:{}, forges: data.forges||{}, arenas:{}, beetleSpawnTimer: data.beetleSpawnTimer||randInt(80,140), houndSpawnTimer: data.houndSpawnTimer||randInt(90,160), war: Object.assign(newWar(), data.war||{}),
+      state={ grid, imps, creatures, gold:data.gold||0, eventLog: data.eventLog || [], flySpawnTimer: data.flySpawnTimer || randInt(30,60), hatcheries, tickCount: data.tickCount || 0, paydayTimer: data.paydayTimer || PAYDAY_INTERVAL, corpses, libraryBooks: data.libraryBooks || {}, warlockSpawnTimer: data.warlockSpawnTimer || randInt(40,70), allowCorpseFeeding: data.allowCorpseFeeding!==undefined ? data.allowCorpseFeeding : true, looseItems: (data.looseItems||[]).map(it=>({...it, reservedBy:null})), effects:[], researchExhaustedLogged: !!data.researchExhaustedLogged, ore: data.ore||0, iron: data.iron||0, storageFilters: data.storageFilters||{}, banners: data.banners||null, kindsSeen: data.kindsSeen||{}, sites: data.sites||[], storageWarnings:{}, forges: data.forges||{}, arenas:{}, beetleSpawnTimer: data.beetleSpawnTimer||randInt(80,140), houndSpawnTimer: data.houndSpawnTimer||randInt(90,160), war: Object.assign(newWar(), data.war||{}),
         smelters: Object.fromEntries(Object.entries(data.smelters||{}).map(([k,v])=>[k,{...v, workers:{bellows:[], anvil:[], bench:[]}}])) };
       { const th=tilesOfRoom('throne'); if(th.length) throneAt={ x:th[Math.floor(th.length/2)].x, y:th[Math.floor(th.length/2)].y }; }       // (not saved: found again from the map)
       return true;
@@ -10353,6 +10427,7 @@ function startLevel(nodeId){
     initKeep(rt, state.war.mods, !(state.war.spawnTiles&&state.war.spawnTiles.length), recipe.keep);
     (campaign.allies||[]).forEach((a,ai)=>{ const off=[[0,0],[-1,0],[1,0],[0,-1],[0,1]][ai%5], throneTile=[throneAt.x+off[0],throneAt.y+off[1]]; const b=createBoss(a.kind, throneTile[0], throneTile[1], { faction:'evil', name:a.name, level:a.level, extraHp:40, gear:BOSS_GEAR[a.kind] }); state.creatures.push(b); logEvent(`${a.name} steht euch als Verbündeter zur Seite.`, throneAt.x, throneAt.y); }); }
   if(recipe.beasts) spawnNeutralBeasts(recipe.beasts);
+  placeSites(recipe.sites);
   state.allowCorpseFeeding=document.getElementById('corpseFeedToggle').checked;
   state.gold+=150*skillRank('startGold');
   spawnDungeonLord();
@@ -10394,6 +10469,9 @@ function finishLevel(){
         campaign.artifacts.push(a.id);
         if(a.curse) Object.keys(a.curse).forEach(k=>{ campaign.curse[k]=(campaign.curse[k]||0)+a.curse[k]; });
         campaign.report.push(`Beute: ${a.name} (${RARITY_LABEL[a.rarity]})${a.curse?' · Preis: die Helden werden stärker':''}.`); } }
+    (w.relics||[]).forEach(id=>{ const a=id&&ARTIFACT_BY_ID[id]; if(!a||campaign.artifacts.includes(a.id)) return; campaign.artifacts.push(a.id);
+      if(a.curse) Object.keys(a.curse).forEach(k=>{ campaign.curse[k]=(campaign.curse[k]||0)+a.curse[k]; });
+      campaign.report.push(`Relikt: ${a.name} (${RARITY_LABEL[a.rarity]}).`); });
     if(campaign.encounter){ const ar=campaign.armies.splice(campaign.encounter.idx,1)[0]; const gain=ar&&ar.legend?2:1; campaign.skillPoints+=gain; campaign.report.push(`Das Heer ${ar&&ar.legend?'von '+ar.legend+' ':''}wurde zerschlagen (+${gain} Fertigkeitspunkt${gain>1?'e':''}).`); campaign.encounter=null; }
     owSelected=null;
     if(n.type==='capital'){

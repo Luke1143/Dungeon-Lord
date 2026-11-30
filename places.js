@@ -34,11 +34,11 @@ const PLACES=(()=>{
     special:    { label:'besonderer Ort', text:'Ein Ort aus den Sagen, mit eigenem Herrn.', ready:true }
   };
   const CIV_MODS={
-    library:{ label:'Mystische Bibliothek', text:'Irgendwo eine Bibliothek voller Wissensbücher.', ready:false },
-    noble:  { label:'Adelshaus', text:'Die Gegner haben mehr Gold und einen besonderen Helden.', ready:false },
-    armory: { label:'Waffenkammer', text:'Die Gegner haben mehr Ausrüstung; eine verteidigte Rüstkammer mit Beute.', ready:false },
-    dungeon:{ label:'Kerker', text:'Ein bewachtes Gefängnis mit gefangenen Kreaturen eurer Seite.', ready:false },
-    crypt:  { label:'Alte Krypta', text:'Versteckte Räume mit Artefakten, Ausrüstung und Gold.', ready:false }
+    library:{ label:'Mystische Bibliothek', text:'Irgendwo eine Bibliothek voller Wissensbücher.', site:{ size:[5,3], books:4 }, ready:true },
+    noble:  { label:'Adelshaus', text:'Die Gegner haben mehr Gold und einen besonderen Helden.', keep:{ gold:8, noble:true }, ready:true },
+    armory: { label:'Waffenkammer', text:'Die Gegner haben mehr Ausrüstung; eine verteidigte Rüstkammer mit Beute.', keep:{ gearUp:1 }, site:{ size:[4,3], gear:4, guards:{ n:[2,3], kinds:['barbarian','knight'] } }, ready:true },
+    dungeon:{ label:'Kerker', text:'Ein bewachtes Gefängnis mit gefangenen Kreaturen eurer Seite.', site:{ size:[5,3], prisoners:{ n:[2,3], kinds:['ork','goblin','darkelf','troll'] }, guards:{ n:[2,2], kinds:['barbarian'] } }, ready:true },
+    crypt:  { label:'Alte Krypta', text:'Versteckte Räume mit Artefakten, Ausrüstung und Gold.', site:{ size:[4,4], gold:12, gear:1, relic:true, guards:{ n:[2,4], kinds:['skeleton','zombie','ghost'] } }, ready:true }
   };
   // the forces follow the world's hero power (the size of the pool), not the dice: taking the good side's economy apart still pays
   const FORCES={
@@ -56,8 +56,8 @@ const PLACES=(()=>{
   const SPECIALS={
     rival:  { label:'rivalisierender Dungeon Lord', text:'Ein zweiter dunkler Herrscher mit eigenem Eingang, mit allen verfeindet.', ready:false },
     kings:  { label:'zwei Könige', text:'Die Guten sind gespalten: zwei Portale, die sich bekämpfen, solange sie euch nicht entdeckt haben. Beide Portale müssen fallen.', ready:false },
-    ruin:   { label:'Ruine', text:'Mindestens ein Artefakt irgendwo auf der Karte, bewacht oder mit Fallen gesichert.', ready:false },
-    dragon: { label:'schlafender Drache', text:'Ein Drache bewacht seinen Hort. Wer ihn weckt, spürt seinen Zorn.', ready:false }
+    ruin:   { label:'Ruine', text:'Mindestens ein Artefakt irgendwo auf der Karte, bewacht oder mit Fallen gesichert.', site:{ size:[5,4], relic:true, gold:4, guards:{ n:[2,3], kinds:['spider','skeleton','lizard'] } }, ready:true },
+    dragon: { label:'schlafender Drache', text:'Ein Drache bewacht seinen Hort. Wer ihn weckt, spürt seinen Zorn.', site:{ size:[6,5], gold:30, dragon:true }, ready:true }
   };
   const LEGENDARY={
     forge:   { label:'Esse der Urväter', text:'Schmiedet einmalig eine legendäre Waffe für den Lord; Schmiedegolems wachen.', ready:false },
@@ -125,7 +125,8 @@ const PLACES=(()=>{
     merge(CIVS[p.civ]); merge(FORCES[forces]);
     p.mods.forEach(m=>merge(AXES[m.axis][m.id]));
     const beasts=BIOMES[p.biome].beasts||null;
-    return { biome:p.biome, civ:p.civ, forces, mods:p.mods.slice(), gen, keep, beasts };
+    const sites=p.mods.map(m=>{ const t=AXES[m.axis][m.id]; return t.site?Object.assign({ id:m.id, label:t.label },t.site):null; }).filter(Boolean);       // hidden chambers in the rock (index.html: placeSites)
+    return { biome:p.biome, civ:p.civ, forces, mods:p.mods.slice(), gen, keep, beasts, sites };
   }
   // what the player may know of a place: scouted (a neighbour, a spy), entered (he has been in its level)
   function describe(node,pool,scouted,entered){

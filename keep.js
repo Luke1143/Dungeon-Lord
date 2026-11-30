@@ -75,6 +75,7 @@ function initKeep(rt, mods, builder, opt){
   const pre=opt.prebuilt!==undefined?Math.min(plan.length,opt.prebuilt):Math.max(0,mods.waves-3);
   if(state.keep.builder) for(let i=0;i<Math.min(plan.length,pre);i++){ state.keep.gold+=6; if(keepPlanRoom()) keepFinishJob(state.keep.job); }       // (those cost nothing: the gold comes with them)
   if(opt.walls) keepFortify(opt);
+  if(opt.noble) keepNoble();
   // a garrison that is there from the start (a settlement, a fortress), trained or veteran
   const tiles=heroSpawnTiles();
   for(let i=0;i<(opt.garrison||0)&&tiles.length&&state.keep.recruited<total;i++){
@@ -437,3 +438,11 @@ function keepSummaryParts(){
   return [`${k.recruited}/${k.total} Rekruten`].concat(wk?[`Handwerker ${wk}`]:[],[`Nahrung ${food}`],[`Gold ${gd(k.gold||0)}`],parts);
 }
 const keepSummary=()=>keepSummaryParts().join(' · ');
+// a noble house (places.js, placeholder): a champion of the good side at the portal (a champion: his bounty is the noble's gold)
+function keepNoble(){
+  const tiles=heroSpawnTiles(); if(!tiles.length) return;
+  const mods=waveMods(state.war), lvl=Math.min(MAX_LEVEL,3+mods.levelBonus), t=tiles[tiles.length-1];
+  const h=createHero('knight',t.x,t.y); h.level=lvl; h.maxHp=statMaxHp(h)+20; h.hp=h.maxHp; h.inventory=heroGear('knight',lvl,true,mods.gearTier);
+  h.name='Der Adlige'; h.champion=true; h.post={ x:t.x, y:t.y };
+  state.creatures.push(h);
+}

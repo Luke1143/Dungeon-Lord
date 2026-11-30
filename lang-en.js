@@ -1552,4 +1552,12 @@ i18nRegister({"Thronsaal":"Throne Room",
 "Riesige Höhlen voller neutraler Bestien.":"Huge caves full of neutral beasts.",
 "Vorgebaut, mit verstärkten Mauern, Veteranen, einer Schatzkammer voller Gold und dem Burgherrn am Portal.":"Built already, with reinforced walls, veterans, a treasury full of gold and the lord of the castle at the portal.",
 "Verstärkte Mauern um alles, das Portal ganz innen, ein Boss.":"Reinforced walls round everything, the portal deep inside, a boss.",
-"Der Burgherr":"The lord of the castle"});
+"Der Burgherr":"The lord of the castle",
+"Der Adlige":"The noble",
+"Der schlafende Drache":"The sleeping dragon",
+"Eine verborgene Kammer: {0}.":"A hidden chamber: {0}.",
+"{0} ist aus dem Kerker befreit und schließt sich euch an.":"{0} is freed from the dungeon and joins you.",
+"{0} erwacht, und sein Zorn ist groß!":"{0} wakes, and its wrath is great!",
+"Ihr habt ein Relikt geborgen.":"You recovered a relic.",
+"Ihr habt ein Relikt geborgen: {0}. Es gehört euch, wenn ihr siegt.":"You recovered a relic: {0}. It is yours if you win.",
+"Relikt: {0} ({1}).":"Relic: {0} ({1})."});

@@ -36,6 +36,29 @@ const { open, buildScene, finish }=require('./lib');
   if(!fo.lord) fail+='fortress: no lord of the castle; ';
   if(fo.markable) fail+='fortress: the player can mark its walls; ';
   console.log('  fortress '+JSON.stringify(fo));
+  // sites (placeholders): hidden chambers with what their trait gives; prisoners join once freed, the dragon wakes when one comes close, a relic is claimed
+  const si=await p.evaluate(()=>{ startLevel(0); setSpeed(0); state.creatures=state.creatures.filter(c=>c.faction!=='neutral'); const before=state.looseItems.length;
+    const specs=['library','armory','dungeon','crypt','ruin','dragon'].map(id=>{ const t=PLACES.CIV_MODS[id]||PLACES.SPECIALS[id]; return Object.assign({ id, label:t.label },t.site); });
+    placeSites(specs); const g=state.grid.flat(), sites=state.sites.length;
+    const hidden=state.sites.every(s=>isHidden(s.x0,s.y0)), items=state.looseItems.length-before;
+    const caps=state.creatures.filter(c=>c.captive), guards=state.creatures.filter(c=>c.siteGuard), drake=state.creatures.find(c=>c.dormant);
+    const r={ sites, hidden, items, gold:g.filter(t=>t.site&&t.goldPile).length, captives:caps.length, guards:guards.length, guardsNeutral:guards.every(c=>c.faction==='neutral'), dragon:!!drake };
+    // free a prisoner: its guards gone, an imp beside it
+    const cap=caps[0]; if(cap){ state.creatures=state.creatures.filter(c=>c.siteGuard!==cap.captive); const imp=state.imps[0]; imp.x=cap.x+1; imp.y=cap.y; imp.path=[]; for(let i=0;i<6;i++){ state.tickCount++; tickCaptive(cap); } r.freed=factionOf(cap)==='evil'; }
+    // wake the dragon
+    if(drake){ for(let i=0;i<20;i++) tickNeutral(drake); r.slept=drake.dormant; const o=state.creatures.find(c=>factionOf(c)==='evil'&&c.kind!=='dungeonlord')||state.imps[1]; o.x=drake.x+1; o.y=drake.y; tickNeutral(drake); r.woke=!drake.dormant; }
+    // claim the relic
+    const rt=g.find(t=>t.relic); if(rt){ const y=state.grid.findIndex(row=>row.includes(rt)), x=state.grid[y].indexOf(rt); rt.discovered=true; rt.owned=true; claimRelic(rt,x,y); r.relics=(state.war.relics||[]).length; }
+    tickSites(); return r; });
+  if(si.sites<5) fail+='sites: only '+si.sites+' placed; ';
+  if(!si.hidden) fail+='sites: a chamber is not hidden; ';
+  if(si.items<5) fail+='sites: no scrolls or gear; ';
+  if(!si.gold) fail+='sites: no gold; ';
+  if(!si.captives||!si.freed) fail+='sites: no prisoner or not freed; ';
+  if(!si.guards||!si.guardsNeutral) fail+='sites: guards missing or not neutral; ';
+  if(!si.dragon||!si.slept||!si.woke) fail+='sites: the dragon did not sleep and wake; ';
+  if(!si.relics) fail+='sites: no relic claimed; ';
+  console.log('  sites '+JSON.stringify(si));
   if(r.bad.length) fail+=r.bad.join(', ')+'; ';
   if(r.starts.length) fail+='levels failed: '+r.starts.join(', ')+'; ';
   if(!((r.cnt[0]||0)>=(r.cnt[1]||0)&&(r.cnt[0]||0)>=(r.cnt[2]||0))) fail+='no modifier is not the most common: '+JSON.stringify(r.cnt)+'; ';
