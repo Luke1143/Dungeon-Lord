@@ -26,6 +26,16 @@ const { open, buildScene, finish }=require('./lib');
   if(nb.far) fail+='neutral beasts strayed from home; ';
   if(nb.listed) fail+='neutral beasts listed as the player\'s; ';
   console.log('  neutral beasts '+nb.n);
+  // a fortress: walls of the good side that the player cannot mark and that stand, a hoard of gold, the lord of the castle, a garrison
+  const fo=await p.evaluate(()=>{ const n=world.nodes.find(n=>n.type==='fortress')||world.nodes.find(n=>LOCATION_TYPES[n.type].playable&&n.col>0&&!LOCATION_TYPES[n.type].gate); const was=n.place.civ; n.place.civ='fortress'; startLevel(n.id); setSpeed(0);
+    const g=state.grid.flat(); for(let i=0;i<200;i++) gameTick();
+    const r={ walls:g.filter(t=>t.reinforced&&t.wallOwner==='good').length, hoard:g.filter(t=>t.hoard&&t.goldPile).length, lord:state.creatures.some(c=>c.name==='Der Burgherr'), garrison:state.creatures.filter(c=>c.post).length,
+      markable:g.some(t=>t.wallOwner==='good'&&t.reinforced&&isDiggable(t)) }; n.place.civ=was; return r; });
+  if(fo.walls<4) fail+='fortress: only '+fo.walls+' walls; ';
+  if(!fo.hoard) fail+='fortress: no hoard; ';
+  if(!fo.lord) fail+='fortress: no lord of the castle; ';
+  if(fo.markable) fail+='fortress: the player can mark its walls; ';
+  console.log('  fortress '+JSON.stringify(fo));
   if(r.bad.length) fail+=r.bad.join(', ')+'; ';
   if(r.starts.length) fail+='levels failed: '+r.starts.join(', ')+'; ';
   if(!((r.cnt[0]||0)>=(r.cnt[1]||0)&&(r.cnt[0]||0)>=(r.cnt[2]||0))) fail+='no modifier is not the most common: '+JSON.stringify(r.cnt)+'; ';

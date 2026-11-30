@@ -2173,8 +2173,8 @@ function recipeFor(actor, x, y){
     if(actor.faction==='good'){
       if(t.gem) return null;
       // Heroes tunnel through plain rock. A reinforced wall holds against them, as in the original game: it only falls back to rock when no ground
-      // of its owner touches it any more (decayReinforcedWalls)
-      if(t.reinforced) return null;
+      // of its owner touches it any more (decayReinforcedWalls); its own walls (a fortress) it may open
+      if(t.reinforced && t.wallOwner!=='good') return null;
       return { id:'dig', cost:WORK_COST.rock*(t.reinforced?2:1), range:1 };
     }
     if(t.marked) return { id:'dig', cost:WORK_COST.rock*(t.reinforced?2:1)*(t.root?2:1), range:1 };
@@ -2728,7 +2728,7 @@ function neighbors(x,y){
   return [[x+1,y],[x-1,y],[x,y+1],[x,y-1]].filter(([nx,ny])=>nx>=0&&nx<WORLD_COLS&&ny>=0&&ny<WORLD_ROWS);
 }
 function isWalkable(x,y){ const t=state.grid[y][x]; return t.type==='floor' || (t.type==='water' && (!t.lava || t.room==='bridge')); }   // lava stops everyone but a bridge
-function isDiggable(t){ return t.type==='rock'; }
+function isDiggable(t){ return t.type==='rock' && !(t.reinforced && t.wallOwner==='good'); }       // the good side's own reinforced walls are not the player's to mark
 // ===== Fog of war =====
 // Everything starts black. Conquered ground (radius 2) and the player's own units (radius 3) light up what is around them;
 // what was seen stays drawn, but the enemy is only shown while it stands in light right now.
@@ -7239,7 +7239,11 @@ function heroScout(c){
 function decayReinforcedWalls(){
   for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){
     const t=state.grid[y][x];
-    if(t.type==='rock' && t.reinforced && !t.fixed && !neighbors(x,y).some(([nx,ny])=>{ const n=state.grid[ny][nx]; return n.type==='floor' && n.owned; })) t.reinforced=false;
+    if(t.type!=='rock' || !t.reinforced || t.fixed) continue;
+    const anchored = t.wallOwner==='good'
+      ? neighbors(x,y).some(([nx,ny])=>{ const n=state.grid[ny][nx]; return n.type==='floor' && !n.owned && (n.goodRoom || n.enemy || n.room==='portal'); })       // a wall of the good side: on their ground
+      : neighbors(x,y).some(([nx,ny])=>{ const n=state.grid[ny][nx]; return n.type==='floor' && n.owned; });
+    if(!anchored){ t.reinforced=false; t.wallOwner=null; }
   }
 }
 
@@ -7251,7 +7255,7 @@ function digRouteToThrone(c, allowReinforced, goal){
     const t=state.grid[y][x];
     if(t.type==='floor') return 1;
     if(t.type==='water') return 2;
-    if(t.type==='rock'){ if(t.gem) return Infinity; return t.reinforced ? (allowReinforced ? 30 : Infinity) : 10; }   // a diamond field never breaks: heroes keep out
+    if(t.type==='rock'){ if(t.gem) return Infinity; return t.reinforced ? ((allowReinforced||(t.wallOwner==='good'&&factionOf(c)==='good')) ? 30 : Infinity) : 10; }   // a diamond field never breaks: heroes keep out
     return Infinity;   // bedrock
   };
   const key=(x,y)=>y*WORLD_COLS+x, dist=new Map([[key(c.x,c.y),0]]), prev=new Map();
@@ -7567,7 +7571,8 @@ function gameTick(){
   [processDeaths,tickLures,tickArenas,tickTantrums,tickCorpses,tickEffects,tickFlySpawning,tickWarlockSpawning,tickBeetleSpawning,tickHoundSpawning,tickHatcheries,tickSmelters,pruneEventLog,tickPayday,tickWar].forEach(f=>guard(f.name,f));
   guard('impBerserk',tickImpBerserk);
   if(state.tickCount%2===0 || !state.vis) guard('fog',updateFog);
-  guard('draw',draw); guard('ui',updateUI); guard('godUI',godSpellsUI); markDirty();
+  guard('ui',updateUI);       // (no draw here: the render loop draws every frame; a draw per tick only piles up GPU work when ticks run in a batch)
+  guard('godUI',godSpellsUI); markDirty();
 }
 
 function pruneEventLog(){

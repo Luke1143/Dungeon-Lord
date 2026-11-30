@@ -74,6 +74,7 @@ function initKeep(rt, mods, builder, opt){
   if(opt.speed) state.keep.boost*=opt.speed;
   const pre=opt.prebuilt!==undefined?Math.min(plan.length,opt.prebuilt):Math.max(0,mods.waves-3);
   if(state.keep.builder) for(let i=0;i<Math.min(plan.length,pre);i++){ state.keep.gold+=6; if(keepPlanRoom()) keepFinishJob(state.keep.job); }       // (those cost nothing: the gold comes with them)
+  if(opt.walls) keepFortify(opt);
   // a garrison that is there from the start (a settlement, a fortress), trained or veteran
   const tiles=heroSpawnTiles();
   for(let i=0;i<(opt.garrison||0)&&tiles.length&&state.keep.recruited<total;i++){
@@ -327,6 +328,25 @@ function keepDirector(){
   garrison.forEach(c=>{ c.post=null; });
   const throne=state.grid[t.y][t.x].room==='throne';
   logEvent(throne?`Die Gegner pflanzen ihr Banner in euren Thronsaal und greifen mit ${garrison.length} Mann an!`:`Die Gegner pflanzen ihr Banner an den Rand eures Gebiets und rücken mit ${garrison.length} Mann vor!`, t.x, t.y);
+}
+
+// A fortress (places.js): reinforced walls of the good side around its rooms and the portal (the player cannot dig them; they fall to rock when he takes
+// the ground behind them), its storeroom full of gold (their hoard: the player's imps take it once the floor is conquered), a lord of the castle at the portal
+function keepFortify(opt){
+  const g=state.grid, ours=t=>t.type==='floor'&&!t.owned&&(t.goodRoom||t.room==='portal');
+  for(let y=1;y<WORLD_ROWS-1;y++) for(let x=1;x<WORLD_COLS-1;x++){ const t=g[y][x]; if(t.type!=='rock'||t.gem||t.reinforced) continue;
+    if(neighbors(x,y).some(([nx,ny])=>ours(g[ny][nx]))){ t.reinforced=true; t.wallOwner='good'; t.marked=false; } }       // (side by side, as a wall is anchored: one cannot walk past a corner anyway)
+  if(opt.treasury){
+    const st=[]; for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){ const t=g[y][x]; if(t.type==='floor'&&t.goodRoom==='storage') st.push(t); }
+    const spots=st.length?st:(()=>{ const a=[]; for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){ const t=g[y][x]; if(t.type==='floor'&&t.goodRoom) a.push(t); } return a.slice(0,6); })();
+    spots.forEach(t=>{ t.goldPile=(t.goldPile||0)+3; t.hoard=true; });
+  }
+  if(opt.lord){
+    const tiles=heroSpawnTiles(); if(!tiles.length) return;
+    const mods=waveMods(state.war), lvl=Math.min(MAX_LEVEL,4+mods.levelBonus);
+    const b=createBoss('knight',tiles[0].x,tiles[0].y,{ faction:'good', name:'Der Burgherr', level:lvl, extraHp:40, gear:heroGear('knight',lvl,true,mods.gearTier).map(i=>i.id) });
+    state.creatures.push(b);
+  }
 }
 
 // Oberon's reaction: every root the player cuts speeds up his recruiting and sends guards to dig toward the remaining roots

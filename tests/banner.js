@@ -8,11 +8,12 @@ const { open, buildScene, GAME, finish }=require('./lib');
     await p.click('#menuNew'); await p.waitForTimeout(800);
     const r=await p.evaluate(buildScene);
     const res=await p.evaluate(({x,y})=>{ setSpeed(0); state.gold=10;
-      document.getElementById('bannerBtn').click(); godCast(x-9,y);
+      let bx=x-9; while(!bannerTargetOk(bx,y)&&bx<x+9) bx++;       // the scene's corridor skips bedrock
+      document.getElementById('bannerBtn').click(); godCast(bx,y);
       const placed=!!(state.banners&&state.banners.evil), gold=state.gold;
       for(let i=0;i<150;i++) gameTick();
       const own=state.creatures.filter(c=>factionOf(c)==='evil'&&c.kind!=='dungeonlord'&&!c.unconscious);
-      return { placed, gold, rallied:own.filter(c=>c.state==='rallied').length, n:own.length, impsThere:state.imps.filter(i=>Math.abs(i.x-x+9)+Math.abs(i.y-y)<=2).length }; },r);
+      return { placed, gold, rallied:own.filter(c=>c.state==='rallied').length, n:own.length, impsThere:state.imps.filter(i=>Math.abs(i.x-bx)+Math.abs(i.y-y)<=2).length }; },r);
     // the original's wall rule: a reinforced wall holds against heroes even with their ground all around it
     const wall=await p.evaluate(({x,y})=>{ const g=state.grid; let w=null;
       for(let yy=1;yy<WORLD_ROWS-1&&!w;yy++) for(let xx=1;xx<WORLD_COLS-1&&!w;xx++){ const t=g[yy][xx]; if(t.type==='rock'&&!t.gem&&!t.room) w={x:xx,y:yy}; }

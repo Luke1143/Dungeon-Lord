@@ -29,8 +29,8 @@ const PLACES=(()=>{
     village:    { label:'Dorf', text:'Die Gegner bauen ihr eigenes Dungeon, sie beginnen mit wenig.', ready:true },
     settlement: { label:'Siedlung', text:'Einige Räume stehen schon, eine trainierte Besatzung wartet.', keep:{ prebuilt:2, garrison:3 }, ready:true },
     tower:      { label:'Zauberturm', text:'Ein mächtiger Zauberer beschwört Kreaturen; gute Beute.', ready:false },
-    fortress:   { label:'Festung', text:'Vorgebaut, mit Veteranen und einer großen Besatzung.', keep:{ prebuilt:99, garrison:5, veterans:1 }, ready:true },       // (walls, treasury and a boss come later)
-    keep:       { label:'Bergfried', text:'Mauerringe und Torhäuser, das Portal ganz innen, ein Boss.', ready:true },
+    fortress:   { label:'Festung', text:'Vorgebaut, mit verstärkten Mauern, Veteranen, einer Schatzkammer voller Gold und dem Burgherrn am Portal.', keep:{ prebuilt:99, garrison:5, veterans:1, walls:true, treasury:true, lord:true }, ready:true },
+    keep:       { label:'Bergfried', text:'Verstärkte Mauern um alles, das Portal ganz innen, ein Boss.', keep:{ walls:true }, ready:true },       // (rings of walls and gatehouses come later)
     special:    { label:'besonderer Ort', text:'Ein Ort aus den Sagen, mit eigenem Herrn.', ready:true }
   };
   const CIV_MODS={

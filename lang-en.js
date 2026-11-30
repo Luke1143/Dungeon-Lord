@@ -1549,4 +1549,7 @@ i18nRegister({"Thronsaal":"Throne Room",
 "Der Fluch: {0} erhebt sich aus einer Leiche, die niemand begraben hat!":"The curse: {0} rises from a corpse nobody buried!",
 "Verfluchter {0}":"Cursed {0}",
 "Unebenes Gelände mit viel Grundfels; in den Höhlen hausen neutrale Bestien.":"Rough ground with much bedrock; neutral beasts live in the caves.",
-"Riesige Höhlen voller neutraler Bestien.":"Huge caves full of neutral beasts."});
+"Riesige Höhlen voller neutraler Bestien.":"Huge caves full of neutral beasts.",
+"Vorgebaut, mit verstärkten Mauern, Veteranen, einer Schatzkammer voller Gold und dem Burgherrn am Portal.":"Built already, with reinforced walls, veterans, a treasury full of gold and the lord of the castle at the portal.",
+"Verstärkte Mauern um alles, das Portal ganz innen, ein Boss.":"Reinforced walls round everything, the portal deep inside, a boss.",
+"Der Burgherr":"The lord of the castle"});

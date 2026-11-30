@@ -25,6 +25,7 @@ function buildScene(){
   for(let x=Math.min(cx,X);x<=Math.max(cx,X+22);x++) carve(x,Y,x,Y,null);
   carve(cx,Math.min(cy,Y),cx,Math.max(cy,Y),null);
   carve(X,Y-1,X+22,Y+1,null); carve(X+1,Y-6,X+6,Y-2,'dormitory'); carve(X+9,Y-6,X+14,Y-2,'hatchery'); carve(X+1,Y+2,X+6,Y+6,'storage'); carve(X+9,Y+2,X+14,Y+6,'forge'); carve(X+17,Y-5,X+22,Y+5,'library'); carve(X+17,Y+6,X+22,Y+10,'smelter');
+  state.creatures=state.creatures.filter(c=>c.faction!=='neutral');       // the place's neutral beasts would draw the scene's creatures into fights
   ['ork','ork','goblin','troll','darkelf','vampire','spider','lizard','skeleton','demon'].forEach((k,i)=>state.creatures.push(createHorde(k,X+2+i*2,Y)));
   state.creatures.push(createWarlock(X+18,Y));
   for(let i=0;i<120;i++) gameTick();
