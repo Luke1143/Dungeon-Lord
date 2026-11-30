@@ -442,6 +442,13 @@ Die Oberwelt ist wirklich rundenbasiert: Spieler zieht und spielt das Level, dan
 - Rundenbericht beim Zurückkehren: was ist passiert (wer wurde alarmiert, wo marschiert wer).
 
 
+## Banner und Angriff *(Nutzer, November 2026: „ein Zauber: man zahlt etwas Gold, platziert ein Banner als Sammelpunkt; Kreaturen, die kämpfen wollen, laufen hin und greifen alles auf ihrem Weg an; ein Banner im feindlichen Thronraum ist der finale Angriff“)*
+- **Banner** (Zauber, 200 Gold): auf gesehenen, freien Boden. Eine Seite hat einen Banner; neu gesetzt wandert er, ein Klick auf ihn holt ihn ein. Kreaturen, die kämpfen wollen (kämpfen können, kein Arbeiter, Moral ab 45, nicht verhungert oder erschöpft, nicht an einen Wachposten gebunden; nicht der Dungeon Lord, er hält den Thron), lassen alles liegen und laufen hin; was ihnen unterwegs begegnet, greifen sie an (der Kampf geht vor). Am Banner sammeln sie sich. Im Weltportal ist er der letzte Angriff.
+- **Die Gegner benutzen denselben Banner** (Besessenheits-Prinzip): Standardmäßig schicken sie **keine Wellen mehr**. Rekruten warten am Portal, trainieren und essen aus dem Vorrat. Ist die Kaserne voll und die Geduld des Profils um, oder der Pool erschöpft, pflanzt die Burg ihren Banner in den Thronsaal des Spielers und die ganze Besatzung marschiert. Ist der Angriff zurückgeschlagen, holen sie ihn ein und sammeln neu. Hunger treibt die ganze Besatzung früher hinaus (wer ihre Vorratskammer zerstört, erzwingt einen verfrühten Angriff), nicht mehr Einzelne.
+- Wellen bleiben ein Merkmal einzelner Regionen (`waves` im KI-Profil, heute nur Oberons Hyperaggression); das Verhalten nach Region kommt später.
+- **Arbeiter** (Imps und die Handwerker der Gegner) kämpfen nur gegen die Arbeiter der anderen Seite und fliehen vor allen anderen; Berserk hebt das auf.
+- Offen: Die Gegner wirtschaften noch abstrakt (Nahrung); als Nächstes graben ihre Arbeiter selbst nach Gold und bezahlen damit Räume und Rekruten, wie der Spieler.
+
 ## Höhlen spüren *(Nutzer, November 2026: „Imps sind erfahrene Gräber, die merken, wenn sie sich auf einen Hohlraum zugraben“)*
 - Unentdeckte Höhlen sehen aus wie Fels, auch ihr Wasser (vorher sah man Höhlenwasser durch die Wand, sobald der Nebel dort aufhellte). Markierungen und Klicks auf getarnte Höhlenfelder verhalten sich wie auf Fels, auch in 3D (vorher verriet eine Lücke in den Markierungen die Höhle).
 - Steht ein Imp vor der letzten Wand zu einer unentdeckten Höhle, hört er den Hohlraum und gräbt nicht weiter: Alle Markierungen entlang dieser Höhle verschwinden, eine Meldung sagt es. Markiert der Spieler die Stelle erneut, bricht der Imp durch (`breakIn`). Wer durchbricht, bekommt „Höhle entdeckt“ (mit Wasser oder ohne), die ganze Höhle wird sichtbar.

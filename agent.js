@@ -182,7 +182,8 @@
   }
   function settle(){ try{ if(typeof updateUI==='function'&&typeof state!=='undefined'&&state&&screen==='level') updateUI(); }catch(e){} }
   // one picture, drawn now (for a screenshot by the browser around it)
-  function draw(){ const was=noDraw; noDraw=false; try{ if(typeof renderFrame==='function') renderFrame(performance.now()); } finally{ noDraw=was; } return 'gezeichnet'; }
+  let drawing=false;
+  function draw(){ const was=noDraw; noDraw=false; drawing=true; try{ if(typeof renderFrame==='function') renderFrame(performance.now()); } finally{ noDraw=was; drawing=false; } return 'gezeichnet'; }
   function errors(){ return (typeof errorCounts!=='undefined'&&Object.keys(errorCounts).length)?JSON.stringify(errorCounts):'keine Fehler'; }
 
   function start(opts){
@@ -212,7 +213,7 @@
   ].join('\n'); }
 
   const api={ start, stop, help, look, observe, press, choose, focus, type, key, tile, drag, place, step, draw, errors, history, replay,
-    get on(){ return on; }, get noDraw(){ return on&&noDraw; } };
+    get on(){ return on; }, get noDraw(){ return on&&noDraw; }, get drawing(){ return drawing; } };
   window.DLAgent=api;
   if(/[?&]agent\b/.test(location.search)) window.addEventListener('load',()=>{ start(); console.log('DLAgent bereit: DLAgent.help()'); });
 })();

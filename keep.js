@@ -15,7 +15,7 @@ const AI_PROFILES={
                rooms:['dormitory','arena','hatchery','dormitory','forge','library'] },
   fortified: { workers:3, label:'Verschanzt: wartet auf den Angriff', aggression:0.15, speed:0.9, coordination:0.9, patience:1.5, maxRooms:7,
                rooms:['dormitory','forge','hatchery','dormitory','storage','arena','library'] },
-  hyper:     { workers:0, label:'Hyperaggressiv und reagiert auf dein Handeln', aggression:1.0, speed:1.4, coordination:0.9, patience:0.6, maxRooms:0, reacts:true, rooms:[] },
+  hyper:     { workers:0, label:'Hyperaggressiv und reagiert auf dein Handeln', waves:true, aggression:1.0, speed:1.4, coordination:0.9, patience:0.6, maxRooms:0, reacts:true, rooms:[] },
   greedy:    { workers:3, label:'Geizig: bewacht seinen Schatz und baut aus', aggression:0.25, speed:0.9, coordination:0.7, patience:1.4, maxRooms:5,
                rooms:['storage','forge','dormitory','hatchery','storage'] }
 };
@@ -196,8 +196,7 @@ function keepRecruit(){
   const k=state.keep, w=state.war, mods=waveMods(w), rooms=keepRoomCounts(), prof=k.profile;
   const tiles=heroSpawnTiles(); if(!tiles.length) return false;
   const alive=state.creatures.filter(c=>c.category==='hero'&&!c.unconscious&&!c.held).length;
-  const cap=4+Math.floor(((rooms.dormitory||0))/2)+Math.round(prof.aggression*3);
-  if(alive>=cap) return false;
+  if(alive>=keepCap(rooms,prof)) return false;
   const last=(k.recruited>=k.total-1) && !w.goals;
   const kind=last?'knight':keepPickKind(rooms,mods);
   const arenaBonus=(rooms.arena||0)>=4?1:0;
@@ -215,22 +214,35 @@ function keepRecruit(){
       if(c2){ c2.name=ch.name; c2.maxHp=Math.round(statMaxHp(c2)*1.5); c2.hp=c2.maxHp; c2.inventory=heroGear(ch.kind, c2.level, true, tier); logEvent(`${ch.name} schickt einen Streiter: ${ch.name}!`, tiles[0].x, tiles[0].y); }
     });
   }
-  // the director: attack at once (aggression) or wait at the portal until enough are gathered (coordination)
-  if(Math.random()>=prof.aggression){ h.post={ x:tiles[0].x+randInt(-1,1), y:tiles[0].y+randInt(-1,1) }; }
+  // by default a recruit waits at the portal (user, November 2026: "by default the enemies send no waves, they play like the player"); only a profile
+  // with waves (Oberon's hyper aggression) sends some at once, by its aggression
+  if(!(prof.waves&&Math.random()<prof.aggression)){ h.post={ x:tiles[0].x+randInt(-1,1), y:tiles[0].y+randInt(-1,1) }; }
   return true;
 }
+// how many heroes the keep can hold at once: its barracks
+function keepCap(rooms,prof){ return 4+Math.floor(((rooms.dormitory||0))/2)+Math.round(prof.aggression*3); }
 
-// garrison (heroes with a post) are released as a trupp when enough have gathered, or when the pool is spent
+// The keep plays as the player does: it gathers its army at the portal (training while it waits) and, when its barracks are full and it has waited its
+// patience out, or its pool is spent, it plants its banner in the player's throne room (the same banner as the player's, spells.js): the whole garrison
+// marches. When the attack is beaten back the banner comes down and the keep gathers again.
+const KEEP_FULL_WAIT=300;       // ticks a full garrison trains before it goes (times the profile's patience)
 function keepDirector(){
-  const k=state.keep, prof=k.profile;
+  const k=state.keep, prof=k.profile, b=state.banners&&state.banners.good;
+  if(b){
+    const out=state.creatures.some(c=>c.category==='hero'&&!c.post&&!c.unconscious&&!c.removed&&!c.guardRoot);
+    if(!out){ state.banners.good=null; logEvent('Der Angriff der Gegner ist zurückgeschlagen, sie holen ihr Banner ein.', b.x, b.y); }
+    return;
+  }
   const garrison=state.creatures.filter(c=>c.category==='hero'&&c.post&&!c.unconscious);
   if(!garrison.length) return;
-  const need=Math.max(1,Math.round(2+(1-prof.coordination)*6));
-  const spent=k.recruited>=k.total;
-  k.spentFor=spent?(k.spentFor||0)+1:0;
-  if(garrison.length>=need || (spent && k.spentFor>20*prof.patience)){
+  const full=garrison.length>=keepCap(keepRoomCounts(),prof), spent=k.recruited>=k.total;
+  k.fullFor=(full||spent)?(k.fullFor||0)+20:0;
+  if(k.fullFor>=KEEP_FULL_WAIT*prof.patience*(spent&&!full?0.5:1)){
+    const th=tilesOfRoom('throne'); if(!th.length) return;
+    const mid=th[Math.floor(th.length/2)];
+    placeBanner('good',mid.x,mid.y); k.fullFor=0;
     garrison.forEach(c=>{ c.post=null; });
-    const t=heroSpawnTiles()[0]; if(t) logEvent(`Die Gegner sammeln sich und rücken mit ${garrison.length} Mann vor!`, t.x, t.y);
+    logEvent(`Die Gegner pflanzen ihr Banner in euren Thronsaal und greifen mit ${garrison.length} Mann an!`, mid.x, mid.y);
   }
 }
 
@@ -280,7 +292,7 @@ function keepGarrison(c){
   if(k.food>0){ k.food=Math.max(0,k.food-KEEP_UPKEEP); c.hungry=0; }
   else {
     c.hungry=(c.hungry||0)+1; c.state='hungry';
-    if(c.hungry>KEEP_STARVE_TICKS){ c.post=null; c.hungry=0; logEvent('Hungrige Gegner verlassen den Posten und marschieren los!', c.x, c.y); return false; }
+    if(c.hungry>KEEP_STARVE_TICKS&&!(state.banners&&state.banners.good)){ c.hungry=0; k.fullFor=1e6; logEvent('Der Hunger treibt die Gegner zum Angriff!', c.x, c.y); }       // hunger drives the whole garrison out under the banner (keepDirector), not one by one
   }
   if(r.dormitory && c.hp<c.maxHp) c.hp=Math.min(c.maxHp,c.hp+0.04*Math.min(3,r.dormitory/3));
   if(r.arena && k.food>0 && (c.level||1)<MAX_LEVEL){

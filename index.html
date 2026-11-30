@@ -507,6 +507,7 @@
         <div id="menu-spells" class="menuPanel dkPane tiles" hidden>
           <button id="summonBtn" class="tile" data-hint="summon"><span class="ti">👹</span><span class="tn">Imp</span><span class="tc" id="summonCost">frei</span></button>
           <button id="retreatBtn" class="tile" data-hint="retreat"><span class="ti">↩</span><span class="tn">Rückzug</span><span class="tc">frei</span></button>
+          <button id="bannerBtn" class="tile" data-hint="banner"><span class="ti">🚩</span><span class="tn">Banner</span><span class="tc">200</span></button>
           <button id="berserkBtn" class="tile" data-hint="berserk"><span class="ti">💢</span><span class="tn">Berserk</span><span class="tc">frei</span></button>
           <button id="pickBtn" class="tile" data-hint="pick"><span class="ti">✋</span><span class="tn">Aufheben</span><span class="tc">frei</span></button>
           <button id="possessBtn" class="tile" data-hint="possess"><span class="ti">👁️</span><span class="tn">Besessenheit</span><span class="tc">frei</span></button>
@@ -1129,6 +1130,10 @@ function moraleOf(c){
   return Math.max(0, Math.min(100, Math.round(m)));
 }
 
+// The workers of both sides (imps; the good side's craftsmen): they fight only the other side's workers and run from everything else (user, November 2026);
+// berserk (the spell, or foes in the throne room) makes them stand against anyone
+const isLaborer=c=>!!c&&(!c.kind||c.kind==='imp'||c.category==='worker');
+const laborerAvoids=(c,o)=>isLaborer(c)&&!(c.berserkTicks>0)&&!isLaborer(o);       // c runs from o and does not pick it as a target
 // Wann zieht sich eine Kreatur zurueck?
 function shouldFlee(c){
   if(c.berserkTicks>0) return false;       // berserk: to the death
@@ -1177,7 +1182,7 @@ function tickCombat(c){
   if(c.desperate>0) c.desperate--;
   else if(shouldFlee(c)){
     // a threat is one that can actually get at us: an intruder behind water or rock a few tiles away does not stop the work (the imps used to freeze for good)
-    const threat=state.creatures.concat(state.imps).filter(o=> o!==c && !o.held && !o.unconscious && areHostile(o,c) && Math.abs(o.x-c.x)+Math.abs(o.y-c.y)<=5 && canReach(o,c,10))
+    const threat=state.creatures.concat(state.imps).filter(o=> o!==c && !o.held && !o.unconscious && areHostile(o,c) && (!isLaborer(c)||laborerAvoids(c,o)) && Math.abs(o.x-c.x)+Math.abs(o.y-c.y)<=5 && canReach(o,c,10))
       .sort((p,q)=>(Math.abs(p.x-c.x)+Math.abs(p.y-c.y))-(Math.abs(q.x-c.x)+Math.abs(q.y-c.y)))[0];
     if(threat){
       c.fightTarget=null;
@@ -1383,7 +1388,7 @@ function noticesFoe(c,o){
 }
 function pickFightTarget(c){
   let foes=state.creatures.concat(state.imps)
-    .filter(o=> !o.held && (!o.unconscious || o.kind==='dungeonlord') && areHostile(c,o));
+    .filter(o=> !o.held && (!o.unconscious || o.kind==='dungeonlord') && areHostile(c,o) && !laborerAvoids(c,o));
   if(state.arena){}
   else if(c.category==='hero') foes=foes.filter(o=> Math.abs(o.x-c.x)+Math.abs(o.y-c.y)<=HERO_AGGRO_RADIUS);
   else if(c.category==='boss') foes=foes.filter(o=> Math.abs(o.x-c.x)+Math.abs(o.y-c.y)<=(c.alert?80:7));
@@ -3975,6 +3980,7 @@ function tickCreature(c){
 function tickCreatureOnce(c){
   if(tickCombat(c)) return;
   if(state.arena) return;          // in the arena creatures only fight
+  if(tickRally(c)) return;         // a banner of its side calls it (combat above: it fights whatever it meets on the way)
   if(c.kind==='fly') tickFly(c);
   else if(BEAST_KINDS.has(c.kind)) tickHound(c);
   else if(c.kind==='warlock' || HORDE_KINDS.has(c.kind) || c.corrupted) tickWarlock(c);
@@ -3983,6 +3989,29 @@ function tickCreatureOnce(c){
   else if(c.category==='hero') tickHero(c);
   else if(c.category==='worker') keepTickWorker(c);
   else if(c.category==='boss') tickBoss(c);
+}
+
+// Who answers a banner: a creature that wants to fight (it can fight, is no worker, keeps its courage, is not starving or worn out); not the Dungeon Lord
+// (he keeps the throne), not one bound to a guard post or a root. The good side's heroes follow their banner by marching (tickHero), see keep.js.
+function wantsRally(c){
+  const sp=SPECIES[c.kind]||{};
+  if(!sp.canFight||isLaborer(c)||c.kind==='dungeonlord'||c.unconscious||c.held||c.imprisoned||c.guardRoot) return false;
+  if(c.post||c.guardPost) return false;
+  if(c.needsFood&&c.hunger!==undefined&&c.hunger<HUNGER_MAX*0.2) return false;
+  if(Number.isFinite(c.energy)&&c.energy<ENERGY_MAX*0.15) return false;
+  return moraleOf(c)>=45;
+}
+function tickRally(c){
+  const b=state.banners&&state.banners[factionOf(c)==='good'?'good':'evil'];
+  if(!b||factionOf(c)==='good'||!wantsRally(c)) { if(c.state==='rallying'||c.state==='rallied'){ c.state='idle'; c.path=[]; } return false; }
+  const d=Math.abs(c.x-b.x)+Math.abs(c.y-b.y);
+  if(d<=2){ c.path=[]; c.state='rallied'; return true; }
+  if(c.state==='rallying'&&c.path&&c.path.length&&c.rallyFor===b.tick){ stepAlong(c); return true; }
+  if((c.rallyRetry||0)>state.tickCount&&c.rallyFor===b.tick) return false;
+  const res=bfsFind(c.x,c.y,(x,y)=>Math.abs(x-b.x)+Math.abs(y-b.y)<=2&&!tileOccupied(x,y,c))||bfsFind(c.x,c.y,(x,y)=>Math.abs(x-b.x)+Math.abs(y-b.y)<=2);
+  c.rallyFor=b.tick;
+  if(!res||!res.path.length){ c.rallyRetry=state.tickCount+60; return false; }       // no way there (yet): back to its own life, a look again later
+  c.path=res.path; c.state='rallying'; stepAlong(c); return true;
 }
 
 // Bosses guard their home; the boss of a level hunts thieves once alerted, a corrupted one stays near its home and fights.
@@ -6316,6 +6345,7 @@ function drawOverlay3d(){
   }
 }
 function draw(){
+  if(window.DLAgent&&DLAgent.noDraw&&!DLAgent.drawing) return;       // the agent mode draws only when asked (DLAgent.draw)
   if(!view3dOn || !View3D.ready){
     // in 2D the hand is the mouse cursor itself: a still picture of what a click would do (hand.js)
     if(typeof HandArt!=='undefined'&&!panDrag){ if(OPTIONS.hand!==false&&boardPointer){ const hc=handContext(Math.floor(boardPointer.x/(TILE*zoom)+camX),Math.floor(boardPointer.y/(TILE*zoom)+camY)), cur=HandArt.cursor(hc.pose,hc.color); if(canvas.style.cursor!==cur) canvas.style.cursor=cur; } else if(canvas.style.cursor.startsWith('url')) canvas.style.cursor=''; }
@@ -6607,6 +6637,7 @@ function draw2d(){
   };
 
   placeGood('gold', state.gold, (slot,amount)=> drawSlots(Array(amount).fill('🪙'), slot.x, slot.y, false));
+  if(state.banners){ if(state.banners.evil) drawEmoji('🚩',state.banners.evil.x,state.banners.evil.y,false); if(state.banners.good) drawEmoji('🏳️',state.banners.good.x,state.banners.good.y,false); }       // the banners of both sides
   placeGood('ore', state.ore||0, (slot,amount)=> drawSlots(Array(amount).fill(ORE_EMOJI), slot.x, slot.y, false));
   placeGood('iron', state.iron||0, (slot,amount)=> drawSlots(Array(amount).fill(INGOT_EMOJI), slot.x, slot.y, false));
   state.storageContents=storageContents;
@@ -7567,7 +7598,7 @@ async function save(){
       researchExhaustedLogged: state.researchExhaustedLogged,
       ore: state.ore,
       iron: state.iron,
-      storageFilters: state.storageFilters,
+      storageFilters: state.storageFilters, banners: state.banners||null,
       smelters: state.smelters,
       forges: state.forges,
       beetleSpawnTimer: state.beetleSpawnTimer,
@@ -7666,7 +7697,7 @@ async function load(){
       });
       const corpses=(data.corpses||[]).map(c=>({ id:c.id, x:c.x, y:c.y, decayTimer: c.decayTimer!==undefined?c.decayTimer:CORPSE_DECAY_TICKS, reservedBy:null }));
       corpseIdCounter=data.corpseIdCounter || corpses.length;
-      state={ grid, imps, creatures, gold:data.gold||0, eventLog: data.eventLog || [], flySpawnTimer: data.flySpawnTimer || randInt(30,60), hatcheries, tickCount: data.tickCount || 0, paydayTimer: data.paydayTimer || PAYDAY_INTERVAL, corpses, libraryBooks: data.libraryBooks || {}, warlockSpawnTimer: data.warlockSpawnTimer || randInt(40,70), allowCorpseFeeding: data.allowCorpseFeeding!==undefined ? data.allowCorpseFeeding : true, looseItems: (data.looseItems||[]).map(it=>({...it, reservedBy:null})), effects:[], researchExhaustedLogged: !!data.researchExhaustedLogged, ore: data.ore||0, iron: data.iron||0, storageFilters: data.storageFilters||{}, storageWarnings:{}, forges: data.forges||{}, arenas:{}, beetleSpawnTimer: data.beetleSpawnTimer||randInt(80,140), houndSpawnTimer: data.houndSpawnTimer||randInt(90,160), war: Object.assign(newWar(), data.war||{}),
+      state={ grid, imps, creatures, gold:data.gold||0, eventLog: data.eventLog || [], flySpawnTimer: data.flySpawnTimer || randInt(30,60), hatcheries, tickCount: data.tickCount || 0, paydayTimer: data.paydayTimer || PAYDAY_INTERVAL, corpses, libraryBooks: data.libraryBooks || {}, warlockSpawnTimer: data.warlockSpawnTimer || randInt(40,70), allowCorpseFeeding: data.allowCorpseFeeding!==undefined ? data.allowCorpseFeeding : true, looseItems: (data.looseItems||[]).map(it=>({...it, reservedBy:null})), effects:[], researchExhaustedLogged: !!data.researchExhaustedLogged, ore: data.ore||0, iron: data.iron||0, storageFilters: data.storageFilters||{}, banners: data.banners||null, storageWarnings:{}, forges: data.forges||{}, arenas:{}, beetleSpawnTimer: data.beetleSpawnTimer||randInt(80,140), houndSpawnTimer: data.houndSpawnTimer||randInt(90,160), war: Object.assign(newWar(), data.war||{}),
         smelters: Object.fromEntries(Object.entries(data.smelters||{}).map(([k,v])=>[k,{...v, workers:{bellows:[], anvil:[], bench:[]}}])) };
       return true;
     }
@@ -9009,6 +9040,7 @@ document.querySelectorAll('.roomBtn').forEach(btn=>{
 });
 
 document.getElementById('retreatBtn').addEventListener('click',()=>godSpellSet('retreat'));
+document.getElementById('bannerBtn').addEventListener('click',()=>godSpellSet('banner'));
 document.getElementById('berserkBtn').addEventListener('click',()=>godSpellSet('berserk'));
 document.getElementById('summonBtn').addEventListener('click', ()=>{
   const cost=summonCost();

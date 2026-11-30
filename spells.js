@@ -4,14 +4,28 @@
 // Besides, whenever enemies stand in the throne room, all imps go berserk by themselves; a Ludus scroll that calls an imp makes it berserk too (it is gone after the bout).
 const GOD_SPELLS={
   retreat:{ name:'Rückzug', range:3, cooldown:300, color:'#6aa8ff' },       // color: the glow of the hand while it aims the spell (hand.js)
-  berserk:{ name:'Berserk', range:2, cooldown:200, color:'#ff2a18' }
+  berserk:{ name:'Berserk', range:2, cooldown:200, color:'#ff2a18' },
+  banner:{ name:'Banner', range:0, cooldown:0, cost:2, color:'#e8c040' }       // cost in gold units (a unit shows as 100)
 };
+// The banner (user, November 2026, after the playtests: "a spell: one pays gold, places a banner as a rally point; creatures that want to fight go to it and
+// attack everything on their way; a banner on the enemy's throne room is the final attack"). One banner per side; set again it moves, on itself it is taken in.
+// The good side plants the same banner (keep.js): that is how its army marches, the player's way.
+function placeBanner(side,x,y){
+  const b=(state.banners=state.banners||{});
+  if(b[side]&&b[side].x===x&&b[side].y===y){ b[side]=null; return 'taken'; }
+  b[side]={ x, y, tick:state.tickCount };
+  return 'placed';
+}
+function bannerTargetOk(x,y){
+  const t=inBounds(x,y)&&state.grid[y][x];
+  return !!t&&fogSeen(t)&&!isHidden(x,y)&&t.type==='floor';
+}
 let godSpell=null;                 // the campaign spell that is chosen and waits for a target tile
 function godSpellSet(id){
   godSpell=(godSpell===id)?null:id;
   if(godSpell){ if(typeof pickMode!=='undefined'&&pickMode){ cancelHeldEntity(); exitPickMode(); } possessMode=false; document.getElementById('possessBtn').classList.remove('active'); buildMode=null; document.querySelectorAll('.roomBtn').forEach(b=>b.classList.remove('active')); }
-  document.querySelectorAll('.tile[data-hint="retreat"],.tile[data-hint="berserk"]').forEach(b=>b.classList.toggle('active',b.dataset.hint===godSpell));
-  setInspect(godSpell?`${GOD_SPELLS[godSpell].name}: auf ein Feld klicken (Reichweite ${GOD_SPELLS[godSpell].range}).`:'');
+  document.querySelectorAll('.tile[data-hint="retreat"],.tile[data-hint="berserk"],.tile[data-hint="banner"]').forEach(b=>b.classList.toggle('active',b.dataset.hint===godSpell));
+  setInspect(!godSpell?'':godSpell==='banner'?'Banner: auf ein Feld klicken, wo sich eure Kämpfer sammeln sollen (auf den Banner selbst: einholen).':`${GOD_SPELLS[godSpell].name}: auf ein Feld klicken (Reichweite ${GOD_SPELLS[godSpell].range}).`);
 }
 const godNear=(x,y,r,list)=>list.filter(c=>!c.removed&&!c.held&&Math.abs(c.x-x)+Math.abs(c.y-y)<=r);
 // Retreat in the campaign: your creatures (and imps) around the tile appear in the throne room
@@ -33,6 +47,17 @@ function godCast(x,y){
   const cool=(state.godCool=state.godCool||{});
   if((cool[id]||0)>state.tickCount){ setInspect('Der Zauber ist noch nicht wieder bereit.'); return; }
   let n=0;
+  if(id==='banner'){
+    const was=state.banners&&state.banners.evil;
+    if(!(was&&was.x===x&&was.y===y)){
+      if(!bannerTargetOk(x,y)){ setInspect('Der Banner braucht freien, gesehenen Boden.'); return; }
+      if((state.gold||0)<GOD_SPELLS.banner.cost){ setInspect(`Der Banner kostet ${gd(GOD_SPELLS.banner.cost)} Gold.`); return; }
+      state.gold-=GOD_SPELLS.banner.cost;
+    }
+    const r=placeBanner('evil',x,y), portal=state.grid[y][x].room==='portal';
+    logEvent(r==='taken'?'Der Banner ist eingeholt, die Kreaturen kehren zurück.':portal?'Der Banner steht im Weltportal: der letzte Angriff!':'Der Banner steht: wer kämpfen will, sammelt sich dort.',x,y);
+    godSpell=null; document.querySelectorAll('.tile[data-hint="banner"]').forEach(b=>b.classList.remove('active')); setInspect(''); draw(); updateUI(); return;
+  }
   if(id==='retreat') n=spellRetreatCampaign(x,y);
   else if(id==='berserk') n=spellBerserk(x,y,state.creatures.concat(state.imps).filter(c=>factionOf(c)==='evil'),400);
   if(!n){ setInspect('Hier gibt es kein Ziel für diesen Zauber.'); return; }
