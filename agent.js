@@ -32,7 +32,9 @@
     for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(fogSeen(g[y][x])){ x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); y1=Math.max(y1,y); }
     if(x1<0) return { rows:[], legend:'' };
     const letters={ throne:'T', portal:'P', entrance:'E', bridge:'=' }, used={};
-    Object.keys(ROOM_TYPES).forEach(k=>{ if(letters[k]) return; let c=k[0].toUpperCase(); if(Object.values(letters).includes(c)) c=k[1].toUpperCase(); if(Object.values(letters).includes(c)) c=k[2].toUpperCase(); letters[k]=c; });
+    const taken=new Set(['I','C','L','H','W','X','#','%','$','*','~','+']);       // the units' letters and the map's own marks are not given to rooms
+    Object.values(letters).forEach(c=>taken.add(c));
+    Object.keys(ROOM_TYPES).forEach(k=>{ if(letters[k]) return; const c=[...(k+'abcdefghjkmnopqrsuvyz').toUpperCase()].find(ch=>/[A-Z]/.test(ch)&&!taken.has(ch)); letters[k]=c||'?'; taken.add(c); });
     const who={};
     const put=(o,ch)=>{ const x=Math.round(o.x), y=Math.round(o.y); if(!inBounds(x,y)) return; who[y*W+x]=ch; };
     state.imps.forEach(i=>put(i,'i'));

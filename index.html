@@ -2105,7 +2105,8 @@ function grantXp(actor, amount){
     spawnEffect('levelup', actor.x, actor.y);
     if(actor.category==='humanoid') logWork(actor, 'Stufenaufstieg'); // Aufstieg ist eine Leistung
     const gained=ABILITY_LEVELS.indexOf(actor.level)>=0 ? (SPECIES_ABILITIES[actor.kind]||[])[ABILITY_LEVELS.indexOf(actor.level)] : null;
-    if(gained && ABILITIES[gained]) logEvent(`${actorLabel(actor)} beherrscht nun "${ABILITIES[gained].name}"!`, actor.x, actor.y);
+    if(!playerSees(actor)){}       // the enemy's growth out of sight is not told (playtests: messages from far beyond the player's sight)
+    else if(gained && ABILITIES[gained]) logEvent(`${actorLabel(actor)} beherrscht nun "${ABILITIES[gained].name}"!`, actor.x, actor.y);
     else logEvent(`${actorLabel(actor)} ist auf Stufe ${actor.level} aufgestiegen!`, actor.x, actor.y);
   }
 }
@@ -2257,7 +2258,7 @@ function applyRecipe(actor, rec, x, y){
     const cave=neighbors(x,y).find(([nx,ny])=>hiddenCave(nx,ny));
     if(cave){
       const wet=markCaveDiscovered(cave[0], cave[1]);
-      logEvent(wet?'Höhle entdeckt: ihr seid in einen Hohlraum mit Wasser durchgebrochen.':'Höhle entdeckt: ihr seid in einen Hohlraum durchgebrochen.', x, y);
+      if(factionOf(actor)!=='good') logEvent(wet?'Höhle entdeckt: ihr seid in einen Hohlraum mit Wasser durchgebrochen.':'Höhle entdeckt: ihr seid in einen Hohlraum durchgebrochen.', x, y);
     }
     return;
   }
@@ -7505,6 +7506,8 @@ const FIRST_LURE={ fly:'Euer Schlafsaal hat eine Fliege angelockt.', beetle:'Ein
   troll:'Die Hitze von Esse und Schmelze hat einen Troll angelockt.', skeleton:'Aus einer Leiche hat sich ein Skelett erhoben.', zombie:'Aus einer Leiche ist ein Zombie auferstanden.' };
 // A tile reserved by an imp that no longer works on it (dead, carried off, run away, on another task) is freed again (playtests: a tunnel stayed unclaimed for
 // 3000 ticks while seven imps stood idle: its tiles were held by reservations nobody would ever use)
+// whether the player can see a creature now: his own always, the other side's only in the light
+const playerSees=c=>factionOf(c)!=='good'||!state.vis||!!state.vis[Math.round(c.y)*WORLD_COLS+Math.round(c.x)];
 function sweepReservations(){
   const busy=new Map(state.imps.map(i=>[i.id,i]));
   const uses=(i,x,y)=>[i.digTile,i.claimTile,i.buildTile,i.wallTile,i.feedTile,i.cargoTile,i.targetPile,i.corpseTile,i.itemTile].some(t=>t&&t.x===x&&t.y===y);
@@ -9016,7 +9019,7 @@ window.addEventListener('mouseup', e=>{
   const end = inBounds(x,y) ? {x,y} : dragCurrent;
   const isSingleTile = end.x===dragStart.x && end.y===dragStart.y;
 
-  if(isSingleTile){
+  if(isSingleTile && !(buildMode && ROOM_TYPES[buildMode] && dragMode)){       // (in a build mode a single tile is a room order like a frame: playtests could not lay a bridge tile by tile)
     handleSingleClick(dragStart.x, dragStart.y);
   } else if(buildMode && ROOM_TYPES[buildMode] && dragMode){
     const x0=Math.min(dragStart.x,end.x), x1=Math.max(dragStart.x,end.x);
@@ -9024,13 +9027,15 @@ window.addEventListener('mouseup', e=>{
     const wantQueue = dragMode==='mark';
     const def=ROOM_TYPES[buildMode];
     let changed=0;
+    for(let pass=0; pass<(buildMode==='bridge'?Math.max(x1-x0,y1-y0)+1:1); pass++)       // a bridge grows from the shore: a tile may join one queued in an earlier pass
     for(let yy=y0; yy<=y1; yy++){
       for(let xx=x0; xx<=x1; xx++){
         const t=state.grid[yy][xx];
         if(buildMode==='bridge'){
+          if(pass>0 && !wantQueue) continue;
           const eligible = t.type==='water' && !isHidden(xx,yy) && neighbors(xx,yy).some(([nx,ny])=>{
             const nt=state.grid[ny][nx];
-            return (nt.type==='floor' && nt.owned) || nt.room==='bridge';
+            return (nt.type==='floor' && nt.owned) || nt.room==='bridge' || nt.queuedRoom==='bridge';
           });
           if(wantQueue){
             if(eligible && !t.queuedRoom && state.gold>=def.costPerTile){ state.gold-=def.costPerTile; t.queuedRoom='bridge'; changed++; }
