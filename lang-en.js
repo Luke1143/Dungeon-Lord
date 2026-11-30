@@ -1383,4 +1383,5 @@ i18nRegister({"Thronsaal":"Throne Room",
 "Die Gegner haben euren Thronsaal entdeckt und tragen ihr Banner hinein!":"The enemy has found your throne room and carries its banner into it!",
 "Die Gegner schicken einen Späher aus.":"The enemy sends out a scout.",
 "Die Gegner pflanzen ihr Banner an den Rand eures Gebiets und rücken mit {0} Mann vor!":"The enemy plants its banner at the edge of your land and advances with {0} men!",
-"Die Gegner rücken mit ihrem Banner tiefer in euer Gebiet vor!":"The enemy advances its banner deeper into your land!"});
+"Die Gegner rücken mit ihrem Banner tiefer in euer Gebiet vor!":"The enemy advances its banner deeper into your land!",
+"Gold {0}":"Gold {0}"});

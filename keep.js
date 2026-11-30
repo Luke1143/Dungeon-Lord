@@ -60,10 +60,47 @@ function initKeep(rt, mods, builder){
   const id=rt.ai||'cautious', prof=AI_PROFILES[id];
   state.war.poolTotal=keepPoolTotal(mods);
   const plan=keepRoomPlan(rt, mods);
-  state.keep={ profileId:id, profile:prof, recruited:0, total:keepPoolTotal(mods), food:2+mods.size, timer:Math.round(KEEP_FIRST_RECRUIT/prof.speed),
+  state.keep={ profileId:id, profile:prof, recruited:0, total:keepPoolTotal(mods), food:2+mods.size, gold:KEEP_START_GOLD+mods.size, timer:Math.round(KEEP_FIRST_RECRUIT/prof.speed),
     buildTimer:Math.round(KEEP_BUILD_BASE/(prof.speed*1.5)), builder:!!builder && plan.length>0, plan, roomsBuilt:0, rootGuards:0, boost:1, log:[] };
   // a developed region starts with part of its keep already standing
-  if(state.keep.builder) for(let i=0;i<Math.min(plan.length,Math.max(0,mods.waves-3));i++){ if(keepPlanRoom()) keepFinishJob(state.keep.job); }
+  if(state.keep.builder) for(let i=0;i<Math.min(plan.length,Math.max(0,mods.waves-3));i++){ state.keep.gold+=6; if(keepPlanRoom()) keepFinishJob(state.keep.job); }       // (those cost nothing: the gold comes with them)
+}
+
+// The keep's gold (user, November 2026: the factions compete for gold and ground, and their growth brings them together): it starts with a little,
+// pays for its rooms (a unit a tile, as the player) and its recruits, and its workers dig gold veins they have seen and carry the gold home to the portal.
+// Knowing no vein, they dig into the unknown. So the keep grows towards the gold, and sooner or later towards the player.
+const KEEP_START_GOLD=4, KEEP_RECRUIT_GOLD=1, KEEP_GOLD_STOCK=20;       // the workers dig until the keep holds this much
+function keepRoomCost(job){ return job?job.w*job.h:6; }
+// what the keep wants gold for next: the next room of its plan, else the next recruit
+function keepGoldNeed(){
+  const k=state.keep; if(!k) return 0;
+  if(k.builder&&!k.job&&k.roomsBuilt<k.plan.length) return 6;
+  return k.recruited<k.total?KEEP_RECRUIT_GOLD:0;
+}
+// a worker's gold run: carry what it holds to the portal; else pick up loose gold off the player's ground; else dig the nearest vein its side has seen;
+// else go and look. Returns true while it has something to do.
+function keepGoldRun(c){
+  const k=state.keep, g=state.grid, portal=heroSpawnTiles();
+  if(c.carryGold){
+    if(portal.some(p=>Math.abs(c.x-p.x)+Math.abs(c.y-p.y)<=1)){ k.gold+=c.carryGold; c.carryGold=0; c.state='idle'; return true; }
+    const res=bfsFind(c.x,c.y,(x,y)=>portal.some(p=>Math.abs(x-p.x)+Math.abs(y-p.y)<=1));
+    if(res&&res.path.length){ c.path=res.path; c.state='carrying'; stepAlong(c); return true; }
+    return false;
+  }
+  if((k.gold||0)>=Math.max(KEEP_GOLD_STOCK,keepGoldNeed())){       // enough in hand: look for the next vein if none is known, else rest
+    const known=g.some((row,y)=>row.some((t,x)=>t.type==='rock'&&t.gold&&t.seenGood&&!t.reinforced));
+    if(known){ c.scout=null; return false; }
+    if(!c.scout) c.scout={}; c.state='scouting'; heroScout(c); return true;
+  }
+  const here=g[c.y][c.x];
+  if(here.goldPile&&!here.owned&&!here.goodRoom&&!here.hoard){ const n=Math.min(here.goldPile,2); here.goldPile-=n; c.carryGold=n; c.scout=null; return true; }
+  const pile=bfsFind(c.x,c.y,(x,y)=>{ const t=g[y][x]; return t.goldPile>0&&!t.owned&&!t.hoard&&!t.goodRoom&&t.room!=='portal'&&t.seenGood; });
+  if(pile&&pile.path.length<60){ c.path=pile.path; c.state='fetching'; stepAlong(c); return true; }
+  let vein=null;
+  for(let y=1;y<WORLD_ROWS-1;y++) for(let x=1;x<WORLD_COLS-1;x++){ const t=g[y][x]; if(t.type==='rock'&&t.gold&&t.seenGood&&!t.reinforced){ const d=Math.abs(x-c.x)+Math.abs(y-c.y); if(!vein||d<vein.d) vein={ x, y, d }; } }
+  if(vein){ c.scout=null; const goal=(x,y)=>x===vein.x&&y===vein.y; c.state='mining'; heroDig(c,goal); if(c.siege){ c.siege=null; } return true; }
+  if(!c.scout) c.scout={};
+  heroScout(c); return true;
 }
 
 // choose a site for the next room next to the keep (rock only, never against the player's dungeon); the workers carve and build it
@@ -72,6 +109,7 @@ function keepPlanRoom(){
   if(k.roomsBuilt>=k.plan.length) return false;
   const type=k.plan[k.roomsBuilt];
   const [w,h]= (type==='storage'||type==='dormitory') ? [3,2] : [2,2];
+  if((k.gold||0)<w*h) return false;       // the room is paid for when it is planned (a unit a tile)
   const seeds=keepTiles(); if(!seeds.length) return false;
   const g=state.grid;
   const free=(x,y)=>{
@@ -88,7 +126,7 @@ function keepPlanRoom(){
     let ok=true;
     for(let y=y0;y<y0+h&&ok;y++) for(let x=x0;x<x0+w;x++) if(!free(x,y)){ ok=false; break; }
     if(!ok) continue;
-    k.job={ x0, y0, w, h, type, progress:0 };
+    k.job={ x0, y0, w, h, type, progress:0 }; k.gold-=w*h;
     return true;
   }
   return false;
@@ -130,8 +168,9 @@ function keepTickWorker(c){
     }
     return;
   }
-  // 2. the current building site: dig it out, then build
-  const job=k.job; if(!job){ c.state='idle'; return; }
+  // 2. the current building site: dig it out, then build; without one, gold
+  const job=k.job; if(!job){ if(!keepGoldRun(c)) c.state='idle'; return; }
+  if(c.carryGold&&keepGoldRun(c)) return;
   const sites=keepSiteTiles(job), isRock=p=>g[p.y][p.x].type==='rock';
   if(sites.some(isRock)){
     const adj=sites.find(p=>isRock(p)&&Math.abs(c.x-p.x)+Math.abs(c.y-p.y)===1);
@@ -341,7 +380,7 @@ function tickKeep(){
   if(k.recruited<k.total){
     k.timer--;
     if(k.timer<=0){
-      if(k.food>=1 && keepRecruit()){ k.food-=1; k.timer=Math.round(KEEP_RECRUIT_BASE/(prof.speed*k.boost)); }
+      if(k.food>=1 && (k.gold||0)>=KEEP_RECRUIT_GOLD && keepRecruit()){ k.food-=1; k.gold-=KEEP_RECRUIT_GOLD; k.timer=Math.round(KEEP_RECRUIT_BASE/(prof.speed*k.boost)); }
       else k.timer=15;
     }
   }
@@ -355,6 +394,6 @@ function keepSummaryParts(){
   const names=KEEP_ROOM_NAMES;
   const parts=Object.keys(r).map(t=>`${names[t]||t} ${r[t]}`);
   const wk=keepWorkers().length, food=Math.floor(k.food);
-  return [`${k.recruited}/${k.total} Rekruten`].concat(wk?[`Handwerker ${wk}`]:[],[`Nahrung ${food}`],parts);
+  return [`${k.recruited}/${k.total} Rekruten`].concat(wk?[`Handwerker ${wk}`]:[],[`Nahrung ${food}`],[`Gold ${gd(k.gold||0)}`],parts);
 }
 const keepSummary=()=>keepSummaryParts().join(' · ');
