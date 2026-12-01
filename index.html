@@ -570,6 +570,11 @@ if(!window.storage){
 const SPEED_FACTOR=5;
 const PAN_SPEED=14;
 
+// costs per tile (user's room list, December 2026): gold in units of 100, some rooms also metal (iron bars from the store)
+const roomCanPay=def=>state.gold>=def.costPerTile && (state.iron||0)>=(def.ironPerTile||0);
+const roomPay=def=>{ state.gold-=def.costPerTile; state.iron=(state.iron||0)-(def.ironPerTile||0); };
+const roomRefund=def=>{ state.gold+=def.costPerTile; state.iron=(state.iron||0)+(def.ironPerTile||0); };
+const roomCostText=def=>(def.costPerTile?gd(def.costPerTile):(def.ironPerTile?'':'frei'))+(def.ironPerTile?(def.costPerTile?' + ':'')+def.ironPerTile+' Metall':'');
 const ROOM_TYPES={
   throne:    { label:'Thronsaal',   costPerTile:0, color:'#4a1f3d', icon:null },
   entrance:  { label:'Eingang',     costPerTile:0, color:'#2f4d2f', icon:null },
@@ -579,15 +584,15 @@ const ROOM_TYPES={
   hatchery:  { label:'Hühnerfarm',  costPerTile:1, color:'#5a5424', icon:null },
   bridge:    { label:'Brücke',      costPerTile:1, color:'#5c4530', icon:null },
   smelter:   { label:'Schmelze',    costPerTile:1, color:'#5c2f24', icon:null },
-  forge:     { label:'Schmiede',    costPerTile:1, color:'#4a3520', icon:null },
-  arena:     { label:'Arena',       costPerTile:1, color:'#5a2a2a', icon:null },
-  prison:    { label:'Gefängnis',   costPerTile:1, color:'#34343c', icon:null },
+  forge:     { label:'Schmiede',    costPerTile:2, color:'#4a3520', icon:null },
+  arena:     { label:'Arena',       costPerTile:5, color:'#5a2a2a', icon:null },
+  prison:    { label:'Gefängnis',   costPerTile:2, ironPerTile:1, color:'#34343c', icon:null },
   armory:    { label:'Rüstkammer',  costPerTile:1, color:'#55504a', icon:null },
-  tavern:    { label:'Taverne',     costPerTile:1, color:'#4a3220', icon:null },
-  graveyard: { label:'Friedhof',    costPerTile:1, color:'#2e2a20', icon:null },
-  guardpost: { label:'Wachposten',  costPerTile:1, color:'#46464e', icon:null },
-  training:  { label:'Trainingskammer', costPerTile:1, color:'#6a5a38', icon:null },
-  temple:    { label:'Tempel',      costPerTile:1, color:'#7a766e', icon:null },
+  tavern:    { label:'Taverne',     costPerTile:2, color:'#4a3220', icon:null },
+  graveyard: { label:'Friedhof',    costPerTile:3, color:'#2e2a20', icon:null },
+  guardpost: { label:'Wachposten',  costPerTile:0, color:'#46464e', icon:null },
+  training:  { label:'Trainingskammer', costPerTile:3, color:'#6a5a38', icon:null },
+  temple:    { label:'Tempel',      costPerTile:5, color:'#7a766e', icon:null },
   portal:    { label:'Weltportal',  costPerTile:0, color:'#5a1a1a', icon:null }
 };
 
@@ -604,15 +609,33 @@ const RESEARCH_TOPICS=[
   // The sight of a fallen hero gives the idea of a prison
   // each idea comes from seeing a reason for the room
   { id:'armory', label:'Rüstkammer', unlocksRoom:'armory', trigger:(x,y)=> state.looseItems.some(it=>it.kind==='equipment' && it.x===x && it.y===y) },
-  { id:'graveyard', label:'Friedhof', unlocksRoom:'graveyard', trigger:(x,y)=> state.corpses.some(c=>c.x===x && c.y===y) },
-  { id:'tavern', label:'Taverne', unlocksRoom:'tavern', trigger:(x,y)=> state.creatures.some(c=>c.faction==='evil' && c.happiness!==undefined && c.happiness<45 && Math.round(c.x)===x && Math.round(c.y)===y) },
-  { id:'training', label:'Trainingskammer', unlocksRoom:'training', trigger:(x,y)=> state.creatures.some(c=>c.faction==='evil' && (c.kind==='ork'||c.kind==='troll'||c.kind==='dungeonlord') && Math.round(c.x)===x && Math.round(c.y)===y && c.state==='wandering') },
+  // a room may need several things studied (user's room list, December 2026): parts, each with a count of different objects; trigger gives the
+  // studied object's key (one object counts once)
+  { id:'graveyard', label:'Friedhof', unlocksRoom:'graveyard', parts:[ { id:'corpse', label:'Leichen', n:5, trigger:(x,y)=>keyOfCorpseAt(x,y,()=>true) } ] },
+  { id:'tavern', label:'Taverne', unlocksRoom:'tavern', parts:[
+    { id:'unhappy', label:'unzufriedene Kreatur', n:1, trigger:(x,y)=>keyOfCreatureAt(x,y,c=>c.faction==='evil' && c.category==='humanoid' && c.happiness!==undefined && c.happiness<45) },
+    { id:'chicken', label:'Huhn', n:1, trigger:(x,y)=>keyOfChickenAt(x,y) } ] },
+  { id:'training', label:'Trainingskammer', unlocksRoom:'training', parts:[ { id:'warrior', label:'Krieger', n:2, trigger:(x,y)=>keyOfCreatureAt(x,y,c=>c.faction==='evil' && WARRIOR_KINDS.has(c.kind)) } ] },
+  { id:'arena', label:'Arena', unlocksRoom:'arena', parts:[ { id:'infight', label:'von Verbündeten Erschlagene', n:1, trigger:(x,y)=>keyOfCorpseAt(x,y,c=>c.byAlly) } ] },
   { id:'temple', label:'Tempel', unlocksRoom:'temple', trigger:(x,y)=> state.creatures.some(c=>c.faction==='evil' && c.loyalty!==undefined && c.loyalty<55 && Math.round(c.x)===x && Math.round(c.y)===y) },
-  { id:'guardpost', label:'Wachposten', unlocksRoom:'guardpost', trigger:(x,y)=> state.creatures.some(c=>c.faction==='good' && !c.unconscious && state.grid[Math.round(c.y)][Math.round(c.x)].owned && Math.round(c.x)===x && Math.round(c.y)===y) },
+  { id:'guardpost', label:'Wachposten', unlocksRoom:'guardpost', parts:[ { id:'armed', label:'Kreatur mit Waffe und Rüstung', n:1, trigger:(x,y)=>keyOfCreatureAt(x,y,c=>c.faction==='evil' && hasWeaponAndArmor(c)) } ] },
   { id:'prison', label:'Gefängnis', unlocksRoom:'prison',
     trigger:(x,y)=> state.creatures.some(c=>c.unconscious && c.faction==='good' && c.kind!=='dungeonlord' && Math.round(c.x)===x && Math.round(c.y)===y) }
 ];
 
+const WARRIOR_KINDS=new Set(['ork','troll','darkknight','werewolf','demon','dungeonlord','skeleton','barbarian','knight']);       // who counts as a warrior for the training room's idea
+const keyOfCreatureAt=(x,y,f)=>{ const c=state.creatures.find(c=>Math.round(c.x)===x && Math.round(c.y)===y && !c.unconscious && f(c)); return c?'k'+c.id:null; };
+const keyOfCorpseAt=(x,y,f)=>{ const c=state.corpses.find(c=>c.x===x && c.y===y && f(c)); return c?'c'+c.id:null; };
+const keyOfChickenAt=(x,y)=>{ for(const h of Object.values(state.hatcheries||{})) for(const ch of h.chickens||[]) if(ch.x===x && ch.y===y) return 'h'+ch.id; return null; };
+const hasWeaponAndArmor=c=>{ const ds=(c.inventory||[]).map(instDef).filter(Boolean); return ds.some(d=>d.type==='weapon') && ds.some(d=>d.type==='armor'); };
+const topicParts=t=>t.parts||[{ id:'seen', label:t.label, n:1, trigger:(x,y)=>t.trigger(x,y)?x+','+y:null }];
+const topicStudied=(t,p)=>((state.studies||{})[t.id]||{})[p.id]||[];
+// the key of something on this tile a scholar could still study for the topic (a part not yet complete, an object not yet counted), or null
+function topicKeyAt(t,x,y){
+  for(const p of topicParts(t)){ const done=topicStudied(t,p); if(done.length>=p.n) continue;
+    const k=p.trigger(x,y); if(k && !done.includes(k)) return { part:p.id, key:k }; }
+  return null;
+}
 function isTopicUnlocked(id){
   return Object.values(state.libraryBooks).some(b=>b.topicId===id);
 }
@@ -1107,7 +1130,7 @@ function killCreature(c, killer){
   dropLoot(c);
   state.creatures=state.creatures.filter(o=>o!==c);
   state.imps=state.imps.filter(o=>o!==c);
-  state.corpses.push({ id: corpseIdCounter++, x:c.x, y:c.y, kind:c.kind, level:c.level, decayTimer:CORPSE_DECAY_TICKS, reservedBy:null });
+  state.corpses.push({ id: corpseIdCounter++, x:c.x, y:c.y, kind:c.kind, level:c.level, decayTimer:CORPSE_DECAY_TICKS, reservedBy:null, byAlly:!!(killer && killer!==c && factionOf(killer)===factionOf(c)) });       // (killed by its own side: the arena's idea)
   logEvent(`${actorLabel(c)} wurde erschlagen.`, c.x, c.y);
 }
 
@@ -4359,7 +4382,8 @@ function overlooks(c,key){
 function checkInspirationHere(w){
   for(const topic of RESEARCH_TOPICS){
     if(isTopicClaimed(topic.id)) continue;
-    if((topic.trigger(w.x,w.y) || neighbors(w.x,w.y).some(([nx,ny])=> topic.trigger(nx,ny))) && !overlooks(w,'T'+topic.id)) return topic;
+    const at=[[w.x,w.y]].concat(neighbors(w.x,w.y)).map(([x,y])=>topicKeyAt(topic,x,y)).find(Boolean);
+    if(at && !overlooks(w,'T'+topic.id)) return Object.assign({ topic },at);
   }
   return null;
 }
@@ -4367,7 +4391,7 @@ function checkInspirationHere(w){
 function findInspirationTarget(w){
   const openTopics=RESEARCH_TOPICS.filter(t=>!isTopicClaimed(t.id));
   if(!openTopics.length) return null;
-  return bfsFind(w.x, w.y, (x,y)=> openTopics.some(t=> t.trigger(x,y) || neighbors(x,y).some(([nx,ny])=>t.trigger(nx,ny))));
+  return bfsFind(w.x, w.y, (x,y)=> openTopics.some(t=> topicKeyAt(t,x,y) || neighbors(x,y).some(([nx,ny])=>topicKeyAt(t,nx,ny))));
 }
 
 // A scribe sometimes writes down what it can do (one of its known abilities) and rarely a new idea that fits its kind: an ability book for the shelf.
@@ -4409,6 +4433,7 @@ function completeResearch(w){
 }
 
 function refreshRoomButtons(){
+  document.querySelectorAll('.roomBtn[data-room]').forEach(b=>{ const def=ROOM_TYPES[b.dataset.room], tc=b.querySelector('.tc'); if(def&&tc) tc.textContent=roomCostText(def); });       // the price from the table
   RESEARCH_TOPICS.forEach(topic=>{
     if(!topic.unlocksRoom) return;
     const btn=document.querySelector(`.roomBtn[data-room="${topic.unlocksRoom}"]`);
@@ -4444,7 +4469,7 @@ function handleDemolishClick(x,y){
   if(t.room==='bridge'){ t.type='water'; t.owned=false; t.room=null; }
   else { t.room=null; }
   t.queuedRoom=null; t.reserved=null;
-  state.gold+=refund;
+  state.gold+=refund; if(def&&def.ironPerTile) state.iron=(state.iron||0)+def.ironPerTile;
   selectedRoomTiles=null;
   setInspect(refund>0 ? `Gebäude abgerissen. ${gd(refund)} Gold zurückerstattet.` : 'Gebäude abgerissen.');
   draw(); updateUI(); markDirty();
@@ -4906,10 +4931,10 @@ function tickWarlock(w){
 
   if(w.state==='seekingInspiration'){
     if(!anyResearchLeft()){ w.state='wandering'; return; }
-    const topic=checkInspirationHere(w);
-    if(topic){
-      // Erst einmal genauer hinsehen - die Idee kommt nicht sofort
-      w.state='examining'; w.examineTopic=topic.id; w.examineTimer=randInt(6,12); w.path=[];
+    const found=checkInspirationHere(w);
+    if(found){
+      // first a closer look: the idea does not come at once
+      w.state='examining'; w.examineTopic=found.topic.id; w.examinePart=found.part; w.examineKey=found.key; w.examineTimer=randInt(6,12); w.path=[];
       return;
     }
     if(!w.path.length){
@@ -4926,10 +4951,14 @@ function tickWarlock(w){
     if(w.examineTimer<=0){
       const topic=RESEARCH_TOPICS.find(t=>t.id===w.examineTopic);
       if(topic && !isTopicClaimed(topic.id)){
-        w.pendingTopic=topic.id;
-        logEvent(`${w.name} hat eine Idee: ${topic.label}!`, w.x, w.y);
+        const st=state.studies||(state.studies={}), byT=st[topic.id]||(st[topic.id]={}), list=byT[w.examinePart]||(byT[w.examinePart]=[]);
+        if(w.examineKey && !list.includes(w.examineKey)) list.push(w.examineKey);
+        const parts=topicParts(topic), done=parts.every(p=>topicStudied(topic,p).length>=p.n);
+        if(done){ w.pendingTopic=topic.id; logEvent(`${w.name} hat eine Idee: ${topic.label}!`, w.x, w.y); }
+        else { const p=parts.find(p=>p.id===w.examinePart)||parts[0];
+          logEvent(`${w.name} untersucht für eine Idee (${topic.label}): ${p.label} ${Math.min(p.n,topicStudied(topic,p).length)}/${p.n}.`, w.x, w.y); }
       }
-      w.examineTopic=null;
+      w.examineTopic=null; w.examinePart=null; w.examineKey=null;
       w.state='wandering';
     }
     return;
@@ -5065,8 +5094,8 @@ function siteSpot(w,h,taken){
   return null;
 }
 function placeSites(list){
-  const taken=[]; state.sites=[];
-  (list||[]).forEach(s=>{
+  const taken=[], area=s=>(s.size||[4,3])[0]*(s.size||[4,3])[1]; state.sites=[];
+  (list||[]).slice().sort((a,b)=>area(b)-area(a)).forEach(s=>{       // the biggest first: on a crowded map the small ones still fit
     const [w,h]=s.size||[4,3], at=siteSpot(w,h,taken); if(!at) return;
     taken.push(at);
     const tiles=[];
@@ -7754,7 +7783,7 @@ async function save(){
       researchExhaustedLogged: state.researchExhaustedLogged,
       ore: state.ore,
       iron: state.iron,
-      storageFilters: state.storageFilters, banners: state.banners||null, kindsSeen: state.kindsSeen||{}, sites: state.sites||[],
+      storageFilters: state.storageFilters, banners: state.banners||null, kindsSeen: state.kindsSeen||{}, sites: state.sites||[], studies: state.studies||{},
       smelters: state.smelters,
       forges: state.forges,
       beetleSpawnTimer: state.beetleSpawnTimer,
@@ -7854,7 +7883,7 @@ async function load(){
       });
       const corpses=(data.corpses||[]).map(c=>({ id:c.id, x:c.x, y:c.y, decayTimer: c.decayTimer!==undefined?c.decayTimer:CORPSE_DECAY_TICKS, reservedBy:null }));
       corpseIdCounter=data.corpseIdCounter || corpses.length;
-      state={ grid, imps, creatures, gold:data.gold||0, eventLog: data.eventLog || [], flySpawnTimer: data.flySpawnTimer || randInt(30,60), hatcheries, tickCount: data.tickCount || 0, paydayTimer: data.paydayTimer || PAYDAY_INTERVAL, corpses, libraryBooks: data.libraryBooks || {}, warlockSpawnTimer: data.warlockSpawnTimer || randInt(40,70), allowCorpseFeeding: data.allowCorpseFeeding!==undefined ? data.allowCorpseFeeding : true, looseItems: (data.looseItems||[]).map(it=>({...it, reservedBy:null})), effects:[], researchExhaustedLogged: !!data.researchExhaustedLogged, ore: data.ore||0, iron: data.iron||0, storageFilters: data.storageFilters||{}, banners: data.banners||null, kindsSeen: data.kindsSeen||{}, sites: data.sites||[], storageWarnings:{}, forges: data.forges||{}, arenas:{}, beetleSpawnTimer: data.beetleSpawnTimer||randInt(80,140), houndSpawnTimer: data.houndSpawnTimer||randInt(90,160), war: Object.assign(newWar(), data.war||{}),
+      state={ grid, imps, creatures, gold:data.gold||0, eventLog: data.eventLog || [], flySpawnTimer: data.flySpawnTimer || randInt(30,60), hatcheries, tickCount: data.tickCount || 0, paydayTimer: data.paydayTimer || PAYDAY_INTERVAL, corpses, libraryBooks: data.libraryBooks || {}, warlockSpawnTimer: data.warlockSpawnTimer || randInt(40,70), allowCorpseFeeding: data.allowCorpseFeeding!==undefined ? data.allowCorpseFeeding : true, looseItems: (data.looseItems||[]).map(it=>({...it, reservedBy:null})), effects:[], researchExhaustedLogged: !!data.researchExhaustedLogged, ore: data.ore||0, iron: data.iron||0, storageFilters: data.storageFilters||{}, banners: data.banners||null, kindsSeen: data.kindsSeen||{}, sites: data.sites||[], studies: data.studies||{}, storageWarnings:{}, forges: data.forges||{}, arenas:{}, beetleSpawnTimer: data.beetleSpawnTimer||randInt(80,140), houndSpawnTimer: data.houndSpawnTimer||randInt(90,160), war: Object.assign(newWar(), data.war||{}),
         smelters: Object.fromEntries(Object.entries(data.smelters||{}).map(([k,v])=>[k,{...v, workers:{bellows:[], anvil:[], bench:[]}}])) };
       { const th=tilesOfRoom('throne'); if(th.length) throneAt={ x:th[Math.floor(th.length/2)].x, y:th[Math.floor(th.length/2)].y }; }       // (not saved: found again from the map)
       return true;
@@ -8977,26 +9006,26 @@ function handleSingleClick(x,y){
         return (nt.type==='floor' && nt.owned) || nt.room==='bridge';
       });
       if(eligible && !t.queuedRoom){
-        if(state.gold>=def.costPerTile){
-          state.gold-=def.costPerTile;
+        if(roomCanPay(def)){
+          roomPay(def);
           t.queuedRoom='bridge';
           draw(); updateUI(); markDirty();
         }
       } else if(t.queuedRoom==='bridge' && t.reserved===null){
-        state.gold+=def.costPerTile;
+        roomRefund(def);
         t.queuedRoom=null;
         draw(); updateUI(); markDirty();
       }
       return;
     }
     if(t.type==='floor' && t.owned && !t.room && !t.queuedRoom){
-      if(state.gold>=def.costPerTile){
-        state.gold-=def.costPerTile;
+      if(roomCanPay(def)){
+        roomPay(def);
         t.queuedRoom=buildMode;
         draw(); updateUI(); markDirty();
       }
     } else if(t.queuedRoom===buildMode && t.reserved===null){
-      state.gold+=def.costPerTile;
+      roomRefund(def);
       t.queuedRoom=null;
       draw(); updateUI(); markDirty();
     }
@@ -9108,7 +9137,7 @@ function marksReachable(x0,y0,x1,y1){
 }
 // why a room could not be laid out in a frame: the player is told what to do about it (playtests: "no matching tiles" explained nothing)
 function roomRefusal(x0,y0,x1,y1,def,bridge){
-  if(state.gold<def.costPerTile) return `Nicht genug Gold: ${def.label} kostet ${gd(def.costPerTile)} Gold pro Feld.`;
+  if(!roomCanPay(def)) return state.gold<def.costPerTile?`Nicht genug Gold: ${def.label} kostet ${roomCostText(def)} pro Feld.`:`Nicht genug Metall im Lager: ${def.label} kostet ${roomCostText(def)} pro Feld.`;
   let raw=0, rock=0, room=0, water=0;
   for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const t=state.grid[y][x];
     if(t.type==='floor'&&!t.owned) raw++; else if(t.type==='rock') rock++; else if(t.type==='water') water++; else if(t.room||t.queuedRoom) room++; }
@@ -9151,12 +9180,12 @@ window.addEventListener('mouseup', e=>{
             return (nt.type==='floor' && nt.owned) || nt.room==='bridge' || nt.queuedRoom==='bridge';
           });
           if(wantQueue){
-            if(eligible && !t.queuedRoom && state.gold>=def.costPerTile){ state.gold-=def.costPerTile; t.queuedRoom='bridge'; changed++; }
-          } else if(t.queuedRoom==='bridge' && t.reserved===null){ state.gold+=def.costPerTile; t.queuedRoom=null; changed++; }
+            if(eligible && !t.queuedRoom && roomCanPay(def)){ roomPay(def); t.queuedRoom='bridge'; changed++; }
+          } else if(t.queuedRoom==='bridge' && t.reserved===null){ roomRefund(def); t.queuedRoom=null; changed++; }
         } else {
           if(wantQueue){
-            if(t.type==='floor' && t.owned && !t.room && !t.queuedRoom && state.gold>=def.costPerTile){ state.gold-=def.costPerTile; t.queuedRoom=buildMode; changed++; }
-          } else if(t.queuedRoom===buildMode && t.reserved===null){ state.gold+=def.costPerTile; t.queuedRoom=null; changed++; }
+            if(t.type==='floor' && t.owned && !t.room && !t.queuedRoom && roomCanPay(def)){ roomPay(def); t.queuedRoom=buildMode; changed++; }
+          } else if(t.queuedRoom===buildMode && t.reserved===null){ roomRefund(def); t.queuedRoom=null; changed++; }
         }
       }
     }
@@ -10433,9 +10462,11 @@ function startLevel(nodeId){
   spawnDungeonLord();
   applyCarry();
   updateFog();
-  eventIdCounter=0; creatureIdCounter=0; chickenIdCounter=0; corpseIdCounter=0;
+  eventIdCounter=0; chickenIdCounter=0; corpseIdCounter=0;
+  creatureIdCounter=1+Math.max(0,...state.creatures.concat(state.imps).map(c=>c.id||0));       // (not 0: the keep, the beasts, the sites and the lord already have ids)
   selectedRoomTiles=null; lastInspectTile=null; inspectIndex=0;
   document.querySelectorAll('.roomBtn[data-room]').forEach(b=>{ if(RESEARCH_TOPICS.some(t=>t.unlocksRoom===b.dataset.room)) b.hidden=true; });
+  refreshRoomButtons();
   jumpCameraTo(throneAt.x, throneAt.y);
   document.getElementById('levelSubtitle').textContent=`${n.name} (${LOCATION_TYPES[n.type].label}) — Runde ${campaign.round+1}. Erobert das Weltportal, bevor die Helden euren Thronsaal einnehmen`;
   state.war.mods.notes.forEach(t=>logEvent('Gegner: '+t, throneAt.x, throneAt.y));
