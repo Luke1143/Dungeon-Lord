@@ -8,6 +8,8 @@
 | die Welt oder den Gegner | nur auf eigenem oder neutralem Boden | Gold, Gegenstände, Leichen und fremde Wesen aufheben, alles Absetzen, künftige Schadenszauber (`homeOnly:true` in `GOD_SPELLS`) |
 | Angriff | überall | Banner |
 
+Die Hand greift überhaupt nur **eigene Kreaturen, Bewusstlose und Leichen** (dazu Gold und Gegenstände); einen fremden Helden auf den Beinen hebt sie nicht auf (Dezember 2026).
+
 So holt man eigene Kreaturen aus dem Feindgebiet zurück, kann aber kein Gold aus der Schatzkammer der Gegner nehmen und dort nichts hineinzaubern: Der Verteidiger hat mit Zaubern einen kleinen Heimvorteil (`spellGroundOk`, `ownPickAt`).
 
 **Rückzug** (Reichweite 3, Wartezeit 300 Ticks)

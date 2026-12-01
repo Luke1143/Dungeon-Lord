@@ -15,6 +15,11 @@ const ONLY=(process.argv[2]||'').split(',').filter(Boolean), want=n=>!ONLY.lengt
   await p.evaluate(()=>{ setView3d(true); for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){ const t=state.grid[y][x]; if(t.type==='rock'&&neighbors(x,y).some(([a,b])=>state.grid[b][a].type==='floor'&&state.grid[b][a].owned)) t.reinforced=true; } });
   await p.waitForTimeout(2500); await take('dungeon-3d');
   await p.evaluate(c=>{ setZoom(2.5); jumpCameraTo(c.x,c.y); },cam); await p.waitForTimeout(1500); await take('dungeon-3d-near');
+  // gold, ore and iron lying on the corridor up close, from two turns of the camera (they are models in space, they must turn with it)
+  if(want('piles')){ await p.evaluate(c=>{ for(let i=-3;i<=3;i++){ const t=state.grid[c.y][c.x+i]; if(t&&t.type==='floor'){ if(i<0) t.goldPile=1+((i+3)%3); else if(i>0) t.orePile=1+(i%3); } } state.iron=(state.iron||0)+3; setZoom(3.5); jumpCameraTo(c.x,c.y); },cam);
+    await p.waitForTimeout(1500); await take('piles-3d-a'); await p.evaluate(()=>{ View3D.yaw+=1.3; }); await p.waitForTimeout(1200); await take('piles-3d-b'); await p.evaluate(()=>{ View3D.yaw-=1.3; }); }
+  // the creature list: one portrait per kind, drawn from the kind's own figure
+  if(want('creature-list')){ await p.click('.dkTab[data-menu="creatures"]'); await p.waitForTimeout(600); await take('creature-list',{ x:10, y:240, width:270, height:300 }); }
   // bedrock up close (it must read as stone, not as empty space), in 3D and 2D
   if(want('bedrock')){ const bk=await p.evaluate(()=>{ let best=null; for(let y=2;y<WORLD_ROWS-2;y++) for(let x=2;x<WORLD_COLS-2;x++){ if(state.grid[y][x].type!=='bedrock') continue; let n=0; for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++) if(state.grid[y+dy][x+dx].type==='bedrock') n++; if(!best||n>best.n) best={ x, y, n }; } return best; });
     if(bk){ await p.evaluate(b=>{ setZoom(2.5); jumpCameraTo(b.x,b.y); },bk); await p.waitForTimeout(1500); await take('bedrock-3d');

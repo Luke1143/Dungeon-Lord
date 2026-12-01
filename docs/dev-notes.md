@@ -255,9 +255,11 @@ Alles wird live mit der Web-Audio-API erzeugt (gefilterte Rauschstöße und Tön
 - Die Arten werden nach Gewicht absteigend geprüft; sobald ein Gewicht die beste Punktzahl nicht mehr schlagen kann, endet die Suche (spart Wegsuchen).
 - Feindliche Räume werden als Ganzes erobert (`enemyRoomTiles`, `state.roomClaims`): ein gemeinsamer Arbeitsvorrat, so groß wie alle Felder zusammen.
 
-## 1.28e Weiche Bewegung und Grundfels (Dezember 2026)
+## 1.28e Weiche Bewegung, Haufen, Porträts, Grundfels (Dezember 2026)
 - Die Logik bewegt in Schüben (Bewegungsbudget, Feldkosten, mehrere Schritte je Tick). Die gezeichnete Figur läuft deshalb die Felder ab, die die Logik betreten hat (`noteStep` in `stepAlong`, Warteschlange in `MOTION`), statt dem aktuellen Feld in gerader Linie nachzulaufen: keine abgeschnittenen Ecken, keine übersprungenen Felder.
 - Tempo = das Schritttempo der letzten Ticks (`pace`), etwas schneller bei Rückstand, etwas langsamer kurz vor dem Ende; die Geschwindigkeit selbst ändert sich sanft. Ein Sprung über mehr als ein Feld (Teleport, Hand, Laden) wird nicht gelaufen. In der Pause steht die Figur. Test: `tests/motion.js`.
+- Gold-, Erz- und Eisenhaufen sind in 3D kleine Modelle im Raum (`MODELS.coin0..2`, `ore0..2`, `ingot` in `view3d.js`, je Platz eine Variante und Drehung), keine Bildtafeln mehr: Sie drehen sich mit der Kamera. In 2D bleiben die Pixelbilder.
+- Die Kreaturenliste zeigt je Art die SVG-Figur eines Mitglieds (`uiPortrait` mit Beispiel), pixelskaliert wie in der Welt; das alte Pixelsprite nur für Arten ohne Figur.
 - Grundfels hat eine eigene Textur (`TILEGEN` `bedrock`: kalter, kantiger Basalt mit tiefen Fugen), in 2D, 3D und unter dem Nebel.
 
 ## 1.29 Freundschaften und Rivalitäten

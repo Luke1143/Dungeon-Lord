@@ -23,7 +23,7 @@ const UI_HINTS={
   berserk:['Berserk','Betroffene Kreaturen in Reichweite 2 kämpfen bis in den Tod und ziehen sich nicht zurück. Wartezeit 200 Ticks. Stehen Feinde im Thronsaal, werden alle Imps von selbst berserk. Wirkt nur auf eigene Kreaturen, dafür überall.'],
   demolish:['Abreißen','Reißt einen Raum ab. Die Kosten werden voll erstattet.'],
   summon:['Imp beschwören','Ein neuer Imp gräbt, baut und trägt. Jeder weitere kostet mehr.'],
-  pick:['Aufheben','Hebt einen Imp, eine Kreatur oder eine Leiche auf und setzt sie anderswo ab. Eigene Kreaturen überall, alles andere und das Absetzen nur auf eigenem oder neutralem Boden.'],
+  pick:['Aufheben','Hebt eigene Imps und Kreaturen, Bewusstlose oder Leichen auf und setzt sie anderswo ab. Eigene Kreaturen überall, alles andere und das Absetzen nur auf eigenem oder neutralem Boden.'],
   possess:['Besessenheit','Übernimm ein Wesen und steuere es selbst, auch in der Ich-Perspektive.']
 };
 function uiTab(name){
@@ -98,8 +98,15 @@ function uiDismissEvent(id){
   panel.querySelector('.evPrev').addEventListener('click',()=>page(1)); panel.querySelector('.evNext').addEventListener('click',()=>page(-1));
 })();
 // ---- creatures as portraits ----
-function uiPortrait(kind,size){
+// A kind drawn with an SVG figure shows one of its own (sample: a member of the group), pixel-scaled like in the world; the legacy pixel sprite only for kinds without one
+const UI_PORTRAITS=new Map();
+function uiPortrait(kind,size,sample){
   const c=document.createElement('canvas'); c.width=c.height=size; c.className='portrait';
+  if(sample&&typeof SvgFigures!=='undefined'&&SvgFigures.active(kind)){
+    try{ const extra=kind==='imp'?null:(typeof ZOO!=='undefined'&&ZOO[kind]&&ZOO[kind].humanoid?equipLook(sample):undefined), key=kind+'|'+(sample.id||0)+'|'+JSON.stringify(extra||null)+'|'+size;
+      let src=UI_PORTRAITS.get(key); if(!src){ src=SvgFigures.iconCanvas(sample,extra,size*2); UI_PORTRAITS.set(key,src); if(UI_PORTRAITS.size>200) UI_PORTRAITS.delete(UI_PORTRAITS.keys().next().value); }
+      const g=c.getContext('2d'); g.imageSmoothingEnabled=true; g.drawImage(src,0,0,size,size); return c; }catch(e){}
+  }
   try{ const cv=spriteCell(spriteCanvas(kind,0,true,true)); const g=c.getContext('2d'); g.imageSmoothingEnabled=false; const s=Math.min(size/cv.width,size/cv.height); g.drawImage(cv,(size-cv.width*s)/2,(size-cv.height*s)/2,cv.width*s,cv.height*s); }catch(e){ const g=c.getContext('2d'); g.font=(size*0.7)+'px serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText((SPECIES[kind]||{}).icon||'❔',size/2,size/2); }
   return c;
 }

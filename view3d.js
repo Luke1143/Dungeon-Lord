@@ -361,12 +361,38 @@ function makeView3D(){
   const CROWN=[[3,6],[5,5],[6,5],[8,6],[3,7],[4,7],[5,6],[6,6],[7,7],[8,7],[3,8],[4,8],[5,8],[6,8],[7,8],[8,8],[3,10],[4,10],[5,10],[6,10],[7,10],[8,10]];
   MODELS.wallBanner0=bannerModel('#9a2424','#5a1414',HORNS);
   MODELS.wallBanner1=bannerModel('#2a4a9a','#16285a',CROWN);
+  // gold, ore and iron lying about (user, December 2026: "flat sprites stand out when the camera turns"): small piles in space, so they turn with the camera.
+  // Several variants each, so that three piles on a tile do not look alike; flat-shaded facets catch the torchlight.
+  const GOLD=()=>new T.MeshLambertMaterial({ color:0xf8d850, emissive:0x2a1c04, flatShading:true }), GOLD_DARK=()=>new T.MeshLambertMaterial({ color:0xc8962a, emissive:0x1c1204, flatShading:true });
+  const coinModel=(seed)=>()=>{
+    const g=new T.Group(), gold=GOLD(), dark=GOLD_DARK(); let r=seed*9301+49297; const rnd=()=>((r=(r*9301+49297)%233280)/233280);
+    const heap=new T.Mesh(new T.CylinderGeometry(0.03,0.15,0.09,7),dark); heap.position.y=0.045; heap.rotation.y=rnd()*3; g.add(heap);
+    const coin=new T.CylinderGeometry(0.06,0.06,0.02,10);
+    for(let i=0;i<7;i++){ const m=new T.Mesh(coin,gold), a=rnd()*Math.PI*2, d=i<2?rnd()*0.04:0.06+rnd()*0.09; m.position.set(Math.cos(a)*d,i<2?0.1+i*0.02:0.012+rnd()*0.05,Math.sin(a)*d); m.rotation.set((rnd()-0.5)*0.9,0,(rnd()-0.5)*0.9); g.add(m); }
+    return g; };
+  const oreModel=(seed)=>()=>{
+    const g=new T.Group(), rock=new T.MeshLambertMaterial({ color:0x9a9088, emissive:0x1a1714, flatShading:true }), rust=new T.MeshLambertMaterial({ color:0xe08040, emissive:0x4a1c06, flatShading:true }); let r=seed*7919+104729; const rnd=()=>((r=(r*9301+49297)%233280)/233280);
+    [[0,0,0.11],[0.12,0.05,0.08],[-0.1,0.07,0.075]].forEach(([x,z,rad],i)=>{ const m=new T.Mesh(new T.DodecahedronGeometry(rad,0),rock); m.position.set(x,rad*0.7,z); m.scale.set(1+rnd()*0.3,0.7+rnd()*0.25,1+rnd()*0.2); m.rotation.set(rnd()*3,rnd()*3,rnd()*3); g.add(m);
+      for(let k=0;k<2;k++){ const f=new T.Mesh(new T.BoxGeometry(0.035,0.035,0.035),rust), a=rnd()*Math.PI*2; f.position.set(x+Math.cos(a)*rad*0.75,rad*(0.9+rnd()*0.4),z+Math.sin(a)*rad*0.75); f.rotation.set(rnd()*3,rnd()*3,0); g.add(f); } });
+    return g; };
+  MODELS.ingot=()=>{
+    const g=new T.Group(), iron=new T.MeshLambertMaterial({ color:0x8d949c, emissive:0x101214, flatShading:true }), top=new T.MeshLambertMaterial({ color:0xa8b0b8, emissive:0x14161a });
+    g.add(box(0.3,0.06,0.14,[iron,iron,top,iron,iron,iron],0,0.03,0)); g.add(box(0.24,0.04,0.1,[iron,iron,top,iron,iron,iron],0,0.08,0));
+    return g; };
+  const PILE_VARIANTS=3;
+  for(let v=0;v<PILE_VARIANTS;v++){ MODELS['coin'+v]=coinModel(v+1); MODELS['ore'+v]=oreModel(v+1); }
+  MODELS.coin=MODELS.coin0; MODELS.ore=MODELS.ore0;
   function takeModel(key){
     const pool=modelPool[key]||(modelPool[key]=[]); const i=modelUsed[key]||0;
     let m=pool[i]; if(!m){ m=MODELS[key](); spriteGroup.add(m); pool.push(m); }
     modelUsed[key]=i+1; m.visible=true; return m;
   }
+  const PILES=new Set(['coin','ore','ingot']);
   function placeModel(it){
+    if(PILES.has(it.key)){       // a pile: where its slot is on the tile (fixed on the ground, not turned to the screen), its own variant and turn, its size
+      const h=Math.abs(Math.round(it.x*73+it.y*151+(it.ox||0)*7+(it.oy||0)*13)), m=takeModel(it.key==='ingot'?'ingot':it.key+(h%PILE_VARIANTS)), k=(it.scale||1)*1.4;
+      m.position.set(it.x+0.5+(it.ox||0)/32*0.8,0,it.y+0.5+(it.oy||0)/32*0.8); m.rotation.set(0,(h%360)*Math.PI/180,0); m.scale.set(k,k,k); return;
+    }
     const m=takeModel(it.key);
     if(it.wall){ m.position.set(it.x+0.5+it.wall.dx*0.5,0,it.y+0.5+it.wall.dy*0.5); m.rotation.y=Math.atan2(-it.wall.dx,-it.wall.dy); return; }   // hung on the wall face (dx,dy point to the wall)
     const f=it.face||{ dx:0, dz:1 };

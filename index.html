@@ -7404,7 +7404,7 @@ function renderCreatureList(){
   groups.forEach(group=>{
     const busy=group.members.filter(group.busy), idle=group.members.length-busy.length;
     const b=document.createElement('button'); b.className='tile creatureTile';
-    const pic=(typeof uiPortrait==='function')?uiPortrait(group.key,40):null; if(pic){ pic.className+=' ti'; b.appendChild(pic); }
+    const pic=(typeof uiPortrait==='function')?uiPortrait(group.key,40,group.members[0]):null; if(pic){ pic.className+=' ti'; b.appendChild(pic); }
     const n=document.createElement('span'); n.className='tn'; n.textContent=group.label; b.appendChild(n);
     const c=document.createElement('span'); c.className='tc'; c.innerHTML=`${group.members.length} <small class="cIdle">${idle}</small><small class="cBusy">${busy.length}</small>`; b.appendChild(c);
     b.title=`${group.label}: ${group.members.length} (${idle} untätig, ${busy.length} bei der Arbeit)`;
@@ -8934,9 +8934,11 @@ function handlePickClick(x,y){
   if(!inBounds(x,y)) return;
   if(!spellGroundOk(x,y) && (heldEntity || !ownPickAt(x,y))){ setInspect(heldEntity?'Absetzen geht nur auf eigenem oder neutralem Boden.':'Auf feindlichem Boden greift die Hand nur eigene Kreaturen.'); holdInspect(2500); return; }
   if(!heldEntity){
-    const imp=state.imps.find(i=>i.x===x && i.y===y);
+    // the hand takes one's own creatures, the unconscious (to carry them off) and the dead; a foreign creature on its feet it does not (user, December 2026)
+    const imp=state.imps.find(i=>i.x===x && i.y===y && factionOf(i)==='evil');
     if(imp){ heldEntity={kind:'imp', obj:imp}; imp.held=true; setInspect(`Ihr haltet ${imp.name} (Imp) in der Hand — klickt, um sie/ihn abzusetzen.`); draw(); return; }
-    const creature=state.creatures.find(c=>c.x===x && c.y===y);
+    const here=state.creatures.filter(c=>c.x===x && c.y===y), creature=here.find(c=>(factionOf(c)==='evil'&&!c.imprisoned)||c.unconscious);
+    if(!creature && here.length){ setInspect('Die Hand greift nur eigene Kreaturen, Bewusstlose und Leichen.'); holdInspect(2500); return; }
     if(creature){
       if(isPossessed(creature)) endPossession();
       heldEntity={kind:creature.kind, obj:creature}; creature.held=true;

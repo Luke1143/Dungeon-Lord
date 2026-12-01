@@ -36,7 +36,15 @@ const { open, buildScene, GAME, finish }=require('./lib');
       handlePickClick(e.x,e.y); const dropped=!heldEntity;
       if(heldEntity){ heldEntity.obj.held=false; heldEntity=null; } pickMode=false;
       state.godCool={}; godSpell='retreat'; godCast(e.x,e.y); const cast=(state.godCool.retreat||0)>state.tickCount; godSpell=null;
-      return { took, own, dropped, cast, gold:state.gold-gold0 }; },r);
+      // on own ground the hand takes no foreign creature on its feet, but an unconscious one
+      let o=null; for(let yy=1;yy<WORLD_ROWS-1&&!o;yy++) for(let xx=1;xx<WORLD_COLS-1&&!o;xx++){ const t=g[yy][xx]; if(t.type==='floor'&&t.owned&&!busy(xx,yy)&&!t.goldPile&&!state.corpses.some(c=>c.x===xx&&c.y===yy)) o={ x:xx, y:yy }; }
+      const foe=createHero('knight',o.x,o.y); state.creatures.push(foe);
+      pickMode=true; heldEntity=null; handlePickClick(o.x,o.y); const foeTaken=!!heldEntity; if(heldEntity){ if(heldEntity.obj) heldEntity.obj.held=false; heldEntity=null; }
+      foe.unconscious=true; handlePickClick(o.x,o.y); const downTaken=!!heldEntity&&heldEntity.obj===foe; if(heldEntity){ heldEntity.obj.held=false; heldEntity=null; } pickMode=false;
+      state.creatures=state.creatures.filter(c=>c!==foe);
+      return { took, own, dropped, cast, foeTaken, downTaken, gold:state.gold-gold0 }; },r);
+    if(home.foeTaken) fail+='the hand took a foreign creature on its feet; ';
+    if(!home.downTaken) fail+='the hand did not take an unconscious foe; ';
     if(home.took) fail+='the hand took gold from the enemy\'s ground; ';
     if(!home.own) fail+='the hand did not pick up an own imp on the enemy\'s ground; ';
     if(home.dropped) fail+='the hand put something down on the enemy\'s ground; ';
