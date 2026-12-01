@@ -16,6 +16,7 @@ function carveNatural(g,x,y){
 function carveRect(g,x0,y0,x1,y1){ for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++) carveNatural(g,x,y); }
 // a walker from (x,y) to (tx,ty) with jogs, `w` tiles wide
 function carveTunnel(g,x,y,tx,ty,w,jog){
+  x=Math.round(x); y=Math.round(y); tx=Math.round(tx); ty=Math.round(ty);       // (whole tiles: with map sizes that vary per place, a share of the height is a fraction)
   for(let guard=0; guard<600 && (x!==tx||y!==ty); guard++){
     carveRect(g,x,y,x+w-1,y+w-1);
     if(Math.random()<jog){ if(Math.random()<0.5) y+=Math.random()<0.5?1:-1; else x+=Math.random()<0.5?1:-1; }

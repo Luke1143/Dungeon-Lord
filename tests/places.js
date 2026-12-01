@@ -10,7 +10,7 @@ const { open, buildScene, finish }=require('./lib');
       total++; cnt[P.mods.length]=(cnt[P.mods.length]||0)+1;
       if(P.mods.length>4) bad.push('too many mods');
       P.mods.forEach(m=>{ const t=PLACES.AXES[m.axis][m.id]; if(!t||!t.ready) bad.push('unready '+m.id); (t.excludes||[]).forEach(x=>{ if(x===P.biome||P.mods.some(o=>o.id===x)) bad.push('excluded '+m.id+'+'+x); }); }); }); }
-    const starts=[]; world.nodes.forEach(n=>{ if(!LOCATION_TYPES[n.type].playable) return; try{ startLevel(n.id); for(let i=0;i<20;i++) gameTick(); if(!state.war.recipe) starts.push('no recipe '+n.id); }catch(e){ starts.push(n.id+': '+e.message); } });
+    const starts=[]; world.nodes.forEach(n=>{ if(!LOCATION_TYPES[n.type].playable) return; try{ startLevel(n.id); for(let i=0;i<20;i++) gameTick(); if(!state.war.recipe) starts.push('no recipe '+n.id); }catch(e){ starts.push(n.id+': '+e.message+' @ '+(e.stack||'').split('\n').slice(1,7).join(' < ')); } });
     return { bad:bad.slice(0,5), cnt, total, starts:starts.slice(0,5) }; });
   // cursed: a corpse nobody buries rises as a neutral undead that fights
   const cu=await p.evaluate(()=>{ buildScene(); setSpeed(0); state.war.recipe.mods.push({ axis:'biomeMod', id:'cursed' }); state.allowCorpseFeeding=false;

@@ -18,12 +18,12 @@ const UI_HINTS={
   training:['Trainingskammer','Kreaturen üben hier und sammeln Erfahrung.'],
   temple:['Tempel','Ein Ort der Andacht für die Kreaturen.'],
   bathhouse:['Badehaus','Ein Imp heizt den Ofen ein; im warmen Bad erholen sich die Kreaturen, heilen und werden zufriedener.'],
-  retreat:['Rückzug','Teleportiert deine Kreaturen in Reichweite 3 in den Thronsaal. Wartezeit 300 Ticks.'],
+  retreat:['Rückzug','Teleportiert deine Kreaturen in Reichweite 3 in den Thronsaal. Wartezeit 300 Ticks. Nur auf eigenem oder neutralem Boden.'],
   banner:['Banner','Pflanzt für 200 Gold einen Banner auf gesehenen Boden. Kreaturen, die kämpfen wollen, laufen hin und greifen unterwegs alles an. Im Weltportal ist er der letzte Angriff. Ein Klick auf den Banner holt ihn ein.'],
-  berserk:['Berserk','Betroffene Kreaturen in Reichweite 2 kämpfen bis in den Tod und ziehen sich nicht zurück. Wartezeit 200 Ticks. Stehen Feinde im Thronsaal, werden alle Imps von selbst berserk.'],
+  berserk:['Berserk','Betroffene Kreaturen in Reichweite 2 kämpfen bis in den Tod und ziehen sich nicht zurück. Wartezeit 200 Ticks. Stehen Feinde im Thronsaal, werden alle Imps von selbst berserk. Nur auf eigenem oder neutralem Boden.'],
   demolish:['Abreißen','Reißt einen Raum ab. Die Kosten werden voll erstattet.'],
   summon:['Imp beschwören','Ein neuer Imp gräbt, baut und trägt. Jeder weitere kostet mehr.'],
-  pick:['Aufheben','Hebt einen Imp, eine Kreatur oder eine Leiche auf und setzt sie anderswo ab.'],
+  pick:['Aufheben','Hebt einen Imp, eine Kreatur oder eine Leiche auf und setzt sie anderswo ab. Nur auf eigenem oder neutralem Boden.'],
   possess:['Besessenheit','Übernimm ein Wesen und steuere es selbst, auch in der Ich-Perspektive.']
 };
 function uiTab(name){

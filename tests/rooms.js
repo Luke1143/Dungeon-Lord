@@ -92,7 +92,7 @@ const { open, buildScene, finish }=require('./lib');
   console.log('  bath '+JSON.stringify(ba));
   // an enemy room is taken as a whole: no tile of it is ours until all are, and then all at once
   const cl=await p.evaluate(()=>{ buildScene(); setSpeed(0); state.creatures=state.creatures.filter(c=>c.kind==='dungeonlord');
-    const g=state.grid, s=g.flatMap((row,y)=>row.map((t,x)=>({t,x,y}))).find(o=>o.t.room==='storage'); const tiles=[];
+    const g=state.grid, s=g.flatMap((row,y)=>row.map((t,x)=>({t,x,y}))).find(o=>{ for(let y=o.y;y<o.y+3;y++) for(let x=o.x;x<o.x+3;x++) if(!g[y]||!g[y][x]||g[y][x].room!=='storage') return false; return true; }); const tiles=[];       // (a 3x3 wholly inside the storeroom)
     for(let y=s.y;y<s.y+3;y++) for(let x=s.x;x<s.x+3;x++){ Object.assign(g[y][x],{ room:null, owned:false, goodRoom:'hatchery', enemy:true, seen:true }); tiles.push(g[y][x]); }
     roomsMemo=null; let partial=false, done=0;
     const edge=tiles.map(t=>{ const y=g.findIndex(r=>r.includes(t)), x=g[y].indexOf(t); return neighbors(x,y).find(([nx,ny])=>g[ny][nx].owned&&g[ny][nx].type==='floor'); }).find(Boolean);

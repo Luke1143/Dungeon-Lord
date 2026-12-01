@@ -36,7 +36,7 @@ Du testest „Dungeon Lord“, ein Aufbau- und Strategiespiel: Du bist ein dunkl
 ## Krieg
 - Die Gegner haben eine eigene **Burg** am Portal: Handwerker bauen Räume, holen Gold, Rekruten warten am Portal und trainieren. Sie schicken **keine Wellen**: Sie sehen nur, was sie selbst erkundet haben, schicken einen **Späher**, und wenn ihre Kaserne voll ist und sie dich gefunden haben, pflanzen sie ihr **Banner** und greifen geschlossen an.
 - Dein **Banner** (Zauber, 200 Gold) ist ein Sammelpunkt auf gesehenem Boden: Kreaturen, die kämpfen wollen, laufen hin und greifen unterwegs alles an. Im Weltportal ist er der letzte Angriff. Ein Klick auf den Banner holt ihn ein.
-- **Rückzug** und **Berserk** sind weitere Zauber; mit **Aufheben** trägst du Wesen, mit **Besessenheit** steuerst du eines selbst.
+- **Rückzug** und **Berserk** sind weitere Zauber; mit **Aufheben** trägst du Wesen, mit **Besessenheit** steuerst du eines selbst. Rückzug, Berserk und die Hand wirken nur auf eigenem oder neutralem Boden, nie auf dem der Gegner.
 - Der **Dungeon Lord** bewacht den Thron. Er heilt sich im Moment nicht von selbst (bekannt, so gewollt).
 
 ## Was wir wissen wollen

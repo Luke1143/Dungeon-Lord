@@ -58,6 +58,7 @@ function godCast(x,y){
     logEvent(r==='taken'?'Der Banner ist eingeholt, die Kreaturen kehren zurück.':portal?'Der Banner steht im Weltportal: der letzte Angriff!':'Der Banner steht: wer kämpfen will, sammelt sich dort.',x,y);
     godSpell=null; document.querySelectorAll('.tile[data-hint="banner"]').forEach(b=>b.classList.remove('active')); setInspect(''); draw(); updateUI(); return;
   }
+  if(!spellGroundOk(x,y)){ setInspect('Dieser Zauber wirkt nur auf eigenem oder neutralem Boden.'); return; }       // (the banner above is the exception: it is the attack)
   if(id==='retreat') n=spellRetreatCampaign(x,y);
   else if(id==='berserk') n=spellBerserk(x,y,state.creatures.concat(state.imps).filter(c=>factionOf(c)==='evil'),400);
   if(!n){ setInspect('Hier gibt es kein Ziel für diesen Zauber.'); return; }

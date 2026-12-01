@@ -8931,7 +8931,11 @@ function findChickenAt(x,y){
   return null;
 }
 
+// the hand and most spells work only on own or neutral ground (user, December 2026: a defender's small home advantage, and no gold out of the enemy's
+// treasury); the banner (the attack) and possession are the exceptions
+const spellGroundOk=(x,y)=>inBounds(x,y) && !enemyGround(state.grid[y][x]);
 function handlePickClick(x,y){
+  if(!spellGroundOk(x,y)){ setInspect(heldEntity?'Absetzen geht nur auf eigenem oder neutralem Boden.':'Die Hand greift nur auf eigenem oder neutralem Boden.'); holdInspect(2500); return; }
   if(!heldEntity){
     const imp=state.imps.find(i=>i.x===x && i.y===y);
     if(imp){ heldEntity={kind:'imp', obj:imp}; imp.held=true; setInspect(`Ihr haltet ${imp.name} (Imp) in der Hand — klickt, um sie/ihn abzusetzen.`); draw(); return; }

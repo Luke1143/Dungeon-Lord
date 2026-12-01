@@ -1,5 +1,7 @@
 # Zauber, die in jedem Modus gelten
 
+**Heimvorteil (Kampagne, Dezember 2026):** Rückzug, Berserk und die Hand (Aufheben und Absetzen) wirken nur auf eigenem oder neutralem Boden, nie auf Boden der Gegner (ihre Räume, Gänge, die Schatzkammer, das Weltportal, Ruinen). Ausgenommen sind der Banner (er ist der Angriff) und die Besessenheit (`spellGroundOk`).
+
 **Rückzug** (Reichweite 3, Wartezeit 300 Ticks)
 - Kampagne: Deine Kreaturen und Imps um das gewählte Feld werden in den Thronsaal versetzt.
 - Arena und Ludus: beendet den Kampf. Niemand geht verloren. Im Ludus zählt es als Niederlage ohne Tod (+2 Gold Trost), auch in einer Turnierrunde; die Runde ist nicht gewonnen.

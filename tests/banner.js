@@ -25,6 +25,18 @@ const { open, buildScene, GAME, finish }=require('./lib');
     if(res.gold!==8) fail+='the banner did not cost 2 gold units; ';
     if(res.rallied<res.n*0.6) fail+=`only ${res.rallied}/${res.n} creatures gathered at the banner; `;
     console.log('  banner: '+JSON.stringify(res));
+    // the home advantage: the hand and retreat/berserk do not work on the enemy's ground (no gold out of their treasury), the banner does
+    const home=await p.evaluate(({x,y})=>{ const g=state.grid; let e=null;
+      for(let yy=1;yy<WORLD_ROWS-1&&!e;yy++) for(let xx=1;xx<WORLD_COLS-1&&!e;xx++){ const t=g[yy][xx]; if(t.type==='floor'&&!t.owned) e={x:xx,y:yy}; }
+      Object.assign(g[e.y][e.x],{ enemy:true, goodRoom:'storage', goldPile:3, seen:true }); const gold0=state.gold;
+      pickMode=true; heldEntity=null; handlePickClick(e.x,e.y); const took=!!heldEntity||g[e.y][e.x].goldPile<3; pickMode=false; heldEntity=null;
+      state.godCool={}; godSpell='retreat'; const before=state.creatures.map(c=>c.x+','+c.y).join(); godCast(e.x,e.y); const cast=(state.godCool.retreat||0)>state.tickCount; godSpell=null;
+      const mine=state.creatures.find(c=>factionOf(c)==='evil'&&c.kind!=='dungeonlord'&&g[c.y][c.x].owned)||state.imps[0]; state.godCool={}; godSpell='retreat'; godCast(mine.x,mine.y); const home=(state.godCool.retreat||0)>state.tickCount; godSpell=null;
+      return { took, cast, home, gold:state.gold-gold0 }; },r);
+    if(home.took) fail+='the hand took gold from the enemy\'s ground; ';
+    if(home.cast) fail+='retreat was cast on the enemy\'s ground; ';
+    if(!home.home) fail+='retreat was refused on own ground; ';
+    console.log('  home advantage: '+JSON.stringify(home));
     await browser.close(); errs.forEach(e=>fail+=e+'; ');
   }
   { const browser=await chromium.launch(), p=await browser.newPage({ viewport:{ width:1440, height:900 } }), errs=[]; p.on('pageerror',e=>errs.push(e.message));
