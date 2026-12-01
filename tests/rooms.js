@@ -90,5 +90,17 @@ const { open, buildScene, finish }=require('./lib');
   if(ba.chose!=='soak') fail+='a hurt creature did not go to soak '+JSON.stringify(ba)+'; ';
   if(!ba.healed) fail+='soaking did not heal '+JSON.stringify(ba)+'; ';
   console.log('  bath '+JSON.stringify(ba));
+  // an enemy room is taken as a whole: no tile of it is ours until all are, and then all at once
+  const cl=await p.evaluate(()=>{ buildScene(); setSpeed(0); state.creatures=state.creatures.filter(c=>c.kind==='dungeonlord');
+    const g=state.grid, s=g.flatMap((row,y)=>row.map((t,x)=>({t,x,y}))).find(o=>o.t.room==='storage'); const tiles=[];
+    for(let y=s.y;y<s.y+3;y++) for(let x=s.x;x<s.x+3;x++){ Object.assign(g[y][x],{ room:null, owned:false, goodRoom:'hatchery', enemy:true, seen:true }); tiles.push(g[y][x]); }
+    roomsMemo=null; let partial=false, done=0;
+    const edge=tiles.map(t=>{ const y=g.findIndex(r=>r.includes(t)), x=g[y].indexOf(t); return neighbors(x,y).find(([nx,ny])=>g[ny][nx].owned&&g[ny][nx].type==='floor'); }).find(Boolean);
+    state.imps=[]; for(let i=0;i<3;i++) state.imps.push(createImp(edge[0],edge[1]));       // (imps beside it: the scene has claiming to do everywhere)
+    for(let i=0;i<1500&&!done;i++){ gameTick(); state.war.over=null; const n=tiles.filter(t=>t.owned).length; if(n>0&&n<tiles.length) partial=true; if(n===tiles.length) done=state.tickCount; }
+    return { partial, done, rooms:tiles.filter(t=>t.room==='hatchery').length }; });
+  if(cl.partial) fail+='an enemy room was taken tile by tile; ';
+  if(!cl.done||cl.rooms!==9) fail+='the enemy room was not taken '+JSON.stringify(cl)+'; ';
+  console.log('  claim '+JSON.stringify(cl));
   await browser.close(); finish('rooms after the list (ideas, costs)',errs,fail);
 })();

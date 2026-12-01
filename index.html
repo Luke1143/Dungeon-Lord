@@ -2242,6 +2242,18 @@ function interact(actor, x, y){
   if(!swing(actor)) return 'miss';   // Fehlschlag bewirkt exakt nichts
 
   const t=state.grid[y][x];
+  // an enemy room is taken as a whole (user, December 2026): one store of work for the room, as much as all its tiles would take, worked from its edge
+  if(rec.id==='claim' && t.goodRoom){
+    const room=enemyRoomTiles(x,y), key=room[0].join(','), W=state.roomClaims||(state.roomClaims={});
+    const rw=W[key]||(W[key]={ left:rec.cost*room.length, total:rec.cost*room.length });
+    rw.left-=actorPower(actor);
+    if(rw.left>0){ emitFx('claim', x, y); return 'hit'; }
+    delete W[key];
+    const label=(ROOM_TYPES[t.goodRoom]||{}).label||t.goodRoom;
+    room.forEach(([rx,ry])=>{ clearTileWork(state.grid[ry][rx]); applyRecipe(actor, rec, rx, ry, true); });
+    logEvent(`Ein Raum der Gegner gehört nun euch: ${label} (${room.length} Felder).`, x, y);
+    return 'done';
+  }
   const w=tileWork(t, rec.id, rec.cost);
   w.left-=actorPower(actor);
   if(w.left>0){
@@ -2256,7 +2268,13 @@ function interact(actor, x, y){
   return 'done';
 }
 
-function applyRecipe(actor, rec, x, y){
+// the tiles of the enemy room at (x,y): its kind of room, not yet ours, connected; sorted so that the first one names the room
+function enemyRoomTiles(x,y){
+  const kind=state.grid[y][x].goodRoom, seen=new Set([x+','+y]), out=[[x,y]];
+  for(let i=0;i<out.length;i++){ const [qx,qy]=out[i]; for(const [nx,ny] of neighbors(qx,qy)){ const k=nx+','+ny, n=state.grid[ny][nx]; if(seen.has(k)||n.owned||n.type!=='floor'||n.goodRoom!==kind) continue; seen.add(k); out.push([nx,ny]); } }
+  return out.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
+}
+function applyRecipe(actor, rec, x, y, quiet){
   const t=state.grid[y][x];
   if(rec.id==='take'){
     t.pelt=false; state.war.peltTaken=true;
@@ -2317,7 +2335,7 @@ function applyRecipe(actor, rec, x, y){
     const wasEntrance=t.room==='entrance';
     t.owned=true; t.enemy=false; t.reserved=null;
     if(t.relic) claimRelic(t,x,y);
-    if(t.goodRoom){ if(state.war.takenTiles) state.war.takenTiles[x+','+y]=t.goodRoom; t.room=t.goodRoom; t.goodRoom=null; logEvent('Ein Raum der Gegner gehört nun euch.', x, y); }   // conquered structures switch to the player's skin
+    if(t.goodRoom){ if(state.war.takenTiles) state.war.takenTiles[x+','+y]=t.goodRoom; t.room=t.goodRoom; t.goodRoom=null; if(!quiet) logEvent('Ein Raum der Gegner gehört nun euch.', x, y); }   // conquered structures switch to the player's skin
     if(wasEntrance && entranceFullyClaimed()) logEvent('Ihr habt den Eingang erobert.', x, y);
     return;
   }
