@@ -14,6 +14,7 @@ NODE_PATH=$(npm root -g) node tests/shots.js arena,ludus   # only some pictures 
 | `smoke.js` | menu, a campaign level (400 ticks, 2D and 3D, the imps as SVG figures front and back, the legacy pixel sprites), an arena match in 3D with fog, a Ludus bout to the end, no missing translations (`I18N_MISSES`) |
 | `work.js` | forge station, smelter (bellows, anvil) and digging at work; their effects (sparks, embers, chips) are emitted |
 | `save.js` | saving and loading a level: everything comes back as it was (creatures of every kind with life, level and gear, imps, tiles, counters), what points to another creature points to the same one again, 300 ticks played on without errors or a life that is not a number; the cached rooms match a fresh count |
+| `determinism.js` | the same place started twice comes out the same; a saved level played on twice from the save ends in the same state (the simulation draws only from `rand()`, never from `Math.random`, the clock or the drawing) |
 | `ludus.js` | the Ludus tour without the match screen: ladder, pit (no gold, loot), arena, rent paid and unpaid, a whole tournament, travelling on; the living world runs along (gladiators fight each other every evening) |
 | `comments.js` | no comment after code swallows more code on its line (it hid the 3D hand, the lights and parts of figures) |
 | `banner.js` | the banner: the creatures that want to fight gather at it; the good side sends no waves, its recruits wait until the keep plants its banner; where the hand and spells work (on enemy ground: own creatures yes, gold and putting down no; a foe on its feet never, an unconscious one yes) |
@@ -26,6 +27,8 @@ NODE_PATH=$(npm root -g) node tests/shots.js arena,ludus   # only some pictures 
 | `emoji.js` | which emojis still reach the screen as emojis on the main screens (`STRICT=1` fails on any) |
 | `ludus-walk.js` | the Ludus through its real page (clicks): new school, map, ladder, arena, pit, a bout, a tournament with its rounds, the map, a debt, the region's dungeon (all rooms, everyone in it, a real click on a stranger), a gladiator's card, the sheet, temple and bath, an offer, a stranger asking to join, the end of a run; pictures `walk-*.png` (part of `run.sh shots`) |
 | `shots.js` | screenshots: menu, world map (also revealed), dungeon 2D/3D, toolbar, panel, bedrock, gold and ore piles from two camera turns, the creature list, portal, arena layouts, Ludus, options |
+
+Every test opens the game with `?dev` (developer mode): an error stops the game where it happened instead of being reported and played past.
 
 `lib.js` holds what they share: `open()` (browser, page, collected errors), `buildScene()` (a test dungeon with rooms and creatures next to the throne),
 `startArena(layout)`, `shot()`, `finish()`. Any page error or console error fails a test.

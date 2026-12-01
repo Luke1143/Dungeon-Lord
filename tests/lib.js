@@ -10,7 +10,7 @@ async function open(opts={}){
   const browser=await chromium.launch({ args:GL_ARGS });
   const page=await (await browser.newContext({ viewport:opts.viewport||{ width:1440, height:900 }, deviceScaleFactor:opts.scale||1 })).newPage();
   const errs=[]; page.on('pageerror',e=>errs.push('page: '+e.message)); page.on('console',m=>{ if(m.type()==='error') errs.push('console: '+m.text().slice(0,200)); });
-  await page.goto('file://'+GAME+'/index.html'); await page.waitForTimeout(800);
+  await page.goto('file://'+GAME+'/index.html?dev'); await page.waitForTimeout(800);
   return { browser, page, errs };
 }
 function shot(page,name,clip){ fs.mkdirSync(OUT,{ recursive:true }); const file=path.join(OUT,name+'.png'); return page.screenshot(clip?{ path:file, clip }:{ path:file }).then(()=>file); }

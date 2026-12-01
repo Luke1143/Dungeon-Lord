@@ -34,7 +34,7 @@ const godNear=(x,y,r,list)=>list.filter(c=>!c.removed&&!c.held&&Math.abs(c.x-x)+
 function spellRetreatCampaign(x,y){
   const th=tilesOfRoom('throne'); if(!th.length) return 0; let n=0;
   godNear(x,y,GOD_SPELLS.retreat.range,state.creatures.concat(state.imps)).filter(c=>factionOf(c)==='evil'&&c.kind!=='dungeonlord').forEach(c=>{
-    const free=th.filter(t=>!tileOccupied(t.x,t.y,c)), t=(free.length?free:th)[Math.floor(Math.random()*(free.length||th.length))];
+    const free=th.filter(t=>!tileOccupied(t.x,t.y,c)), t=(free.length?free:th)[Math.floor(rand()*(free.length||th.length))];
     if(typeof spawnEffect==='function') spawnEffect('teleportOut',c.x,c.y);
     c.x=t.x; c.y=t.y; c.renderX=t.x; c.renderY=t.y; c.path=[]; c.fightTarget=null; c.state=c.unconscious?'unconscious':'idle'; n++;
     if(typeof spawnEffect==='function') spawnEffect('teleportIn',t.x,t.y);

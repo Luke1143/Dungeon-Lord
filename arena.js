@@ -49,7 +49,7 @@ function arenaMake(kind,x,y){
 // the look of each piece (blade shape, helm style ...) follows from the entry's seed, so a re-roll of the seed re-rolls the look
 function arenaSeedGear(items,g,i){ if(g.seed!==undefined) items.forEach((it,k)=>{ it.s=arenaHash(g.seed+':'+(i|0)+':'+k); }); return items; }
 function arenaGear(c,g,i){
-  const inst=id=>({ id, q:1, s:Math.floor(Math.random()*1e9) });
+  const inst=id=>({ id, q:1, s:Math.floor(rand()*1e9) });
   if(g.gear==='none') return [];
   if(g.gear==='custom') return arenaSeedGear([g.weapon,g.weapon2,g.armor,g.shield].filter(id=>id&&ITEMS[id]).map(inst),g,i);
   const geared=['barbarian','thief','elf','wizard','knight','archer','monk','paladin','dwarf','giant','dryad','gnome'];
@@ -92,10 +92,9 @@ function arenaDressWalls(g,lowBlocks){
 }
 // everything set up for a match, returns a fresh state (the global `state` is not touched)
 function arenaBuild(setup,seedExtra){
-  const keepRandom=Math.random, seedWord=(setup.map.seed||'')+(seedExtra||'');
-  if(seedWord){ const r=seededRng(arenaHash(seedWord)); Math.random=r; }
+  const seedWord=(setup.map.seed||'')+(seedExtra||'');
   let st;
-  try{
+  withRandom(seedWord?seededRng(arenaHash(seedWord)):Math.random, ()=>{
     const m=setup.map, stage=typeof ARENA_STAGE_LIST!=='undefined'&&ARENA_STAGE_LIST.some(x=>x[0]===m.layout), layout=(m.layout==='pit'||stage)?'caverns':m.layout;
     levelGen={ dims:m.dims, layout, rivers:[0,0], lakes:[m.water||0,m.water||0], lava:[m.lava||0,m.lava||0], crystal:[m.crystal||0,m.crystal||0], ruins:[0,0], vaults:[0,0], goldVeins:-6, oreVeins:-6, bedrock:-3 };
     st=makeDefaultState();
@@ -119,7 +118,7 @@ function arenaBuild(setup,seedExtra){
     // more than two sides: every further camp as far as possible from the ones there are (the open cave's cells, farthest point first)
     for(let k=2;k<setup.teams.length;k++){ let best=null, bd=-1; cells.forEach(([x,y])=>{ const d=Math.min(...anchors.map(a=>Math.abs(a.x-x)+Math.abs(a.y-y))); if(d>bd){ bd=d; best={ x, y }; } }); anchors.push(best||anchors[0]); }
     st.arena={ over:false, winner:null, sides:setup.teams.length, anchors, fog:!!setup.fog, maxTicks:setup.ludus?ARENA_LUDUS_TICKS:ARENA_MAX_TICKS, hpWins:!!setup.ludus, mercy:!!setup.mercy, noDeath:!!setup.noDeath, pacts:(setup.pacts||[]).map(p=>p.slice()), deathmatch:!!setup.deathmatch, roster:setup.teams.map(()=>[]) };
-  } finally { Math.random=keepRandom; }
+  });
   // the teams
   const prev=state; state=st;
   try{
@@ -127,7 +126,7 @@ function arenaBuild(setup,seedExtra){
       const N=st.arena.anchors.length, mid={ x:Math.round(st.arena.anchors.reduce((a,p)=>a+p.x,0)/N), y:Math.round(st.arena.anchors.reduce((a,p)=>a+p.y,0)/N) };
       const anchor=st.arena.anchors[ti], other=N>2?mid:st.arena.anchors[1-ti], tx=anchor.x+2*Math.sign(other.x-anchor.x), ty=anchor.y+2*Math.sign(other.y-anchor.y);
       // a team stands in a loose bunch just in front of its camp (not on the diagonal a plain flood fill would give)
-      const free=arenaFreeTiles(st,anchor,70).map(t=>({ t, k:(t.x-tx)**2+(t.y-ty)**2+Math.random()*3 })).sort((p,q)=>p.k-q.k).map(p=>p.t);
+      const free=arenaFreeTiles(st,anchor,70).map(t=>({ t, k:(t.x-tx)**2+(t.y-ty)**2+rand()*3 })).sort((p,q)=>p.k-q.k).map(p=>p.t);
       team.groups.forEach(grp=>{
         for(let i=0;i<Math.max(1,Math.min(20,grp.count|0));i++){
           const at=free.shift()||anchor, c=arenaMake(grp.kind,at.x,at.y);
@@ -148,7 +147,7 @@ function arenaBuild(setup,seedExtra){
     if(setup.items && setup.items.length){
       const g=st.grid, nearRock=(x,y)=>{ let n=0; for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ const t=g[y+dy]&&g[y+dy][x+dx]; if(t&&t.type!=='floor') n++; } return n; };
       const spots=arenaFreeTiles(st,st.arena.anchors[0],600).filter(t=>st.arena.anchors.every(an=>Math.abs(an.x-t.x)+Math.abs(an.y-t.y)>=8)).sort((p,q)=>nearRock(q.x,q.y)-nearRock(p.x,p.y));
-      setup.items.slice(0,1).forEach(id=>{ if(!ITEMS[id]||!spots.length) return; const t=spots[Math.floor(Math.random()*Math.min(3,spots.length))]; const it=looseOf({ id, q:1, s:Math.floor(Math.random()*1e9) },t.x,t.y); it.arenaFloor=true; st.looseItems.push(it); });
+      setup.items.slice(0,1).forEach(id=>{ if(!ITEMS[id]||!spots.length) return; const t=spots[Math.floor(rand()*Math.min(3,spots.length))]; const it=looseOf({ id, q:1, s:Math.floor(rand()*1e9) },t.x,t.y); it.arenaFloor=true; st.looseItems.push(it); });
     }
   } finally { state=prev; }
   return st;
@@ -394,8 +393,8 @@ const ARENA_PREVIEWS=new WeakMap();
 function arenaPreviewCreature(grp){
   const sig=JSON.stringify([grp.kind,grp.level,grp.gear,grp.tier,grp.weapon,grp.weapon2,grp.armor,grp.shield,grp.seed]);
   let p=ARENA_PREVIEWS.get(grp); if(p&&p.sig===sig) return p.c;
-  const keep=Math.random; let c=null;
-  try{ c=arenaMake(grp.kind,0,0); c.level=Math.max(1,Math.min(40,grp.level|0||1)); c.inventory=arenaGear(c,grp,0); }catch(e){ c=null; } finally { Math.random=keep; }
+  let c=null;       // (a picture for the menu: it draws from the page's random, never from a level's stream)
+  withRandom(Math.random, ()=>{ try{ c=arenaMake(grp.kind,0,0); c.level=Math.max(1,Math.min(40,grp.level|0||1)); c.inventory=arenaGear(c,grp,0); }catch(e){ c=null; } });
   ARENA_PREVIEWS.set(grp,{ sig, c }); return c;
 }
 // one creature as an idling sprite with its gear on a canvas; team 0 stands on a red ring, team 1 on a blue one

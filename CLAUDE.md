@@ -14,6 +14,12 @@ Browser game, prototype in `index.html`. Overview and scope: `docs/design.md`. L
 - Art direction (user, November 2026): the game moves to SVG figures built from moving parts (`svg-rig.js`, a kit of creature kinds sharing parts, motion and stats), in the grim style; they are drawn as pixel sprites (48 px, smoothly upscaled). Everything is replaced step by step; the pixel sprites stay as legacy until then.
 - Open source: only own or freely licensed content (code MIT, graphics CC0, see `LICENSE`, `LICENSE-ART`). No third-party assets, libraries or fonts without a clear free license. Do not use names, art or sounds from other games.
 
+## Code rules (code review, December 2026, `docs/code-review.md`)
+- Random numbers of the simulation come from `rand()` (the stream in `state.rng`, saved with the level; a level is made from its place's seed through `withRandom`). `Math.random` only for what is only for the look (sparks, jitter, blinking). Never override `Math.random`. `tests/determinism.js` checks it.
+- A field on a creature that is only for the look and must not be saved begins with `_` or goes into `SAVE_LOOK_FIELDS`. Everything else in `state` is saved as it is (`saveSnapshot`).
+- Where a tile's `room` is set, call `roomsChanged()` (rooms are cached, `computeRooms`/`roomAt`).
+- `?dev` in the address (every test uses it): an error stops the game instead of being played past.
+
 ## Roadmap
 Gesamtbild und Ausbaustufen stehen in `docs/design.md` (zuerst lesen). Kurzfassung:
 1. Ein gutes Level: Balancing von Heldenwellen, Thronschaden, Kampf (Game Loop, Sieg und Niederlage stehen schon, siehe `docs/dev-notes.md`).

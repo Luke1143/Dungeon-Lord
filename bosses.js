@@ -2,7 +2,7 @@
 //   cooldown: ticks between uses, only while a foe is near (`range`)
 //   hpBelow:  once, when the boss falls under this share of its life
 // An ability announces itself in the log, shows an icon over the boss for a moment and uses the same systems as everybody (resolveAttack, spawnHero ...).
-// Cosmetic randomness only through Math.random like the rest of the game; the state lives on the boss (c.abil).
+// Random numbers come from the simulation's stream (rand(), see index.html); the state lives on the boss (c.abil).
 const BOSS_ABILITIES={
   dwarfking:[
     { id:'dwarves',  hpBelow:0.6, icon:'📯', text:'Alberich bläst das Horn: Zwerge eilen herbei!', run:c=>{ ['dwarf','dwarf'].forEach((k,i)=>bossSpawnNear(c,k,3+i)); } },
@@ -11,7 +11,7 @@ const BOSS_ABILITIES={
   ],
   oberon:[
     { id:'entangle', cooldown:80, range:7, icon:'🌿', text:'Oberon ruft die Wurzeln: ein Eindringling sitzt fest!',
-      run:c=>{ const fs=bossFoesNear(c,7); if(!fs.length) return false; const f=fs[Math.floor(Math.random()*fs.length)]; f.rootedTicks=26; f.path=[]; } },
+      run:c=>{ const fs=bossFoesNear(c,7); if(!fs.length) return false; const f=fs[Math.floor(rand()*fs.length)]; f.rootedTicks=26; f.path=[]; } },
     { id:'rejuvenate', hpBelow:0.5, icon:'🌳', text:'Oberon trinkt aus dem Weltenbaum und erholt sich! Bogenschützen treten hervor.',
       run:c=>{ c.hp=Math.min(c.maxHp,c.hp+Math.round(c.maxHp*0.35)); ['archer','archer'].forEach((k,i)=>bossSpawnNear(c,k,3+i)); } }
   ],

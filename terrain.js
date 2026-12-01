@@ -19,8 +19,8 @@ function carveTunnel(g,x,y,tx,ty,w,jog){
   x=Math.round(x); y=Math.round(y); tx=Math.round(tx); ty=Math.round(ty);       // (whole tiles: with map sizes that vary per place, a share of the height is a fraction)
   for(let guard=0; guard<600 && (x!==tx||y!==ty); guard++){
     carveRect(g,x,y,x+w-1,y+w-1);
-    if(Math.random()<jog){ if(Math.random()<0.5) y+=Math.random()<0.5?1:-1; else x+=Math.random()<0.5?1:-1; }
-    else if(x!==tx && (y===ty || Math.random()<0.55)) x+= tx>x?1:-1; else y+= ty>y?1:-1;
+    if(rand()<jog){ if(rand()<0.5) y+=rand()<0.5?1:-1; else x+=rand()<0.5?1:-1; }
+    else if(x!==tx && (y===ty || rand()<0.55)) x+= tx>x?1:-1; else y+= ty>y?1:-1;
     x=Math.max(2,Math.min(WORLD_COLS-3,x)); y=Math.max(2,Math.min(WORLD_ROWS-3,y));
   }
   carveRect(g,tx,ty,tx+w-1,ty+w-1);
@@ -35,7 +35,7 @@ const LAYOUTS={
     const rows=Math.max(2,Math.round(WORLD_ROWS/11)), ys=[];
     for(let r=0;r<rows;r++){
       const y=Math.round(6+(WORLD_ROWS-12)*(r+0.5)/rows)+randInt(-1,1); ys.push(y);
-      carveTunnel(g,3,y,WORLD_COLS-4,y+randInt(-2,2),Math.random()<0.4?2:1,0.12);
+      carveTunnel(g,3,y,WORLD_COLS-4,y+randInt(-2,2),rand()<0.4?2:1,0.12);
     }
     for(let r=0;r+1<ys.length;r++){
       const shafts=Math.max(2,Math.round(WORLD_COLS/16));
@@ -50,8 +50,8 @@ const LAYOUTS={
     const leaves=[];
     const split=(x0,y0,x1,y1,depth)=>{
       const w=x1-x0+1, h=y1-y0+1;
-      if(depth>=5 || (w<18 && h<14) || Math.random()<0.1 && depth>=3){ leaves.push({ x0,y0,x1,y1 }); return; }
-      const horiz = w<h*1.2 ? true : (h<w*0.8 ? false : Math.random()<0.5);
+      if(depth>=5 || (w<18 && h<14) || rand()<0.1 && depth>=3){ leaves.push({ x0,y0,x1,y1 }); return; }
+      const horiz = w<h*1.2 ? true : (h<w*0.8 ? false : rand()<0.5);
       if(horiz && h>=14){ const c=randInt(y0+6,y1-6); split(x0,y0,x1,c-1,depth+1); split(x0,c,x1,y1,depth+1); }
       else if(!horiz && w>=18){ const c=randInt(x0+8,x1-8); split(x0,y0,c-1,y1,depth+1); split(c,y0,x1,y1,depth+1); }
       else leaves.push({ x0,y0,x1,y1 });
@@ -62,7 +62,7 @@ const LAYOUTS={
       l.rx=randInt(l.x0+1,Math.max(l.x0+1,l.x1-w-1)); l.ry=randInt(l.y0+1,Math.max(l.y0+1,l.y1-h-1)); l.rw=w; l.rh=h;
       carveRect(g,l.rx,l.ry,l.rx+w-1,l.ry+h-1);
       l.cx=l.rx+(w>>1); l.cy=l.ry+(h>>1);
-      if(w>=8 && h>=6) for(let px=l.rx+2;px<l.rx+w-2;px+=3) for(let py=l.ry+2;py<l.ry+h-2;py+=3){ if(terrainInZone(px,py) && Math.random()<0.7){ const t=g[py][px]; t.type='bedrock'; t.natural=false; } }
+      if(w>=8 && h>=6) for(let px=l.rx+2;px<l.rx+w-2;px+=3) for(let py=l.ry+2;py<l.ry+h-2;py+=3){ if(terrainInZone(px,py) && rand()<0.7){ const t=g[py][px]; t.type='bedrock'; t.natural=false; } }
     });
     // neighbours in the list share a wall: join each hall to the next, plus a few extra loops
     for(let i=1;i<leaves.length;i++) carveTunnel(g,leaves[i-1].cx,leaves[i-1].cy,leaves[i].cx,leaves[i].cy,1,0);
@@ -77,7 +77,7 @@ const LAYOUTS={
       let y=y0;
       for(let x=3;x<WORLD_COLS-3;x++){
         carveRect(g,x,y,x+1,y+w-1);
-        if(Math.random()<0.3) y=Math.max(4,Math.min(WORLD_ROWS-4-w,y+(Math.random()<0.5?-1:1)));
+        if(rand()<0.3) y=Math.max(4,Math.min(WORLD_ROWS-4-w,y+(rand()<0.5?-1:1)));
       }
       // wide bays
       for(let b=0,m=Math.round(WORLD_COLS/14);b<m;b++){ const x=randInt(6,WORLD_COLS-10); carveRect(g,x,y0-randInt(1,3),x+randInt(4,7),y0+w+randInt(1,3)); }
@@ -104,7 +104,7 @@ function growVaults(g,count){
       if(!ok) continue;
       carveRect(g,x,y,x+w-1,y+h-1);
       const cells=[]; for(let yy=y;yy<y+h;yy++) for(let xx=x;xx<x+w;xx++) cells.push([xx,yy]);
-      cells.sort(()=>Math.random()-0.5).slice(0,Math.max(2,Math.floor(cells.length/3))).forEach(([xx,yy])=>{ g[yy][xx].goldPile=randInt(20,50); });
+      cells.sort(()=>rand()-0.5).slice(0,Math.max(2,Math.floor(cells.length/3))).forEach(([xx,yy])=>{ g[yy][xx].goldPile=randInt(20,50); });
       break;
     }
   }
@@ -122,9 +122,9 @@ function blobCells(x,y,size){
   const cells=[[x,y]], seen=new Set([x+','+y]);
   for(let i=0;i<cells.length && cells.length<size;i++){
     const [cx,cy]=cells[i];
-    [[1,0],[-1,0],[0,1],[0,-1]].sort(()=>Math.random()-0.5).forEach(([dx,dy])=>{
+    [[1,0],[-1,0],[0,1],[0,-1]].sort(()=>rand()-0.5).forEach(([dx,dy])=>{
       const nx=cx+dx, ny=cy+dy, k=nx+','+ny;
-      if(cells.length<size && !seen.has(k) && terrainInZone(nx,ny) && Math.random()<0.8){ seen.add(k); cells.push([nx,ny]); }
+      if(cells.length<size && !seen.has(k) && terrainInZone(nx,ny) && rand()<0.8){ seen.add(k); cells.push([nx,ny]); }
     });
   }
   return cells;
@@ -145,7 +145,7 @@ function growCrystalCave(g,count){
       if(!terrainInZone(x,y)) continue; const d=Math.hypot(x-cx,y-cy); if(d>r) continue;
       const t=g[y][x];
       if(d<r-1.5){ if(t.type==='rock' && !t.room){ t.type='floor'; t.natural=true; t.owned=false; t.gold=false; t.ore=false; t.crystalFloor=true; } else if(t.type==='floor' && t.natural) t.crystalFloor=true; }
-      else if(t.type==='rock' && !t.room && !t.gem && Math.random()<0.75){ t.gold=true; t.crystal=true; t.ore=false; }
+      else if(t.type==='rock' && !t.room && !t.gem && rand()<0.75){ t.gold=true; t.crystal=true; t.ore=false; }
     }
   }
 }
@@ -165,7 +165,7 @@ function growRuins(g,count){
         if((xx-x)%3===1 && (yy-y)%2===1 && xx>x && xx<x+w-1 && yy>y && yy<y+h-1){ t.type='bedrock'; t.natural=false; t.castle=true; }   // pillars
       }
       const free=[]; for(let yy=y;yy<y+h;yy++) for(let xx=x;xx<x+w;xx++) if(g[yy][xx].type==='floor') free.push([xx,yy]);
-      free.sort(()=>Math.random()-0.5);
+      free.sort(()=>rand()-0.5);
       free.slice(0,3).forEach(([xx,yy])=>{ g[yy][xx].goldPile=randInt(20,45); });
       const [rx,ry]=free[3]; g[ry][rx].relic=true;
       break;
@@ -180,7 +180,7 @@ function growTerrainFeatures(g){
 }
 // the Dungeon Lord's throne is always generated in the top-left corner; the finished map is then mirrored at random so every corner gets its turn
 function mirrorLevel(g){
-  const fx=Math.random()<0.5, fy=Math.random()<0.5;
+  const fx=rand()<0.5, fy=rand()<0.5;
   if(fy) g.reverse();
   if(fx) g.forEach(r=>r.reverse());
   return { fx, fy, throne:{ x:fx?WORLD_COLS-3:2, y:fy?WORLD_ROWS-3:2 } };
@@ -190,9 +190,9 @@ function placeRelics(g,st){
   const ids=Object.keys(ITEMS).filter(id=>/_(fine|epic)$/.test(id));
   for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){
     const t=g[y][x]; if(!t.relic) continue; t.relic=false;
-    if(Math.random()<0.2){ st.looseItems.push(looseOf({ id:'seal_stasis', q:1 }, x, y)); continue; }   // sometimes the relic is a seal of stasis (the vault)
-    const pool=ids.filter(id=>/_epic$/.test(id)===(Math.random()<0.3));
-    st.looseItems.push(looseOf({ id:pool[Math.floor(Math.random()*pool.length)], q:1 }, x, y));
+    if(rand()<0.2){ st.looseItems.push(looseOf({ id:'seal_stasis', q:1 }, x, y)); continue; }   // sometimes the relic is a seal of stasis (the vault)
+    const pool=ids.filter(id=>/_epic$/.test(id)===(rand()<0.3));
+    st.looseItems.push(looseOf({ id:pool[Math.floor(rand()*pool.length)], q:1 }, x, y));
   }
 }
 

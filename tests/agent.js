@@ -5,7 +5,7 @@ const { GAME, finish }=require('./lib');
 (async()=>{
   const browser=await chromium.launch(), errs=[];
   const fresh=async()=>{ const p=await (await browser.newContext({ viewport:{ width:1440, height:900 } })).newPage(); p.on('pageerror',e=>errs.push('page: '+e.message));
-    await p.goto('file://'+GAME+'/index.html?agent'); await p.waitForTimeout(600); return p; };
+    await p.goto('file://'+GAME+'/index.html?agent&dev'); await p.waitForTimeout(600); return p; };
   const sig=p=>p.evaluate(()=>state.tickCount+'|'+state.gold+'|'+state.imps.map(i=>i.x+','+i.y+','+i.state).join(';')+'|'+state.grid.flat().filter(t=>t.owned).length+'|'+state.grid.flat().filter(t=>t.marked).length+'|'+world.seed);
   let fail='';
   const p=await fresh(), ev=s=>p.evaluate(s);

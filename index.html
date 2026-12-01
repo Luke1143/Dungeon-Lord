@@ -569,6 +569,24 @@
 <script src="postfx.js"></script>
 <script src="view3d.js"></script>
 <script>
+let state=null;        // the level being played (or an arena match): everything the simulation knows, and all that is saved
+// ===== Random numbers (code review, December 2026) =====
+// Three streams. The simulation draws from rand(): a stream that lives in the state (state.rng, saved with it), so a saved level plays on the same
+// way. While a level is made, rand() draws from the place's seed instead (withRandom in startLevel), so a place always comes out the same. What is
+// only for the look (sparks, the jitter of numbers, blinking) keeps Math.random, and so never shifts the simulation. Nothing overrides Math.random
+// any more, except the agent mode, which seeds the whole page for its replays (agent.js).
+let rngOverride=null;
+function rand(){
+  if(rngOverride) return rngOverride();
+  if(state && typeof state.rng==='number'){
+    let t=state.rng=(state.rng+0x6D2B79F5)>>>0;
+    t=Math.imul(t^t>>>15,1|t); t=t+Math.imul(t^t>>>7,61|t)^t;
+    return ((t^t>>>14)>>>0)/4294967296;
+  }
+  return Math.random();
+}
+// runs fn with rand() drawing from rng (a function giving numbers in [0,1)), then puts the stream back
+function withRandom(rng,fn){ const keep=rngOverride; rngOverride=rng; try{ return fn(); } finally{ rngOverride=keep; } }
 let throneAt={ x:2, y:2 };   // centre of the throne room (top-left unless the level was mirrored, see mirrorLevel)
 let WORLD_COLS=48, WORLD_ROWS=32;   // set per level by setLevelDims (terrain.js)
 const TILE=32;
@@ -580,6 +598,9 @@ let capture=null, view3dOn=false;                                               
 const ZOOM_MIN=0.5, ZOOM_MAX=3;
 let zoom=1, viewDpr=1;
 const STORAGE_KEY='dungeon-lord-v1';
+// Developer mode (?dev in the address; every test runs with it): an error in the game stops it where it happened instead of being reported and
+// played past (for players the game goes on, which can leave a half-done action behind: a reservation, a half-spent payment).
+const DEV=/[?&]dev\b/.test(location.search);
 // Ausserhalb von Claude gibt es kein window.storage - dann speichert der Browser selbst.
 if(!window.storage){
   window.storage={
@@ -1012,7 +1033,7 @@ function resolveAttack(attacker, defender, context){
     return { dodged:false, damage:dmg, outcome:'hit' };
   }
   // Ausweichen
-  if(Math.random()*100 < statDex(defender)){
+  if(rand()*100 < statDex(defender)){
     defender.dodgeAt=Date.now();
     combatText(attacker,defender,'miss');
     return { dodged:true, damage:0 };
@@ -1021,9 +1042,9 @@ function resolveAttack(attacker, defender, context){
   let crit=false, soaked=false;
 
   // Glueck des Angreifers: doppelter Schaden
-  if(Math.random()*100 < statLuck(attacker)){ dmg*=2; crit=true; }
+  if(rand()*100 < statLuck(attacker)){ dmg*=2; crit=true; }
   // Glueck des Verteidigers: halbierter Schaden
-  if(Math.random()*100 < statLuck(defender)){ dmg*=0.5; soaked=true; }
+  if(rand()*100 < statLuck(defender)){ dmg*=0.5; soaked=true; }
 
   // the blow is a vector of cut, pierce and blunt; each part meets the defence against its own kind, the species' and the size's factors
   const prof=attackProfile(attacker), shares=prof.map((s,i)=>{ const d=defenseVs(defender,DMG_KINDS[i]); return dmg*s*(1-d/(d+DEFENSE_K))*resistOf(defender,i); });
@@ -1075,7 +1096,7 @@ function knockOutOrKill(victim, overkill, killer, context){
   if(context==='arena' || (state&&state.arena&&state.arena.hpWins)) chance+=FAINT_ARENA_BONUS;       // the Ludus's bouts are not fought to the death either (only a crushing blow kills)
   if(context==='portal') chance-=0.2;
 
-  if(Math.random()<chance){ faintCreature(victim); return 'fainted'; }
+  if(rand()<chance){ faintCreature(victim); return 'fainted'; }
   killCreature(victim, killer);
   return 'killed';
 }
@@ -1116,9 +1137,9 @@ function faintCreature(c,asleep){
 // A fallen creature may drop what it wore; the rest is lost. Common pieces fall more often than rare ones.
 const LOOT_CHANCE={ crude:0.6, plain:0.5, fine:0.35, epic:0.2 };
 function dropLoot(c){
-  if(c.faction==='good' && c.category==='hero' && Math.random()<0.3){          // a fallen hero may leave a scroll with one of its abilities
+  if(c.faction==='good' && c.category==='hero' && rand()<0.3){          // a fallen hero may leave a scroll with one of its abilities
     const ids=knownAbilities(c).filter(id=>!ABILITIES[id].passive);
-    if(ids.length){ const id=ids[Math.floor(Math.random()*ids.length)]; state.looseItems.push({ kind:'book', label:'Schriftrolle: '+ABILITIES[id].name, ability:id, x:c.x, y:c.y, reservedBy:null }); }
+    if(ids.length){ const id=ids[Math.floor(rand()*ids.length)]; state.looseItems.push({ kind:'book', label:'Schriftrolle: '+ABILITIES[id].name, ability:id, x:c.x, y:c.y, reservedBy:null }); }
   }
   if(c.carryGold){ dropGold(c.x,c.y,c.carryGold); c.carryGold=0; }       // a worker of the other side drops the gold it was carrying home
   if(c.loot){ state.gold+=c.loot; logEvent(`${actorLabel(c)} lässt ${gd(c.loot)} gestohlenes Gold fallen.`, c.x, c.y); c.loot=0; }
@@ -1126,7 +1147,7 @@ function dropLoot(c){
   const kept=[];
   c.inventory.forEach(inst=>{
     const d=instDef(inst); if(!d) return;
-    if(Math.random()<(LOOT_CHANCE[d.tier]||0.4)){ state.looseItems.push(looseOf(asInstance(inst), c.x, c.y)); kept.push(instLabel(inst)); }
+    if(rand()<(LOOT_CHANCE[d.tier]||0.4)){ state.looseItems.push(looseOf(asInstance(inst), c.x, c.y)); kept.push(instLabel(inst)); }
   });
   c.inventory=[];
   if(kept.length) logEvent(`${actorLabel(c)} lässt ${kept.join(', ')} fallen.`, c.x, c.y);
@@ -1322,15 +1343,15 @@ function aimTile(c,t,spec){
   let ax=t.x, ay=t.y;
   if(spec.kind==='melee'){                     // a runner is struck where it is going: its next step, if that is within reach
     const nx=t.path&&t.path[0];
-    if(nx && Math.abs(nx.x-c.x)+Math.abs(nx.y-c.y)<=spec.reach && Math.random()<Math.max(0.3,Math.min(0.95,0.3+0.05*((c.level||1)-1)+statDex(c)/250))){ ax=nx.x; ay=nx.y; }
+    if(nx && Math.abs(nx.x-c.x)+Math.abs(nx.y-c.y)<=spec.reach && rand()<Math.max(0.3,Math.min(0.95,0.3+0.05*((c.level||1)-1)+statDex(c)/250))){ ax=nx.x; ay=nx.y; }
   }
   if(spec.kind==='shot'){
     const skill=Math.max(0.2,Math.min(0.95,0.25+0.045*((c.level||1)-1)+statDex(c)/250));
     const d=Math.abs(t.x-c.x)+Math.abs(t.y-c.y);
-    if(t.path && t.path.length && Math.random()<skill){
+    if(t.path && t.path.length && rand()<skill){
       const steps=Math.min(t.path.length, Math.max(1,Math.round(d/spec.speed*0.5)), 3), p=t.path[steps-1]; ax=p.x; ay=p.y;
     }
-    if(Math.random()>skill+0.25){ const n=neighbors(ax,ay); if(n.length){ const q=n[Math.floor(Math.random()*n.length)]; ax=q[0]; ay=q[1]; } }     // a poor aim drifts a tile
+    if(rand()>skill+0.25){ const n=neighbors(ax,ay); if(n.length){ const q=n[Math.floor(rand()*n.length)]; ax=q[0]; ay=q[1]; } }     // a poor aim drifts a tile
   }
   return { x:ax, y:ay };
 }
@@ -1353,7 +1374,7 @@ function blowTiles(c,spec,aim){
 const strikeFoesAt=(c,x,y)=>state.creatures.concat(state.imps).filter(o=>o!==c && !o.held && !o.removed && o.x===x && o.y===y && (!o.unconscious || o.kind==='dungeonlord') && areHostile(c,o));
 // a foe is struck: roll to hit, then the usual damage rules (dodge, defence ...)
 function strikeFoe(c,o,res){
-  if(Math.random()>hitChance(c)){ combatText(c,o,'miss'); return false; }
+  if(rand()>hitChance(c)){ combatText(c,o,'miss'); return false; }
   const r=resolveAttack(c,o,c.combatContext); addGrudge(o,c); res.hit=true;
   if(o===c.fightTarget && (r.outcome==='killed'||r.outcome==='fainted')) res.killedTarget=true;
   return true;
@@ -1390,7 +1411,7 @@ function tickProjectiles(){
       p.from={ x:t.x, y:t.y };
       const foes=strikeFoesAt(p.owner,t.x,t.y);
       for(const o of foes){ const res={}; if(strikeFoe(p.owner,o,res)){ if(res.killedTarget) p.owner.fightTarget=null; return false; } }
-      if(Math.random()<p.drop) return false;
+      if(rand()<p.drop) return false;
     }
     return p.i<p.line.length;
   });
@@ -1577,7 +1598,7 @@ const TANTRUM_TYPES=[
     run:(c)=>{
       const near=state.creatures.filter(o=> o!==c && !o.held && !o.unconscious
         && Math.abs(o.x-c.x)+Math.abs(o.y-c.y)<=6);
-      const foe=near[Math.floor(Math.random()*near.length)];
+      const foe=near[Math.floor(rand()*near.length)];
       // Groll laeuft ab - danach ist der Streit vorbei
       addGrudge(c, foe);
       logEvent(`${actorLabel(c)} geht vor Wut auf ${actorLabel(foe)} los!`, c.x, c.y);
@@ -1728,7 +1749,7 @@ function instQuality(v){ return asInstance(v).q || 1; }
 function seededRng(seed){ return ()=>{ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 function looseInst(it){ return { id:it.itemId, q:it.q||1, s:it.s, pp:it.pp }; }
 function looseOf(inst, x, y){
-  if(inst.s===undefined) inst.s=Math.floor(Math.random()*1e9);
+  if(inst.s===undefined) inst.s=Math.floor(rand()*1e9);
   return { kind:'equipment', itemId:inst.id, q:inst.q, s:inst.s, pp:inst.pp, x, y, reservedBy:null };
 }
 const PARTS_CACHE=new Map();
@@ -1737,7 +1758,7 @@ function partsOf(v){
   const inst=asInstance(v), d=instDef(inst);
   if(!d || d.type!=='weapon' || typeof TOOLGEN==='undefined') return null;
   const name=WEAPON_SPRITE[d.family], info=TOOLGEN.parts(name); if(!info) return null;
-  if(inst.s===undefined) inst.s=Math.floor(Math.random()*1e9);
+  if(inst.s===undefined) inst.s=Math.floor(rand()*1e9);
   const key=inst.id+'|'+inst.s+'|'+(inst.pp?JSON.stringify(inst.pp):'');
   if(PARTS_CACHE.has(key)) return PARTS_CACHE.get(key);
   const r=seededRng(inst.s), pick=a=>a[Math.floor(r()*a.length)];
@@ -1789,10 +1810,10 @@ function smithParts(smith, itemId){
   if(!info) return null;
   const prefs=GEAR_PREFS[smith.kind]||{}, bias=(prefs.heavy||0)-(prefs.light||0);
   const skill=Math.min(1, 0.3+(statDex(smith)/DEX_CAP)*0.4+((smith.level||1)-1)*0.06);
-  if(Math.random()>skill) return null;
+  if(rand()>skill) return null;
   let head=0, best=-Infinity;
   info.heads.forEach((h,i)=>{ if(h.rare) return; const sc=bias>=0 ? h.str*h.pen : h.str/h.pen; if(sc>best){ best=sc; head=i; } });
-  return { head, len:bias>0?info.lens-1:(bias<0?0:Math.floor(info.lens/2)), shaft:bias>0?'iron':(bias<0?'bone':'wood'), pommel:(smith.level||1)>=HASTE_LEVEL?1:(Math.random()<0.4?1:0) };
+  return { head, len:bias>0?info.lens-1:(bias<0?0:Math.floor(info.lens/2)), shaft:bias>0?'iron':(bias<0?'bone':'wood'), pommel:(smith.level||1)>=HASTE_LEVEL?1:(rand()<0.4?1:0) };
 }
 function forgeItem(itemId, smith){
   let q=0.92;
@@ -1801,8 +1822,8 @@ function forgeItem(itemId, smith){
     q += (statLuck(smith)/LUCK_CAP)*0.05;
     q += ((Math.min(smith.level||1,TABLE_LEVELS)-1)/(TABLE_LEVELS-1))*0.05;
   }
-  q += Math.random()*0.04;
-  const inst={ id:itemId, q:+Math.min(1.15, q).toFixed(3), s:Math.floor(Math.random()*1e9) };
+  q += rand()*0.04;
+  const inst={ id:itemId, q:+Math.min(1.15, q).toFixed(3), s:Math.floor(rand()*1e9) };
   const pp=smith&&smithParts(smith,itemId); if(pp) inst.pp=pp;
   return inst;
 }
@@ -1892,7 +1913,7 @@ function usesEquipment(c){
 function levelScale(level){ return 1 + LEVEL_SCALE_PER_LEVEL*((level||1)-1); }
 
 // Wuerfelt die individuelle Abweichung: keine zwei Kreaturen sind exakt gleich
-function rollVariance(){ return 0.9 + Math.random()*0.2; }
+function rollVariance(){ return 0.9 + rand()*0.2; }
 
 // Rohwerte einer neuen Kreatur aus ihrer Art ableiten
 function rollStats(kind){
@@ -1904,7 +1925,7 @@ function rollStats(kind){
     baseDex: Math.max(1, Math.round(s.dex*rollVariance())),
     baseSpeed: +(s.speed*rollVariance()).toFixed(2),
     baseTempo: +(s.tempo*rollVariance()).toFixed(2),
-    luck: Math.round(Math.random()*LUCK_CAP),   // Glueck ist einmalig und steigt nie
+    luck: Math.round(rand()*LUCK_CAP),   // Glueck ist einmalig und steigt nie
     loyalty: s.loyalty,
     kills: 0,
     goldEarned: 0
@@ -1975,7 +1996,7 @@ function tickStatuses(c){
 function bleedCheck(c,px,py){
   if(!(c.bleedStacks>0) || c.unconscious || c.removed) return;
   if(c.x===px && c.y===py && c.lastActTick!==state.tickCount) return;       // standing still: no bleeding
-  if(Math.random()<0.1*c.bleedStacks){
+  if(rand()<0.1*c.bleedStacks){
     const dmg=Math.max(1,Math.round(statMaxHp(c)*0.04)); c.hp-=dmg; c.hitAt=Date.now();
     if(typeof emitFx==='function') emitFx('claim',c.x,c.y,{ color:c.bleedKind==='burn'?'#ff7a20':'#b02020' });
     if(c.hp<=0){ c.hp=0; knockOutOrKill(c,0,null,null); }
@@ -1985,7 +2006,7 @@ function bleedCheck(c,px,py){
 function applyHitEffects(attacker,defender,shares,weaponFamily){
   if(defender.unconscious || defender.removed || defender.hp<=0) return;
   const maxHp=Math.max(1,statMaxHp(defender)), say=(icon)=>{ defender.shout=icon; defender.shoutTicks=6; };
-  const roll=(i,kind)=> !immuneTo(defender,kind) && Math.random()<Math.min(STATUS_CAP,shares[i]/maxHp*STATUS_FACTOR[kind]*giftMul(attacker,'procMul'));
+  const roll=(i,kind)=> !immuneTo(defender,kind) && rand()<Math.min(STATUS_CAP,shares[i]/maxHp*STATUS_FACTOR[kind]*giftMul(attacker,'procMul'));
   if(roll(0,'bleed')){ defender.bleedStacks=Math.min(3,(defender.bleedStacks||0)+1); defender.bleedTicks=18; defender.bleedKind=(weaponFamily==='wandFire')?'burn':'cut'; say(defender.bleedKind==='burn'?'🔥':'🩸'); }
   if(roll(1,'slow')){ defender.slowTicks=8; say('🐌'); }
   if(!(defender.stunImmune>0) && roll(2,'stun')){ defender.stunTicks=2+(shares[2]/maxHp>0.3?1:0); defender.stunImmune=defender.stunTicks+4; defender.path=[]; defender.swingBudget=0; say('💫'); }
@@ -2383,7 +2404,7 @@ function windup(actor){
 function swing(actor, roomType){
   // Ausholen: erst wenn genug Zeit vergangen ist, faellt der Schlag ueberhaupt.
   if(!windup(actor)) return false;
-  if(Math.random() > hitChance(actor)){
+  if(rand() > hitChance(actor)){
     applyWorkOpinion(actor, roomType, false);   // schlechter Tag
     return false;
   }
@@ -2406,7 +2427,6 @@ const IMP_FLAVORS=[
   'hat Angst vor der Dunkelheit - was angesichts des Berufs unpraktisch ist.'
 ];
 
-let state=null;
 let impIdCounter=0;
 let creatureIdCounter=0;
 let chickenIdCounter=0;
@@ -2545,12 +2565,12 @@ function createHorde(kind,x,y){
     hunger:HUNGER_MAX, hungerTick:0, eatProgress:0, foodTile:null, energy:ENERGY_MAX, energyTick:0, leisureId:null, leisureTimer:0,
     earnedWage:false, owedWages:0, wageTile:null, workLog:{}, lastPayslip:null, name:names[randInt(0,names.length-1)] }, kind);
   if(SPECIES[kind].category==='undead' || BEAST_KINDS.has(kind)){ delete c.happiness; }
-  const sg=HORDE_START_GEAR[kind]; if(sg) c.inventory=sg.map(id=>({ id, q:+(0.92+Math.random()*0.12).toFixed(3), s:Math.floor(Math.random()*1e9) }));
+  const sg=HORDE_START_GEAR[kind]; if(sg) c.inventory=sg.map(id=>({ id, q:+(0.92+rand()*0.12).toFixed(3), s:Math.floor(rand()*1e9) }));
   return c;
 }
 function createWarlockAt(id,x,y){ const w=createWarlock(x,y); w.id=id; return w; }
 
-function randInt(min,max){ return min + Math.floor(Math.random()*(max-min+1)); }
+function randInt(min,max){ return min + Math.floor(rand()*(max-min+1)); }
 
 function growVein(g,x,y,length){
   let cx=x, cy=y;
@@ -2558,7 +2578,7 @@ function growVein(g,x,y,length){
     if(cx<0||cx>=WORLD_COLS||cy<0||cy>=WORLD_ROWS) break;
     const t=g[cy][cx];
     if(t.type==='rock') t.gold=true;
-    const dir=Math.floor(Math.random()*4);
+    const dir=Math.floor(rand()*4);
     if(dir===0) cx++; else if(dir===1) cx--; else if(dir===2) cy++; else cy--;
   }
 }
@@ -2569,7 +2589,7 @@ function growOreVein(g,x,y,length){
     if(cx<1||cx>=WORLD_COLS-1||cy<1||cy>=WORLD_ROWS-1) break;
     const t=g[cy][cx];
     if(t.type==='rock' && !t.gold && !t.gem && !t.room) t.ore=true;
-    const dir=Math.floor(Math.random()*4);
+    const dir=Math.floor(rand()*4);
     if(dir===0) cx++; else if(dir===1) cx--; else if(dir===2) cy++; else cy--;
   }
 }
@@ -2580,10 +2600,10 @@ function growGemSeam(g,x,y,size){
   const cells=[{x,y}];
   const frontier=[{x,y}];
   while(cells.length<size && frontier.length){
-    const idx=Math.floor(Math.random()*frontier.length);
+    const idx=Math.floor(rand()*frontier.length);
     const cur=frontier[idx];
     const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
-    const [dx,dy]=dirs[Math.floor(Math.random()*4)];
+    const [dx,dy]=dirs[Math.floor(rand()*4)];
     const nx=cur.x+dx, ny=cur.y+dy;
     const key=nx+','+ny;
     if(nx>0&&nx<WORLD_COLS-1&&ny>0&&ny<WORLD_ROWS-1&&!visited.has(key)){
@@ -2607,10 +2627,10 @@ function growBedrock(g,x,y,size){
   const cells=[{x,y}];
   const frontier=[{x,y}];
   while(cells.length<size && frontier.length){
-    const idx=Math.floor(Math.random()*frontier.length);
+    const idx=Math.floor(rand()*frontier.length);
     const cur=frontier[idx];
     const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
-    const [dx,dy]=dirs[Math.floor(Math.random()*4)];
+    const [dx,dy]=dirs[Math.floor(rand()*4)];
     const nx=cur.x+dx, ny=cur.y+dy;
     const key=nx+','+ny;
     if(nx>=0&&nx<WORLD_COLS&&ny>=0&&ny<WORLD_ROWS&&!visited.has(key)){
@@ -2675,7 +2695,7 @@ function growCaveSystem(g){
   const W=WORLD_COLS, H=WORLD_ROWS;
   const inZone=(x,y)=> x>=2 && y>=2 && x<W-2 && y<H-2 && !(x<=7 && y<=7);   // keep the rock around the throne
   const density=levelGen.caveDensity||0.41;
-  let m=Array.from({length:H},(_,y)=>Array.from({length:W},(_,x)=> inZone(x,y) && Math.random()<density));
+  let m=Array.from({length:H},(_,y)=>Array.from({length:W},(_,x)=> inZone(x,y) && rand()<density));
   for(let it=0;it<4;it++){
     m=m.map((row,y)=>row.map((v,x)=>{
       if(!inZone(x,y)) return false;
@@ -2702,8 +2722,8 @@ function growCaveSystem(g){
       let [x,y]=best.from; const [tx,ty]=best.to;
       for(let guard=0;guard<200 && (x!==tx||y!==ty);guard++){
         if(inZone(x,y)) open.add(x+','+y);
-        const stepX = x!==tx && (y===ty || Math.random()<0.5);
-        if(Math.random()<0.18){ const jx=Math.random()<0.5?1:-1; if(inZone(x,y+jx)) y+=jx; }
+        const stepX = x!==tx && (y===ty || rand()<0.5);
+        if(rand()<0.18){ const jx=rand()<0.5?1:-1; if(inZone(x,y+jx)) y+=jx; }
         else if(stepX) x+= tx>x?1:-1; else y+= ty>y?1:-1;
       }
     }
@@ -2716,9 +2736,9 @@ function growRivers(g,count){
   const W=WORLD_COLS, H=WORLD_ROWS;
   for(let r=0;r<count;r++){
     // from the top or the left edge to the opposite side, wandering; never through the throne corner
-    const fromTop=Math.random()<0.5;
+    const fromTop=rand()<0.5;
     let x=fromTop ? randInt(12,W-6) : 1, y=fromTop ? 1 : randInt(10,H-6);
-    const width=Math.random()<0.4?2:1;
+    const width=rand()<0.4?2:1;
     for(let guard=0; guard<400; guard++){
       for(let w=0;w<width;w++){
         const wx=fromTop?x+w:x, wy=fromTop?y:y+w;
@@ -2727,8 +2747,8 @@ function growRivers(g,count){
         const t=g[wy][wx];
         if(t.type==='rock'||t.type==='floor'){ if(!t.room){ t.type='water'; t.natural=false; t.owned=false; t.gold=false; t.ore=false; } }
       }
-      if(fromTop){ y++; x+= Math.random()<0.35 ? (Math.random()<0.5?-1:1) : 0; if(y>=H-1) break; }
-      else { x++; y+= Math.random()<0.35 ? (Math.random()<0.5?-1:1) : 0; if(x>=W-1) break; }
+      if(fromTop){ y++; x+= rand()<0.35 ? (rand()<0.5?-1:1) : 0; if(y>=H-1) break; }
+      else { x++; y+= rand()<0.35 ? (rand()<0.5?-1:1) : 0; if(x>=W-1) break; }
       x=Math.max(1,Math.min(W-2,x)); y=Math.max(1,Math.min(H-2,y));
     }
   }
@@ -2738,9 +2758,9 @@ function growLake(g,x,y,size){
   const cells=[[x,y]], seen=new Set([x+','+y]);
   for(let i=0;i<cells.length && cells.length<size;i++){
     const [cx,cy]=cells[i];
-    [[1,0],[-1,0],[0,1],[0,-1]].sort(()=>Math.random()-0.5).forEach(([dx,dy])=>{
+    [[1,0],[-1,0],[0,1],[0,-1]].sort(()=>rand()-0.5).forEach(([dx,dy])=>{
       const nx=cx+dx, ny=cy+dy, k=nx+','+ny;
-      if(cells.length<size && !seen.has(k) && nx>1 && ny>1 && nx<WORLD_COLS-2 && ny<WORLD_ROWS-2 && Math.random()<0.75){ seen.add(k); cells.push([nx,ny]); }
+      if(cells.length<size && !seen.has(k) && nx>1 && ny>1 && nx<WORLD_COLS-2 && ny<WORLD_ROWS-2 && rand()<0.75){ seen.add(k); cells.push([nx,ny]); }
     });
   }
   cells.forEach(([cx,cy])=>{ if(cx<=6&&cy<=6) return; const t=g[cy][cx]; if((t.type==='rock'||t.type==='floor') && !t.room){ t.type='water'; t.natural=false; t.owned=false; t.gold=false; t.ore=false; } });
@@ -2800,7 +2820,7 @@ function makeDefaultState(){
   const mir=mirrorLevel(g); throneAt=mir.throne;
 
   const imps=[ createImp(mir.fx?WORLD_COLS-2:1, mir.fy?WORLD_ROWS-2:1) ];
-  const st={ grid:g, imps, gold:0, eventLog:[], creatures:[], flySpawnTimer:randInt(30,60), hatcheries:{}, tickCount:0, paydayTimer:PAYDAY_INTERVAL, corpses:[], libraryBooks:{}, warlockSpawnTimer:randInt(40,70), allowCorpseFeeding:true, looseItems:[], effects:[], researchExhaustedLogged:false, ore:0, iron:0, storageFilters:{}, smelters:{}, forges:{}, arenas:{}, beetleSpawnTimer:randInt(80,140), houndSpawnTimer:randInt(90,160), storageWarnings:{}, war:newWar() };
+  const st={ grid:g, imps, gold:0, eventLog:[], creatures:[], flySpawnTimer:randInt(30,60), hatcheries:{}, tickCount:0, paydayTimer:PAYDAY_INTERVAL, corpses:[], libraryBooks:{}, warlockSpawnTimer:randInt(40,70), allowCorpseFeeding:true, looseItems:[], effects:[], researchExhaustedLogged:false, ore:0, iron:0, storageFilters:{}, smelters:{}, forges:{}, arenas:{}, beetleSpawnTimer:randInt(80,140), houndSpawnTimer:randInt(90,160), storageWarnings:{}, war:newWar(), rng:Math.floor(rand()*4294967296) };
   placeRelics(g, st);
   return st;
 }
@@ -3754,7 +3774,7 @@ function feedHatcheryAt(key, boosted){
   if(feedRoom){
     h.feed=h.feed||[];
     const target=Math.max(1, Math.floor(feedRoom.tiles.length*(boosted?1.0:0.85)));
-    const shuffled=feedRoom.tiles.slice().sort(()=>Math.random()-0.5);
+    const shuffled=feedRoom.tiles.slice().sort(()=>rand()-0.5);
     for(const t of shuffled){
       if(h.feed.length>=target) break;
       if(!h.feed.some(f=>f.x===t.x && f.y===t.y)) h.feed.push({x:t.x, y:t.y});
@@ -3791,10 +3811,10 @@ function tickHatcheries(){
     h.chickens.forEach(ch=>{
       // Jedes Huhn hat eine eigene Position und trippelt durch den Stall
       if(ch.x===undefined){
-        const t=room.tiles[Math.floor(Math.random()*room.tiles.length)];
+        const t=room.tiles[Math.floor(rand()*room.tiles.length)];
         ch.x=t.x; ch.y=t.y;
       }
-      if(Math.random()<0.35){
+      if(rand()<0.35){
         let target=null;
         if(ch.stage==='chick' && h.feed.length){
           // Kueken steuern das naechste Futter an
@@ -3807,7 +3827,7 @@ function tickHatcheries(){
           if(target.x!==ch.x) nx=ch.x+step(ch.x,target.x);
           else if(target.y!==ch.y) ny=ch.y+step(ch.y,target.y);
         } else {
-          const d=[[1,0],[-1,0],[0,1],[0,-1]][Math.floor(Math.random()*4)];
+          const d=[[1,0],[-1,0],[0,1],[0,-1]][Math.floor(rand()*4)];
           nx=ch.x+d[0]; ny=ch.y+d[1];
         }
         if(room.tiles.some(t=>t.x===nx && t.y===ny)){ ch.x=nx; ch.y=ny; }
@@ -4372,14 +4392,14 @@ function tickAntics(c){
     c.anticTimer--; if(c.anticTimer<=0){ c.state='wandering'; c.anticIcon=null; }
     return true;
   }
-  if(c.state!=='wandering' || (c.path&&c.path.length) || c.fightTarget || Math.random()>ANTIC_CHANCE) return false;
+  if(c.state!=='wandering' || (c.path&&c.path.length) || c.fightTarget || rand()>ANTIC_CHANCE) return false;
   const opts=ANTICS.filter(a=>!a.kinds||a.kinds.includes(c.kind));
-  let sum=0; opts.forEach(a=>sum+=a.weight); let r=Math.random()*sum, pick=opts[0];
+  let sum=0; opts.forEach(a=>sum+=a.weight); let r=rand()*sum, pick=opts[0];
   for(const a of opts){ r-=a.weight; if(r<=0){ pick=a; break; } }
   if(pick.follow){
     const fr=friendsOf(c).filter(o=>!o.held&&!o.unconscious&&Math.abs(o.x-c.x)+Math.abs(o.y-c.y)<=14&&(o.state==='wandering'||o.state==='antic'));
     if(!fr.length) return false;
-    const mate=fr[Math.floor(Math.random()*fr.length)], res=bfsFindBeside(c,(x,y)=>x===mate.x&&y===mate.y);
+    const mate=fr[Math.floor(rand()*fr.length)], res=bfsFindBeside(c,(x,y)=>x===mate.x&&y===mate.y);
     if(!res||!res.path.length) return false;
     c.chatPartner=mate; c.chatMode='follow'; c.path=res.path; c.state='following'; return true;
   }
@@ -4391,7 +4411,7 @@ function tickAntics(c){
     if(!mates.length) return false;
     // friends are preferred company
     let tw=0; const ws=mates.map(o=>{ const w=pick.quarrel?(dislikes(c,o)?4:1)+Math.max(0,-bondOf(c,o))/10:(dislikes(c,o)?0.3:1)+Math.max(0,bondOf(c,o))/15; tw+=w; return w; });
-    let pr=Math.random()*tw, mate=mates[0]; for(let i=0;i<mates.length;i++){ pr-=ws[i]; if(pr<=0){ mate=mates[i]; break; } }
+    let pr=rand()*tw, mate=mates[0]; for(let i=0;i<mates.length;i++){ pr-=ws[i]; if(pr<=0){ mate=mates[i]; break; } }
     const res=bfsFindBeside(c,(x,y)=>x===mate.x&&y===mate.y);
     if(!res) return false;
     c.chatPartner=mate; c.chatMode=pick.quarrel?'quarrel':'chat'; c.path=res.path; c.state=res.path.length?'goingToChat':'wandering';
@@ -4435,7 +4455,7 @@ function tickHound(h){
   const nearby=state.creatures.filter(o=> o!==h && o.category==='humanoid'
     && Math.abs(o.x-h.x)+Math.abs(o.y-h.y)<=1);
   nearby.forEach(o=>{
-    if(Math.random()>=HOUND_DISTRACT_CHANCE) return;
+    if(rand()>=HOUND_DISTRACT_CHANCE) return;
     const working = o.state==='smelterWork' || o.state==='writing' || o.state==='seekingInspiration';
     if(!working) return;
     if(o.state==='smelterWork') leaveSmelter(o);
@@ -4465,7 +4485,7 @@ function missChance(c){ return Math.max(3, 24-statDex(c)*0.6); }
 function overlooks(c,key){
   c.missed=c.missed||{};
   if(c.missed[key]>state.tickCount) return true;
-  if(Math.random()*100<missChance(c)){ c.missed[key]=state.tickCount+randInt(25,60); return true; }
+  if(rand()*100<missChance(c)){ c.missed[key]=state.tickCount+randInt(25,60); return true; }
   return false;
 }
 function checkInspirationHere(w){
@@ -4486,8 +4506,8 @@ function findInspirationTarget(w){
 // A scribe sometimes writes down what it can do (one of its known abilities) and rarely a new idea that fits its kind: an ability book for the shelf.
 function maybeWriteAbilityBook(w){
   const known=knownAbilities(w).filter(id=>!ABILITIES[id].passive); let id=null;
-  if(known.length && Math.random()<0.35) id=known[Math.floor(Math.random()*known.length)];
-  else if(Math.random()<0.08) id=rollNewAbility(w);
+  if(known.length && rand()<0.35) id=known[Math.floor(rand()*known.length)];
+  else if(rand()<0.08) id=rollNewAbility(w);
   if(!id) return;
   for(const room of computeRooms().filter(r=>r.type==='library' && r.tiles.length>=LIBRARY_MIN_SIZE)){
     const free=libraryShelfSpots(room).find(s=> !state.libraryBooks[s.x+','+s.y]);
@@ -4496,7 +4516,7 @@ function maybeWriteAbilityBook(w){
 }
 // reading one teaches it (not always: 40 %)
 function readAbilityBook(c){
-  for(const [nx,ny] of [[c.x,c.y]].concat(neighbors(c.x,c.y))){ const b=state.libraryBooks[nx+','+ny]; if(b && b.ability && !knows(c,b.ability) && Math.random()<0.4){ learnAbility(c,b.ability); return; } }
+  for(const [nx,ny] of [[c.x,c.y]].concat(neighbors(c.x,c.y))){ const b=state.libraryBooks[nx+','+ny]; if(b && b.ability && !knows(c,b.ability) && rand()<0.4){ learnAbility(c,b.ability); return; } }
 }
 function completeResearch(w){
   const topic=RESEARCH_TOPICS.find(t=>t.id===w.pendingTopic);
@@ -4754,13 +4774,13 @@ function tryDrill(c){
   c.drillCd=randInt(25,60);
   if(c.kind==='priest' || c.category==='worker') return false;
   const dummies=dummySpots().filter(s=>!state.creatures.some(o=>o!==c && o.dummyTile && o.dummyTile.x===s.x && o.dummyTile.y===s.y));
-  if(dummies.length && willWorkVoluntarily(c,'training') && Math.random()<0.5){
+  if(dummies.length && willWorkVoluntarily(c,'training') && rand()<0.5){
     const set=new Set(dummies.map(s=>s.x+','+s.y));
     const res=bfsFindBeside(c,(x,y)=>set.has(x+','+y));
     if(res){ const nb=neighbors(res.target.x,res.target.y).find(([nx,ny])=>set.has(nx+','+ny)); if(!nb) return false; c.dummyTile={ x:nb[0], y:nb[1] }; c.path=res.path; c.state='goingToTraining'; return true; }
   }
   const posts=[]; roomsOfType('guardpost',1).forEach(r=>r.tiles.forEach(t=>{ if(!state.creatures.some(o=>o!==c && o.postTile && o.postTile.x===t.x && o.postTile.y===t.y)) posts.push(t); }));
-  if(posts.length && willWorkVoluntarily(c,'guardpost') && Math.random()<0.5){
+  if(posts.length && willWorkVoluntarily(c,'guardpost') && rand()<0.5){
     const set=new Set(posts.map(s=>s.x+','+s.y));
     const res=bfsFind(c.x,c.y,(x,y)=>set.has(x+','+y));
     if(res){ c.postTile={ x:res.target.x, y:res.target.y }; c.path=res.path; c.state='goingToPost'; return true; }
@@ -5175,7 +5195,7 @@ function tickTantrums(){
     c.tantrumTimer=0;
     const options=TANTRUM_TYPES.filter(t=>t.canDo(c));
     if(!options.length) return;
-    const chosen=options[Math.floor(Math.random()*options.length)];
+    const chosen=options[Math.floor(rand()*options.length)];
     chosen.run(c);
     // Katharsis: danach geht es der Kreatur besser, aber ihre Treue hat gelitten
     c.happiness=Math.min(100, c.happiness+TANTRUM_HAPPINESS_RECOVERY);
@@ -5196,7 +5216,7 @@ function tickNeutral(c){
   c.state='roaming';
   if((state.tickCount+(c.id||0))%15) return;
   const h=c.home||{ x:c.x, y:c.y };
-  const res=bfsFind(c.x,c.y,(x,y)=>(x!==c.x||y!==c.y)&&Math.abs(x-h.x)+Math.abs(y-h.y)<=(c.roam||6)&&Math.random()<0.08);
+  const res=bfsFind(c.x,c.y,(x,y)=>(x!==c.x||y!==c.y)&&Math.abs(x-h.x)+Math.abs(y-h.y)<=(c.roam||6)&&rand()<0.08);
   if(res&&res.path.length) c.path=res.path.slice(0,8);
 }
 // neutral beasts of the caves (a forest's, the underworld's): in natural caves far from the throne and the portal, each roaming its own cave
@@ -5281,9 +5301,9 @@ function claimRelic(t,x,y){
 const CURSE_RISE_TICKS=100;       // (a corpse decays after CORPSE_DECAY_TICKS; it must rise before)
 function tickCorpses(){
   if(placeHas('cursed')) state.corpses.slice().forEach(co=>{
-    if(co.reservedBy||CORPSE_DECAY_TICKS-co.decayTimer<CURSE_RISE_TICKS||co.kind==='imp'&&Math.random()<0.5) return;
+    if(co.reservedBy||CORPSE_DECAY_TICKS-co.decayTimer<CURSE_RISE_TICKS||co.kind==='imp'&&rand()<0.5) return;
     state.corpses=state.corpses.filter(o=>o!==co);
-    const u=makeNeutral(createHorde(Math.random()<0.7?'zombie':'ghost',co.x,co.y)); u.level=Math.max(1,co.level||1); u.maxHp=statMaxHp(u); u.hp=u.maxHp; u.name='Verfluchter '+u.name;
+    const u=makeNeutral(createHorde(rand()<0.7?'zombie':'ghost',co.x,co.y)); u.level=Math.max(1,co.level||1); u.maxHp=statMaxHp(u); u.hp=u.maxHp; u.name='Verfluchter '+u.name;
     state.creatures.push(u);
     if(fogSeen(state.grid[co.y][co.x])) logEvent(`Der Fluch: ${actorLabel(u)} erhebt sich aus einer Leiche, die niemand begraben hat!`, co.x, co.y);
   });
@@ -5317,7 +5337,7 @@ function getEntranceSpawnTile(){
     if(state.grid[y][x].room==='entrance') tiles.push({x,y});
   }
   if(!tiles.length) return null;
-  return tiles[Math.floor(Math.random()*tiles.length)];
+  return tiles[Math.floor(rand()*tiles.length)];
 }
 
 // What draws creatures into the dungeon (godhand: `lockmittel`). One row per kind; `cap()` is how many the dungeon can hold right now (0 = nothing lures them),
@@ -5364,9 +5384,9 @@ function tickLures(){
   // the dead rise: an old corpse may stand up as a skeleton (at most three)
   if(state.tickCount%5===0 && !placeHas('cursed') && state.creatures.filter(c=>c.kind==='skeleton').length<3){       // (in a cursed land the curse raises the dead instead)
     const old=state.corpses.find(c=>c.decayTimer<CORPSE_DECAY_TICKS-60 && !c.reservedBy);
-    if(old && Math.random()<0.1){
+    if(old && rand()<0.1){
       state.corpses=state.corpses.filter(c=>c!==old);
-      if(Math.random()<0.4 && state.creatures.filter(c=>c.kind==='zombie').length<3){ const z=createHorde('zombie',old.x,old.y); state.creatures.push(z); logEvent(`${z.name} wankt als Zombie aus einer Leiche.`, old.x, old.y); }
+      if(rand()<0.4 && state.creatures.filter(c=>c.kind==='zombie').length<3){ const z=createHorde('zombie',old.x,old.y); state.creatures.push(z); logEvent(`${z.name} wankt als Zombie aus einer Leiche.`, old.x, old.y); }
       else { const sk=createHorde('skeleton',old.x,old.y); state.creatures.push(sk);
       logEvent(`${sk.name} erhebt sich als Skelett aus einer Leiche.`, old.x, old.y); }
     }
@@ -5375,7 +5395,7 @@ function tickLures(){
   if(state.tickCount%5===0 && state.graves){
     const keys=Object.keys(state.graves); keys.forEach(k=>state.graves[k].age++);
     const gp=hasPerk('grave_whisper'), old=keys.find(k=>state.graves[k].age>(gp?40:80)), ghouls=state.creatures.filter(c=>c.kind==='ghoul').length;
-    if(old && ghouls<Math.min(gp?5:3,Math.ceil(keys.length/2)) && Math.random()<0.1){
+    if(old && ghouls<Math.min(gp?5:3,Math.ceil(keys.length/2)) && rand()<0.1){
       const [gx,gy]=old.split(',').map(Number); delete state.graves[old];
       const g=createHorde('ghoul',gx,gy); state.creatures.push(g);
       logEvent(`${g.name} steigt aus einem Grab.`, gx, gy);
@@ -5594,7 +5614,7 @@ function tickPrisoner(c){
     const [nx,ny]=way.path[0]; c.faceYaw=Math.atan2(nx-c.x,ny-c.y); c.x=nx; c.y=ny; return; }
   // at the chicken: another hungry prisoner beside it is a fight; alone, he eats
   const rival=state.creatures.find(o=>o!==c && o.imprisoned && !o.unconscious && o.hunger<HUNGER_MAX-PRISON_MEAL/2 && Math.abs(food.x-o.x)+Math.abs(food.y-o.y)<=1);
-  if(rival){ P.eat=0; if((state.tickCount+(c.id||0))%3===0){ c.faceYaw=Math.atan2(rival.x-c.x,rival.y-c.y); c.state='brawling'; if(Math.random()<hitChance(c)) resolveAttack(c,rival); addGrudge(rival,c); } return; }
+  if(rival){ P.eat=0; if((state.tickCount+(c.id||0))%3===0){ c.faceYaw=Math.atan2(rival.x-c.x,rival.y-c.y); c.state='brawling'; if(rand()<hitChance(c)) resolveAttack(c,rival); addGrudge(rival,c); } return; }
   c.state='eating'; P.eat=(P.eat||0)+1; if(P.eat<PRISON_EAT_TICKS) return;       // eating takes a while: time for a rival to come
   P.eat=0; state.looseItems=state.looseItems.filter(it=>it!==food); c.hunger=Math.min(HUNGER_MAX,c.hunger+PRISON_MEAL);
 }
@@ -6008,7 +6028,7 @@ function tickImp(imp){
     tickImpOnce(imp);
   }
   // Eile: Chance auf eine zusaetzliche Aktion im selben Tick (Bewegung UND Arbeit)
-  if(imp.hasteTicks>0 && !imp.held && Math.random() < hasteBonus(imp)) tickImpOnce(imp);
+  if(imp.hasteTicks>0 && !imp.held && rand() < hasteBonus(imp)) tickImpOnce(imp);
 }
 
 function tickImpOnce(imp){
@@ -6439,7 +6459,7 @@ function equipLook(c){
     else if(d.type==='armor' && !e.chest){
       const w=d.family==='heavyArmor'?3:(d.family==='mediumArmor'?2:1), step=d.tier==='epic'?2:(d.tier==='fine'?1:(d.tier==='crude'?-1:0));
       e.chest=w; e.helm=w; e.legs=w>=3?2:1;
-      if(inst.s===undefined) inst.s=Math.floor(Math.random()*1e9);
+      if(inst.s===undefined) inst.s=Math.floor(rand()*1e9);
       e.hstyle=Math.floor(seededRng(inst.s)()*3);      // procedural armour: the helm's style is rolled per piece (plain, crested, horned)
       e.mat=['leder','bronze','eisen','stahl'][Math.max(0,Math.min(3,w-1+step))];   // fine pieces are one material better, crude ones one worse
       any=true;
@@ -7858,7 +7878,7 @@ function reportError(where,e){
     if(t){ t.textContent='⚠ Fehler im Spiel (läuft weiter): '+key+' · bitte melden'; t.hidden=false; clearTimeout(t._h); t._h=setTimeout(()=>{ t.hidden=true; },12000); }
   }
 }
-function guard(where,fn,arg){ try{ fn(arg); }catch(e){ reportError(where,e); } }
+function guard(where,fn,arg){ try{ fn(arg); }catch(e){ reportError(where,e); if(DEV) throw e; } }
 // The first of a kind in the dungeon says why it came (user, November 2026: "your dormitory has lured a fly", "the many flies have lured a spider");
 // once per kind and level (state.kindsSeen is saved). What was there from the start (the Dungeon Lord, allies) is noted without a word.
 const FIRST_LURE={ fly:'Euer Schlafsaal hat eine Fliege angelockt.', beetle:'Ein verstärkter Schlafsaal, Erz im Lager und eine Hühnerfarm haben einen Käfer angelockt.',
@@ -7877,10 +7897,11 @@ const playerSees=c=>factionOf(c)==='evil'||!state.vis||!!state.vis[Math.round(c.
 // player's own tunnels are home at no distance (imps wade through water, and tunnels beyond it cannot be claimed: run 7 left its gold lying there);
 // caves and other open ground cost a tile each, up to HOME_REACH. A distance map over the walkable tiles, renewed every 20 ticks.
 const HOME_REACH=3;
-let homeDist=null, homeDistTick=-1;
+let homeDist=null, homeDistTick=-1, homeDistGrid=null;
 function homeDistances(){
-  if(homeDist && state.tickCount-homeDistTick<20 && homeDist.length===WORLD_ROWS*WORLD_COLS) return homeDist;
-  homeDistTick=state.tickCount; homeDist=new Int16Array(WORLD_ROWS*WORLD_COLS).fill(99); const dq=[];
+  const age=state.tickCount-homeDistTick;       // (the map of this level, made less than 20 ticks ago: after loading, the count of ticks goes back)
+  if(homeDist && homeDistGrid===state.grid && age>=0 && age<20 && homeDist.length===WORLD_ROWS*WORLD_COLS) return homeDist;
+  homeDistTick=state.tickCount; homeDistGrid=state.grid; homeDist=new Int16Array(WORLD_ROWS*WORLD_COLS).fill(99); const dq=[];
   for(let yy=0;yy<WORLD_ROWS;yy++) for(let xx=0;xx<WORLD_COLS;xx++) if(state.grid[yy][xx].owned){ homeDist[yy*WORLD_COLS+xx]=0; dq.push([xx,yy]); }
   const free=t=>t.owned||t.dugBy==='evil'||(t.type==='water'&&!t.lava)||t.room==='bridge';
   while(dq.length){ const [qx,qy]=dq.shift(), d=homeDist[qy*WORLD_COLS+qx];
@@ -8006,11 +8027,14 @@ function tickPayday(){
 // ===== Saving and loading =====
 // The level is saved whole (save format 2): the state as it is, each tile only with what differs from plain rock. What points to another creature
 // or imp (the foe it fights, the friend it talks to) is written as its id ({ $ref }) and pointed again on loading; sets, maps and typed arrays keep
-// their kind; what points to a creature that is gone becomes null. Not saved: what is worked out again (the light of the fog), what is only for the look (effects, the debug log, keys that begin
+// their kind; what points to a creature that is gone becomes null. Not saved: a creature's fields that are only for the look (SAVE_LOOK_FIELDS), what is worked out again (the light of the fog), what is only for the look (effects, the debug log, keys that begin
 // with '_'). Before December 2026 a save was a list of chosen fields, and every kind of creature that was not listed came back without life,
 // level and gear (code review, docs/code-review.md).
 const SAVE_VERSION=2;
 const SAVE_SKIP=new Set(['vis','dbg','effects','storageWarnings']);
+// fields of a creature that are only for the look: clock times of the last hit, dodge, lunge and swing, the running animation, the drawn position
+// and the way the drawn figure faces (svg-figures.js turns it as it draws)
+const SAVE_LOOK_FIELDS=new Set(['anim','hitAt','dodgeAt','lungeAt','lastSwingAt','renderX','renderY','faceYaw']);
 function encodeTile(t,base){ const o={}; for(const k in t){ const v=t[k]; if(v!==undefined && v!==base[k]) o[k]=v; } return o; }
 function saveSnapshot(){
   const ents=new Map(); state.creatures.forEach(c=>ents.set(c,'c')); state.imps.forEach(i=>ents.set(i,'i'));
@@ -8018,7 +8042,7 @@ function saveSnapshot(){
   for(const k of Object.keys(state)){ if(SAVE_SKIP.has(k)||k[0]==='_') continue; body[k]=k==='grid' ? state.grid.map(row=>row.map(t=>encodeTile(t,base))) : state[k]; }
   const payload={ version:SAVE_VERSION, state:body, counters:{ impIdCounter, creatureIdCounter, chickenIdCounter, corpseIdCounter, eventIdCounter } };
   return JSON.stringify(payload, function(k,v){
-    if(k && k[0]==='_') return undefined;
+    if(k && (k[0]==='_' || SAVE_LOOK_FIELDS.has(k) && ents.has(this))) return undefined;
     if(!v || typeof v!=='object') return v;
     const t=ents.get(v);
     if(t && this!==state.creatures && this!==state.imps) return { $ref:t, id:v.id };       // a creature or imp somewhere else than in its own list
@@ -9953,7 +9977,7 @@ function updateHeldGhost(dt){
 let lastFrameTime=null, lastMinimap=0;
 function renderLoop(now){
   requestAnimationFrame(renderLoop);      // first: a failing frame must not end the loop
-  try{ renderFrame(now); }catch(e){ reportError('render',e); }
+  try{ renderFrame(now); }catch(e){ reportError('render',e); if(DEV) throw e; }
 }
 function renderFrame(now){
   if(window.DLAgent&&DLAgent.noDraw) return;       // the agent mode draws only when asked (DLAgent.draw)
@@ -10780,7 +10804,7 @@ function applyCarry(){
   const ent=[]; for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++) if(state.grid[y][x].room==='entrance') ent.push({x,y});
   carry.forEach(e=>{
     if(e.k==='item'){ if(lord){ lord.inventory=lord.inventory||[]; lord.inventory.push(e.inst); } return; }
-    const at=ent.length?ent[Math.floor(Math.random()*ent.length)]:throneAt;
+    const at=ent.length?ent[Math.floor(rand()*ent.length)]:throneAt;
     const c=restoreFromVault(e,at.x,at.y);
     if(c.kind==='imp') state.imps.push(c); else state.creatures.push(c);
     logEvent(`${c.name} erwacht aus der Stase.`, at.x, at.y);
@@ -10788,8 +10812,10 @@ function applyCarry(){
   campaign.carry=null; saveCampaign();
 }
 
-// Fresh level state; the single place that resets all counters.
-function startLevel(nodeId){
+// Fresh level state; the single place that resets all counters. Made from the place's seed (the campaign's seed and the place): the same place
+// comes out the same, and its simulation stream (state.rng) too.
+function startLevel(nodeId){ return withRandom(mulberry32(hashSeed(String(campaign.seed)+'/place/'+nodeId)), ()=>startLevelSeeded(nodeId)); }
+function startLevelSeeded(nodeId){
   if(typeof FX!=='undefined') FX.reset();
   const n=world.nodes[nodeId];
   campaign.levelNode=nodeId; campaign.inLevel=true;
@@ -10797,6 +10823,7 @@ function startLevel(nodeId){
   const mods0=OW.levelMods(world,campaign,n);   // global hero power plus what this region adds
   const recipe=PLACES.recipe(n,(LOCATION_TYPES[n.type]&&LOCATION_TYPES[n.type].gen)||{},keepPoolTotal(mods0));       // the place's traits (places.js): map, keep, forces
   levelGen=recipe.gen;
+  impIdCounter=0; creatureIdCounter=1; eventIdCounter=0; chickenIdCounter=0; corpseIdCounter=0;       // (the ids of a level do not depend on what was played before; reset before the level is made, so what it makes keeps its ids)
   state=makeDefaultState();
   fitMinimap();
   state.war.difficulty=0;
@@ -10820,7 +10847,6 @@ function startLevel(nodeId){
   spawnDungeonLord();
   applyCarry();
   updateFog();
-  eventIdCounter=0; chickenIdCounter=0; corpseIdCounter=0;
   creatureIdCounter=1+Math.max(0,...state.creatures.concat(state.imps).map(c=>c.id||0));       // (not 0: the keep, the beasts, the sites and the lord already have ids)
   selectedRoomTiles=null; lastInspectTile=null; inspectIndex=0;
   document.querySelectorAll('.roomBtn[data-room]').forEach(b=>{ if(RESEARCH_TOPICS.some(t=>t.unlocksRoom===b.dataset.room)) b.hidden=true; });
@@ -11069,7 +11095,7 @@ minimap.addEventListener('contextmenu', e=>e.preventDefault());
 // The next tick is scheduled first and a failing tick is reported instead of killing the loop (one exception used to freeze the whole game world).
 function tickLoop(){
   setTimeout(tickLoop, TICK_MS/Math.max(1,gameSpeed));
-  if(gameSpeed>0&&!(window.DLAgent&&DLAgent.on)){ try{ gameTick(); }catch(e){ reportError('tick',e); } }       // (in the agent mode only DLAgent.step moves time)
+  if(gameSpeed>0&&!(window.DLAgent&&DLAgent.on)){ try{ gameTick(); }catch(e){ reportError('tick',e); if(DEV) throw e; } }       // (in the agent mode only DLAgent.step moves time)
 }
 
 // Comfort keys

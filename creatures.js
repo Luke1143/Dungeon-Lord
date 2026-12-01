@@ -38,7 +38,7 @@ const ABILITIES={
               auto:c=>bossFoesNear(c,5).length>0, run:c=>{ bossFoesNear(c,5).forEach(f=>{ f.rootedTicks=14; f.path=[]; }); } },
   charm:    { name:'Verzaubern',    icon:'💋', target:'foe', range:6, cooldown:90, power:4, text:'verdreht einem Helden den Kopf: er kämpft kurz für die Dunkelheit!',
               auto:c=>bossFoesNear(c,6).some(f=>f.category==='hero'&&!f.isBoss&&!f.charmedTicks),
-              run:c=>{ const fs=bossFoesNear(c,6).filter(f=>f.category==='hero'&&!f.isBoss&&!f.charmedTicks); if(!fs.length) return false; const f=fs[Math.floor(Math.random()*fs.length)];
+              run:c=>{ const fs=bossFoesNear(c,6).filter(f=>f.category==='hero'&&!f.isBoss&&!f.charmedTicks); if(!fs.length) return false; const f=fs[Math.floor(rand()*fs.length)];
                 f.charmedFrom=f.faction; f.charmedTicks=30; f.faction=c.faction; f.fightTarget=null; f.path=[]; } },
   summon:   { name:'Beschwören',    icon:'💀', target:'self', range:8, cooldown:140, power:5, text:'ruft Knochen aus dem Boden!',
               auto:c=>bossFoesNear(c,8).length>0,
@@ -61,7 +61,7 @@ const ABILITIES={
                 else if(g.goodRoom){ g.goodRoom=null; } else if(g.room==='bridge'){ g.room=null; roomsChanged(); } else return false;
                 if(typeof SFX!=='undefined') SFX.play('break',{ x:t.x, y:t.y }); emitFx('dig',t.x,t.y,{ color:'#8a7a68' }); } },
   thorns:   { name:'Dornen',        icon:'🌿', target:'foe', range:4, cooldown:60, power:3, text:'lässt Wurzeln wachsen: ein Eindringling sitzt fest!',
-              auto:c=>bossFoesNear(c,4).length>0, run:c=>{ const fs=bossFoesNear(c,4); if(!fs.length) return false; const f=fs[Math.floor(Math.random()*fs.length)]; f.rootedTicks=22; f.path=[]; } },
+              auto:c=>bossFoesNear(c,4).length>0, run:c=>{ const fs=bossFoesNear(c,4); if(!fs.length) return false; const f=fs[Math.floor(rand()*fs.length)]; f.rootedTicks=22; f.path=[]; } },
   breath:   { name:'Atem',          icon:'🐲', target:'area', range:5, cooldown:70, power:5, text:'atmet Feuer!',
               auto:c=>bossFoesNear(c,5).length>0, run:c=>{ const fs=bossFoesNear(c,5); if(!fs.length) return false; fs.forEach(f=>{ resolveAttack(c,f,null); resolveAttack(c,f,null); }); } },
   smite:    { name:'Richten',       icon:'⚡', target:'area', range:4, cooldown:90, power:5, text:'richtet mit heiligem Licht!',
@@ -76,7 +76,7 @@ const ABILITIES={
   devour:   { name:'Verzehren',     icon:'🦷', target:'self', range:1, cooldown:80, power:3, text:'', quiet:true,
               auto:c=>c.hp<c.maxHp*0.8&&state.corpses.some(co=>nearD(co,c)<=1),
               run:c=>{ const i=state.corpses.findIndex(co=>nearD(co,c)<=1); if(i<0) return false; state.corpses.splice(i,1); c.hp=Math.min(c.maxHp,c.hp+Math.round(c.maxHp*0.35));
-                if(Math.random()<0.25) learnRandomAbility(c); } },
+                if(rand()<0.25) learnRandomAbility(c); } },
   revive:   { name:'Wecken',        icon:'🦄', target:'ally', range:4, cooldown:150, power:5, text:'weckt einen Gefallenen!',
               auto:c=>state.creatures.some(o=>o!==c&&o.faction===c.faction&&o.unconscious&&!o.imprisoned&&nearD(o,c)<=4),
               run:c=>{ const o=state.creatures.find(o=>o!==c&&o.faction===c.faction&&o.unconscious&&!o.imprisoned&&nearD(o,c)<=4); if(!o) return false; o.unconscious=false; o.hp=Math.max(1,Math.round(o.maxHp*0.4)); } },
@@ -161,7 +161,7 @@ function learnAbility(c,id){
 function archetypeOf(c){ const k=SPECIES[c.kind]||{}; if(c.kind==='warlock'||c.kind==='wizard'||c.kind==='lich'||c.kind==='priest') return 'mage'; return k.style||'fighter'; }
 function rollNewAbility(c){
   const pool=(ARCHETYPE_POOL[archetypeOf(c)]||[]).filter(id=>!knownAbilities(c).includes(id));
-  return pool.length?pool[Math.floor(Math.random()*pool.length)]:null;
+  return pool.length?pool[Math.floor(rand()*pool.length)]:null;
 }
 function learnRandomAbility(c){ const id=rollNewAbility(c); return id?learnAbility(c,id):false; }
 

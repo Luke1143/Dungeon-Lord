@@ -275,7 +275,7 @@ function keepRecruit(){
   }
   // by default a recruit waits at the portal (user, November 2026: "by default the enemies send no waves, they play like the player"); only a profile
   // with waves (Oberon's hyper aggression) sends some at once, by its aggression
-  if(!(prof.waves&&Math.random()<prof.aggression)){ h.post={ x:tiles[0].x+randInt(-1,1), y:tiles[0].y+randInt(-1,1) }; }
+  if(!(prof.waves&&rand()<prof.aggression)){ h.post={ x:tiles[0].x+randInt(-1,1), y:tiles[0].y+randInt(-1,1) }; }
   else h.scout={};       // a wave goes out at once, but even it has to find the player first
   return true;
 }

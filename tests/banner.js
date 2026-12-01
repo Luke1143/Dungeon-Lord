@@ -53,7 +53,7 @@ const { open, buildScene, GAME, finish }=require('./lib');
     await browser.close(); errs.forEach(e=>fail+=e+'; ');
   }
   { const browser=await chromium.launch(), p=await browser.newPage({ viewport:{ width:1440, height:900 } }), errs=[]; p.on('pageerror',e=>errs.push(e.message));
-    await p.goto('file://'+GAME+'/index.html?agent'); await p.waitForTimeout(600);
+    await p.goto('file://'+GAME+'/index.html?agent&dev'); await p.waitForTimeout(600);
     await p.evaluate('DLAgent.press("New World")'); await p.evaluate('DLAgent.place(0)'); await p.evaluate('DLAgent.press("Attack")');
     let early=null, banner=null;
     for(let i=0;i<55&&!banner;i++){ await p.evaluate('DLAgent.step(200)');

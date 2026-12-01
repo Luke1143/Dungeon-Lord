@@ -5,7 +5,7 @@ const { chromium }=require('playwright');
 const { GAME, finish }=require('./lib');
 (async()=>{
   const b=await chromium.launch(), p=await b.newPage({ viewport:{ width:1440, height:900 } }), errs=[]; p.on('pageerror',e=>errs.push('page: '+e.message));
-  await p.goto('file://'+GAME+'/index.html?agent'); await p.waitForTimeout(600);
+  await p.goto('file://'+GAME+'/index.html?agent&dev'); await p.waitForTimeout(600);
   const ev=s=>p.evaluate(s); let fail='';
   await ev('DLAgent.press("New World")'); await ev('DLAgent.place(0)'); await ev('DLAgent.press("Attack")');
   const r=await ev(`(()=>{
