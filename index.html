@@ -682,6 +682,7 @@ const INGOT_TINTS=[
 ];
 
 const CORPSE_ICON='☠️'; // Totenkopf mit Knochen - 💀 bleibt fuer die spaetere Skelett-Kreatur reserviert
+const STARTER_GOLD=12;       // gold tiles always near the throne (100 gold each)
 const GEM_SEAM_COUNT=1; // ein unerschoepfliches Diamantenfeld pro Karte
 COLORS.fog=COLORS.rock; // Getarnte Höhlen sehen aus wie normales Gestein - kein visueller Hinweis
 
@@ -2314,6 +2315,7 @@ function applyRecipe(actor, rec, x, y, quiet){
     const hadGold=t.gold, hadOre=t.ore;
     t.type='floor'; t.gold=false; t.ore=false; t.marked=false; t.reserved=null; t.owned=false; t.reinforced=false;
     t.enemy = actor.faction==='good';   // ground dug by heroes is theirs
+    t.dugBy = factionOf(actor);       // (the player's own tunnels count as home even where they cannot be claimed, e.g. beyond water: nearHome)
     if(hadGold) t.goldPile=t.crystal?2:1;
     if(hadOre) t.orePile=1;
 
@@ -2742,6 +2744,7 @@ function growLake(g,x,y,size){
 function makeDefaultState(){
   const areaK=setLevelDims();
   const scaled=n=>Math.max(1,Math.round(n*Math.sqrt(areaK)));
+  const scaled0=n=>n<=0?0:scaled(n);       // (water: none stays none; the plain scaling gave every map at least one river and one lake)
   const g=[];
   for(let y=0;y<WORLD_ROWS;y++){ const row=[]; for(let x=0;x<WORLD_COLS;x++) row.push(emptyTile()); g.push(row); }
   const carve=(x0,y0,x1,y1,room)=>{
@@ -2762,8 +2765,8 @@ function makeDefaultState(){
     growOreVein(g,x,y, randInt(4,9));
   }
   growTerrainLayout(g);
-  growRivers(g, scaled(genRange(levelGen.rivers,[1,2])));
-  for(let i=0,n=scaled(genRange(levelGen.lakes,[0,2]));i<n;i++){ let x,y,tries=0; do{ x=randInt(8,WORLD_COLS-4); y=randInt(8,WORLD_ROWS-4); tries++; } while(!farFromStart(x,y) && tries<50); growLake(g,x,y,randInt(8,18)); }
+  growRivers(g, scaled0(genRange(levelGen.rivers,[1,2])));
+  for(let i=0,n=scaled0(genRange(levelGen.lakes,[0,2]));i<n;i++){ let x,y,tries=0; do{ x=randInt(8,WORLD_COLS-4); y=randInt(8,WORLD_ROWS-4); tries++; } while(!farFromStart(x,y) && tries<50); growLake(g,x,y,randInt(8,18)); }
   for(let i=0;i<scaled(3+(levelGen.bedrock||0));i++){
     let x,y,tries=0;
     do{ x=randInt(0,WORLD_COLS-1); y=randInt(0,WORLD_ROWS-1); tries++; } while(!farFromStart(x,y) && tries<50);
@@ -2779,6 +2782,13 @@ function makeDefaultState(){
     }
   }
   growTerrainFeatures(g);
+  // gold near the throne, always (user, December 2026; run 7 began with one vein in reach and water before the rest): in the corner round the throne,
+  // which rivers and lakes leave alone, at least STARTER_GOLD gold tiles (more on bigger maps); what lies there already counts
+  { const want=STARTER_GOLD+Math.round(4*Math.max(0,areaK-1)), near=(x,y)=>x<=9&&y<=9&&Math.abs(x-2)+Math.abs(y-2)>=4;
+    const count=()=>{ let n=0; for(let y=0;y<=9;y++) for(let x=0;x<=9;x++){ const t=g[y]&&g[y][x]; if(t&&t.type==='rock'&&t.gold&&near(x,y)) n++; } return n; };
+    for(let tries=0;tries<40&&count()<want;tries++){ const x=randInt(4,8), y=randInt(4,8); if(!near(x,y)||g[y][x].type!=='rock'||g[y][x].room) continue; growVein(g,x,y,randInt(4,7)); }
+    for(let y=0;y<=9&&count()<want;y++) for(let x=0;x<=9&&count()<want;x++){ const t=g[y][x]; if(near(x,y)&&t.type==='rock'&&!t.room&&!t.gem) t.gold=true; }       // (a last resort, tile by tile)
+  }
   placeEntrance(g, 6, Math.round(20*Math.sqrt(areaK)));
   placeEntrance(g, Math.round(30*Math.sqrt(areaK)), Math.round(72*Math.sqrt(areaK)), 'portal');
   placeMapBorder(g);
@@ -7852,19 +7862,24 @@ const FIRST_LURE={ fly:'Euer Schlafsaal hat eine Fliege angelockt.', beetle:'Ein
 // 3000 ticks while seven imps stood idle: its tiles were held by reservations nobody would ever use)
 // whether the player can see a creature now: his own always, the other side's only in the light
 const playerSees=c=>factionOf(c)==='evil'||!state.vis||!!state.vis[Math.round(c.y)*WORLD_COLS+Math.round(c.x)];
-// within reach of home: own ground or at most HOME_REACH tiles from it (playtest run 6: imps fetched gold sixty tiles away, through caves and the enemy's
-// land, and died); a distance map from all own tiles, renewed every 20 ticks
+// within reach of home (playtest run 6: imps fetched gold sixty tiles away, through caves and the enemy's land, and died): own ground, water and the
+// player's own tunnels are home at no distance (imps wade through water, and tunnels beyond it cannot be claimed: run 7 left its gold lying there);
+// caves and other open ground cost a tile each, up to HOME_REACH. A distance map over the walkable tiles, renewed every 20 ticks.
 const HOME_REACH=3;
 let homeDist=null, homeDistTick=-1;
-function nearHome(x,y){
-  if(!homeDist || state.tickCount-homeDistTick>=20 || homeDist.length!==WORLD_ROWS*WORLD_COLS){
-    homeDistTick=state.tickCount; homeDist=new Int16Array(WORLD_ROWS*WORLD_COLS).fill(99); const q=[];
-    for(let yy=0;yy<WORLD_ROWS;yy++) for(let xx=0;xx<WORLD_COLS;xx++) if(state.grid[yy][xx].owned){ homeDist[yy*WORLD_COLS+xx]=0; q.push(xx,yy); }
-    for(let i=0;i<q.length;i+=2){ const qx=q[i], qy=q[i+1], d=homeDist[qy*WORLD_COLS+qx]; if(d>=HOME_REACH) continue;
-      for(const [nx,ny] of neighbors(qx,qy)){ const k=ny*WORLD_COLS+nx; if(homeDist[k]>d+1){ homeDist[k]=d+1; q.push(nx,ny); } } }
-  }
-  return homeDist[y*WORLD_COLS+x]<=HOME_REACH;
+function homeDistances(){
+  if(homeDist && state.tickCount-homeDistTick<20 && homeDist.length===WORLD_ROWS*WORLD_COLS) return homeDist;
+  homeDistTick=state.tickCount; homeDist=new Int16Array(WORLD_ROWS*WORLD_COLS).fill(99); const dq=[];
+  for(let yy=0;yy<WORLD_ROWS;yy++) for(let xx=0;xx<WORLD_COLS;xx++) if(state.grid[yy][xx].owned){ homeDist[yy*WORLD_COLS+xx]=0; dq.push([xx,yy]); }
+  const free=t=>t.owned||t.dugBy==='evil'||(t.type==='water'&&!t.lava)||t.room==='bridge';
+  while(dq.length){ const [qx,qy]=dq.shift(), d=homeDist[qy*WORLD_COLS+qx];
+    for(const [nx,ny] of neighbors(qx,qy)){ if(!isWalkable(nx,ny)) continue; const n=state.grid[ny][nx];
+      if(enemyGround(n)&&!n.owned) continue;
+      const nd=d+(free(n)?0:1), k=ny*WORLD_COLS+nx; if(nd>HOME_REACH||homeDist[k]<=nd) continue;
+      homeDist[k]=nd; if(nd===d) dq.unshift([nx,ny]); else dq.push([nx,ny]); } }
+  return homeDist;
 }
+function nearHome(x,y){ return homeDistances()[y*WORLD_COLS+x]<=HOME_REACH; }
 function sweepReservations(){
   const busy=new Map(state.imps.map(i=>[i.id,i]));
   const uses=(i,x,y)=>[i.digTile,i.claimTile,i.buildTile,i.wallTile,i.feedTile,i.cargoTile,i.targetPile,i.corpseTile,i.itemTile].some(t=>t&&t.x===x&&t.y===y);
@@ -7983,7 +7998,7 @@ async function save(){
     const payload={
       grid: state.grid.map(row=>row.map(t=>({
         type:t.type, lava:t.lava, crystal:t.crystal, crystalFloor:t.crystalFloor, castle:t.castle, gold:t.gold, gem:t.gem, gemRevealed:t.gemRevealed, ore:t.ore, goldPile:t.goldPile, orePile:t.orePile, marked:t.marked, room:t.room, queuedRoom:t.queuedRoom,
-        owned:t.owned, reinforced:t.reinforced, natural:t.natural, discovered:t.discovered, seen:t.seen, seenGood:t.seenGood, goodRoom:t.goodRoom, wasGood:t.wasGood, enemy:t.enemy, lairOwner:t.lairOwner, fakeMarked:t.fakeMarked, relic:t.relic, site:t.site
+        owned:t.owned, reinforced:t.reinforced, natural:t.natural, discovered:t.discovered, seen:t.seen, seenGood:t.seenGood, goodRoom:t.goodRoom, wasGood:t.wasGood, enemy:t.enemy, lairOwner:t.lairOwner, fakeMarked:t.fakeMarked, relic:t.relic, site:t.site, dugBy:t.dugBy
       }))),
       imps: state.imps.map(i=>({id:i.id,x:i.x,y:i.y,carrying:i.carrying,name:i.name,flavor:i.flavor,hp:i.hp,maxHp:i.maxHp,level:i.level,scars:i.scars||0,xp:i.xp,baseHp:i.baseHp,baseStrength:i.baseStrength,baseDefense:i.baseDefense,baseDex:i.baseDex,baseSpeed:i.baseSpeed,baseTempo:i.baseTempo,luck:i.luck,loyalty:i.loyalty,kills:i.kills,goldEarned:i.goldEarned,inventory:i.inventory})),
       creatures: state.creatures.map(c=>({id:c.id,kind:c.kind,x:c.x,y:c.y,hp:c.hp,maxHp:c.maxHp,level:c.level,hunger:c.hunger,energy:c.energy,name:c.name,faction:c.faction,happiness:c.happiness,earnedWage:c.earnedWage,owedWages:c.owedWages,xp:c.xp,workLog:c.workLog,lastPayslip:c.lastPayslip,baseHp:c.baseHp,baseStrength:c.baseStrength,baseDefense:c.baseDefense,baseDex:c.baseDex,baseSpeed:c.baseSpeed,baseTempo:c.baseTempo,luck:c.luck,loyalty:c.loyalty,kills:c.kills,goldEarned:c.goldEarned,inventory:c.inventory,captive:c.captive,dormant:c.dormant,imprisoned:c.imprisoned,siteGuard:c.siteGuard,roam:c.roam,home:c.home,isBoss:c.isBoss})),
@@ -9408,7 +9423,7 @@ function marksReachable(x0,y0,x1,y1){
   if(!q.length) return true;
   while(q.length){ const [x,y]=q.pop();
     for(const [nx,ny] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){ if(!inBounds(nx,ny)) continue; const t=state.grid[ny][nx];
-      if(t.type==='floor'&&t.owned) return true;
+      if(isWalkable(nx,ny)&&homeDistances()[ny*WORLD_COLS+nx]<=HOME_REACH) return true;       // (imps reach it: own ground, water, their own tunnels)
       if(t.marked&&!seen.has(nx+','+ny)){ seen.add(nx+','+ny); q.push([nx,ny]); } } }
   return false;
 }

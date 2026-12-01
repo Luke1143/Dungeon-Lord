@@ -106,6 +106,7 @@ const PLACES=(()=>{
         }
         if(!legend&&rnd()<0.04){ const ready=Object.keys(LEGENDARY).filter(k=>LEGENDARY[k].ready); if(ready.length){ mods.push({ axis:'legendary', id:ready[Math.floor(rnd()*ready.length)] }); legend=true; } }       // about once a world, often not at all
       }
+      if(!rt.gate&&n.col===0&&rt.playable){ biome='grassland'; civ=CIV_OF[n.type]||'village'; mods.length=0; n.place={ biome, civ, mods, vanilla:true }; return; }       // the first places are plain (user, December 2026: a steady start, also for the playtests)
       n.place={ biome, civ, mods };
     });
   }
@@ -120,6 +121,7 @@ const PLACES=(()=>{
   function recipe(node,typeGen,pool){
     const p=node.place||{ biome:'grassland', civ:'village', mods:[] }, forces=forcesOf(p,pool);
     let gen=addGen(typeGen||{},BIOMES[p.biome].gen);
+    if(p.vanilla) gen=Object.assign({},typeGen||{},{ rivers:[0,1], lakes:[0,0] });       // the first place: the type's map without the biome's share and little water
     const keep={};
     const merge=t=>{ if(!t) return; if(t.gen) gen=addGen(gen,t.gen); Object.assign(keep,t.keep||{}); };
     merge(CIVS[p.civ]); merge(FORCES[forces]);

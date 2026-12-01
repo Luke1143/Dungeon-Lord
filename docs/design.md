@@ -546,7 +546,7 @@ Ziel: Jede Stufe ist **in sich spielbar**. Man kann nach jeder Stufe aufhören u
 
 | Bereich | Stand |
 |---|---|
-| Karte | Größe je Ortstyp S/M/L/XL (66×44 bis 104×70), je Ort 90–115 % aus dem Seed; Biome, Höhlen, Flüsse, Seen, Lava, Grundfels. Nebel: Ungesehenes sieht aus wie Fels, Gold und Grundfels sind immer sichtbar, ein Diamantfeld sieht vor dem Fund wie Gold aus |
+| Karte | Größe je Ortstyp S/M/L/XL (66×44 bis 104×70), je Ort 90–115 % aus dem Seed; immer mindestens 12 Goldfelder in Thronnähe; der erste Ort ist schlicht (keine Modifikatoren, Grasland, wenig Wasser); Biome, Höhlen, Flüsse, Seen, Lava, Grundfels. Nebel: Ungesehenes sieht aus wie Fels, Gold und Grundfels sind immer sichtbar, ein Diamantfeld sieht vor dem Fund wie Gold aus |
 | Graben, Imps | Markieren (auch über Getarntem, ohne verräterische Lücken), Graben, Verstärken, Erobern; Höhlen spüren; Arbeit nach Punkten (Gewicht, Weg, Andrang), Dringendes zuerst; feindliche Räume werden als Ganzes erobert |
 | Räume | Thronsaal (Hort), Lager, Schlafsaal, Bibliothek, Hühnerfarm sofort; Brücke, Schmelze, Schmiede, Rüstkammer, Friedhof, Taverne (Küche, Tische), Gefängnis (Hunger, Gemüt), Trainingskammer, Wachposten, Arena, Tempel, Badehaus über Forschung; Kosten pro Feld nach der Raumliste des Nutzers. Abreißen nimmt auch Baupläne und Grabaufträge zurück |
 | Forschung | Warlocks untersuchen Dinge im Dungeon, manche Ideen brauchen mehrere Funde; was sie brauchen, verrät das Spiel nicht |

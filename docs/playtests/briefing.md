@@ -18,7 +18,7 @@ Du testest „Dungeon Lord“, ein Aufbau- und Strategiespiel: Du bist ein dunkl
 ## Gold
 - **Goldadern** sind immer sichtbar. Imps graben sie ab und tragen das Gold in den **Thronsaal** (dein Hort, bis 2.700 Gold) oder in einen **Lagerraum**.
 - Ein **Diamantfeld** liefert dauerhaft Gold; Imps graben es aber nur, wenn sonst nichts zu tun ist.
-- Imps holen Gold nur von **eigenem oder neutralem** Boden, nie von dem der Gegner, und nur nahe am eigenen Gebiet (höchstens 3 Felder davon entfernt).
+- Imps holen Gold nur von **eigenem oder neutralem** Boden, nie von dem der Gegner, und nur nahe am eigenen Gebiet: eigener Boden, Wasser und selbst gegrabene Gänge zählen dazu, fremde Höhlen nur bis 3 Felder.
 - **Kopfgeld** gibt es nur für besondere Gegner (den Ritter, benannte Champions, Bosse). Normale Helden lassen nur fallen, was sie tragen.
 - Ein neuer **Imp** kostet Gold (Zauber „Imp“), jeder weitere mehr als der letzte.
 

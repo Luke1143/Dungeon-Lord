@@ -59,6 +59,14 @@ const { open, buildScene, finish }=require('./lib');
   if(!si.dragon||!si.slept||!si.woke) fail+='sites: the dragon did not sleep and wake; ';
   if(!si.relics) fail+='sites: no relic claimed; ';
   console.log('  sites '+JSON.stringify(si));
+  // the first place is plain (no modifiers, little water) and every level has gold near the throne
+  const st=await p.evaluate(()=>{ const out={ vanilla:true, gold:[] }; for(let s=0;s<3;s++){ world=buildWorld('start'+s); campaign.seed='start'+s;
+      world.nodes.filter(n=>n.col===0&&LOCATION_TYPES[n.type].playable).forEach(n=>{ if(!n.place.vanilla||n.place.mods.length) out.vanilla=false; });
+      startLevel(0); let gold=0; for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){ const t=state.grid[y][x]; if(t.type==='rock'&&t.gold&&Math.abs(x-throneAt.x)+Math.abs(y-throneAt.y)<=12) gold++; } out.gold.push(gold); }
+    return out; });
+  if(!st.vanilla) fail+='a first place has modifiers; ';
+  if(st.gold.some(g=>g<12)) fail+='too little gold near the throne: '+st.gold.join(',')+'; ';
+  console.log('  start '+JSON.stringify(st));
   if(r.bad.length) fail+=r.bad.join(', ')+'; ';
   if(r.starts.length) fail+='levels failed: '+r.starts.join(', ')+'; ';
   if(!((r.cnt[0]||0)>=(r.cnt[1]||0)&&(r.cnt[0]||0)>=(r.cnt[2]||0))) fail+='no modifier is not the most common: '+JSON.stringify(r.cnt)+'; ';
