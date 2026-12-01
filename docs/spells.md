@@ -1,6 +1,14 @@
 # Zauber, die in jedem Modus gelten
 
-**Heimvorteil (Kampagne, Dezember 2026):** Rückzug, Berserk und die Hand (Aufheben und Absetzen) wirken nur auf eigenem oder neutralem Boden, nie auf Boden der Gegner (ihre Räume, Gänge, die Schatzkammer, das Weltportal, Ruinen). Ausgenommen sind der Banner (er ist der Angriff) und die Besessenheit (`spellGroundOk`).
+**Wo ein Zauber wirkt (Kampagne, Dezember 2026):** Boden der Gegner sind ihre Räume, Gänge, die Schatzkammer, das Weltportal und Ruinen (`enemyGround`).
+
+| Wirkt auf | Wo | Beispiele |
+|---|---|---|
+| nur eigene Kreaturen und Imps | überall, auch im Feindgebiet | Rückzug, Berserk, Besessenheit, eigene Kreaturen aufheben |
+| die Welt oder den Gegner | nur auf eigenem oder neutralem Boden | Gold, Gegenstände, Leichen und fremde Wesen aufheben, alles Absetzen, künftige Schadenszauber (`homeOnly:true` in `GOD_SPELLS`) |
+| Angriff | überall | Banner |
+
+So holt man eigene Kreaturen aus dem Feindgebiet zurück, kann aber kein Gold aus der Schatzkammer der Gegner nehmen und dort nichts hineinzaubern: Der Verteidiger hat mit Zaubern einen kleinen Heimvorteil (`spellGroundOk`, `ownPickAt`).
 
 **Rückzug** (Reichweite 3, Wartezeit 300 Ticks)
 - Kampagne: Deine Kreaturen und Imps um das gewählte Feld werden in den Thronsaal versetzt.

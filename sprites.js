@@ -551,6 +551,14 @@ const TILEGEN=(()=>{
   const brickKind=(pal)=>(v)=>{ const r=rng(v*53+11), g=grid(pal.a); bricks(g,r,pal); return { g, pal }; };
   const BRICK={ a:'#6e6258', A:'#837668', b:'#5f554b', m:'#3a332c' };
   mk('brick',brickKind(BRICK));
+  // bedrock: hard, cold basalt in angular shards with deep seams; darker and greyer than the brown diggable rock, so it never reads as empty space
+  mk('bedrock',(v)=>{ const r=rng(v*89+31), P={ a:'#2e2c31', b:'#262429', c:'#37343b', A:'#504b55', k:'#0c0b0e', s:'#1b1a1e' }, g=grid(P.a), tones=[P.a,P.b,P.c];
+    const seeds=Array.from({length:5+Math.floor(r()*3)},()=>({ x:r()*16, y:r()*16, t:tones[Math.floor(r()*3)] }));
+    const cell=(x,y)=>{ let bi=0, bd=1e9; seeds.forEach((q,i)=>{ const dx=Math.min(Math.abs(x-q.x),16-Math.abs(x-q.x)), dy=Math.min(Math.abs(y-q.y),16-Math.abs(y-q.y)), d=dx*dx*1.3+dy*dy; if(d<bd){ bd=d; bi=i; } }); return bi; };       // wraps around, so the shards run on across tiles
+    const id=Array.from({length:16},(_,y)=>Array.from({length:16},(_,x)=>cell(x+0.5,y+0.5)));
+    for(let y=0;y<16;y++) for(let x=0;x<16;x++){ const i=id[y][x], rgt=id[y][(x+1)%16], dn=id[(y+1)%16][x], lf=id[y][(x+15)%16], up=id[(y+15)%16][x];
+      g[y][x]= (rgt!==i||dn!==i)?P.k:((lf!==i||up!==i)?P.A:(r()<0.12?P.s:seeds[i].t)); }
+    return { g, pal:P }; });
   mk('wall:throne',(v)=>{ const r=rng(v*59+12), P={ a:'#58405c', A:'#6e5272', b:'#4a3350', m:'#2c1f31', r:'#a82a36', R:'#7a1f2b', y:'#d4af37' }, g=grid(P.a); bricks(g,r,P);
     for(let y=0;y<12;y++) for(let x=5;x<=10;x++) g[y][x]=(x===5||x===10)?P.R:P.r; for(let x=5;x<=10;x++) g[0][x]=P.y; [[5,12],[6,12],[9,12],[10,12],[6,13],[9,13],[7,13],[8,13]].forEach(([x,y])=>{ g[y][x]=(x<7||x>8)?P.r:P.R; }); g[14][7]=P.y; g[14][8]=P.y; return { g, pal:P }; });
   mk('wall:library',(v)=>{ const r=rng(v*61+13), P={ w:'#7a4e2c', d:'#3a2412', r:'#a02a2a', i:'#2f5a9a', y:'#d4b030', g:'#3f7a3a', c:'#e8dcc0', p:'#7a3a8a' }, g=grid(P.d); const cols=[P.r,P.i,P.y,P.g,P.c,P.p];

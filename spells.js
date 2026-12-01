@@ -2,6 +2,8 @@
 //  Retreat: in the campaign the creatures in reach are taken into the throne room; in a bout (arena, Ludus) it ends the fight, nobody is lost.
 //  Berserk: those affected fight to the death and never withdraw (no flight, no giving up).
 // Besides, whenever enemies stand in the throne room, all imps go berserk by themselves; a Ludus scroll that calls an imp makes it berserk too (it is gone after the bout).
+// Where a spell works (user, December 2026): a spell that acts only on one's own creatures (retreat, berserk) works everywhere; a spell that acts on
+// the enemy or the world gets homeOnly:true and works only on own or neutral ground (spellGroundOk in index.html). The banner is the attack and works anywhere.
 const GOD_SPELLS={
   retreat:{ name:'Rückzug', range:3, cooldown:300, color:'#6aa8ff' },       // color: the glow of the hand while it aims the spell (hand.js)
   berserk:{ name:'Berserk', range:2, cooldown:200, color:'#ff2a18' },
@@ -58,7 +60,7 @@ function godCast(x,y){
     logEvent(r==='taken'?'Der Banner ist eingeholt, die Kreaturen kehren zurück.':portal?'Der Banner steht im Weltportal: der letzte Angriff!':'Der Banner steht: wer kämpfen will, sammelt sich dort.',x,y);
     godSpell=null; document.querySelectorAll('.tile[data-hint="banner"]').forEach(b=>b.classList.remove('active')); setInspect(''); draw(); updateUI(); return;
   }
-  if(!spellGroundOk(x,y)){ setInspect('Dieser Zauber wirkt nur auf eigenem oder neutralem Boden.'); return; }       // (the banner above is the exception: it is the attack)
+  if(GOD_SPELLS[id].homeOnly && !spellGroundOk(x,y)){ setInspect('Dieser Zauber wirkt nur auf eigenem oder neutralem Boden.'); return; }
   if(id==='retreat') n=spellRetreatCampaign(x,y);
   else if(id==='berserk') n=spellBerserk(x,y,state.creatures.concat(state.imps).filter(c=>factionOf(c)==='evil'),400);
   if(!n){ setInspect('Hier gibt es kein Ziel für diesen Zauber.'); return; }

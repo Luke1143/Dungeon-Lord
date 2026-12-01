@@ -15,6 +15,10 @@ const ONLY=(process.argv[2]||'').split(',').filter(Boolean), want=n=>!ONLY.lengt
   await p.evaluate(()=>{ setView3d(true); for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){ const t=state.grid[y][x]; if(t.type==='rock'&&neighbors(x,y).some(([a,b])=>state.grid[b][a].type==='floor'&&state.grid[b][a].owned)) t.reinforced=true; } });
   await p.waitForTimeout(2500); await take('dungeon-3d');
   await p.evaluate(c=>{ setZoom(2.5); jumpCameraTo(c.x,c.y); },cam); await p.waitForTimeout(1500); await take('dungeon-3d-near');
+  // bedrock up close (it must read as stone, not as empty space), in 3D and 2D
+  if(want('bedrock')){ const bk=await p.evaluate(()=>{ let best=null; for(let y=2;y<WORLD_ROWS-2;y++) for(let x=2;x<WORLD_COLS-2;x++){ if(state.grid[y][x].type!=='bedrock') continue; let n=0; for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++) if(state.grid[y+dy][x+dx].type==='bedrock') n++; if(!best||n>best.n) best={ x, y, n }; } return best; });
+    if(bk){ await p.evaluate(b=>{ setZoom(2.5); jumpCameraTo(b.x,b.y); },bk); await p.waitForTimeout(1500); await take('bedrock-3d');
+      await p.evaluate(()=>setView3d(false)); await p.waitForTimeout(800); await take('bedrock-2d'); await p.evaluate(()=>setView3d(true)); } }
   // entrance and portal, fog lifted around them
   const rooms=await p.evaluate(()=>{ const out={}; ['entrance','portal'].forEach(k=>{ const t=tilesOfRoom(k); if(t.length){ out[k]=[t[0].x,t[0].y]; t.forEach(q=>{ for(let dy=-3;dy<=3;dy++) for(let dx=-3;dx<=3;dx++){ const g=state.grid[q.y+dy]&&state.grid[q.y+dy][q.x+dx]; if(g){ g.seen=true; g.discovered=true; } } }); } }); return out; });
   for(const k of Object.keys(rooms)) for(const d3 of [false,true]){ const name=k+(d3?'-3d':'-2d'); if(!want(name)) continue;

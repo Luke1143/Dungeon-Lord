@@ -15,10 +15,11 @@ NODE_PATH=$(npm root -g) node tests/shots.js arena,ludus   # only some pictures 
 | `work.js` | forge station, smelter (bellows, anvil) and digging at work; their effects (sparks, embers, chips) are emitted |
 | `ludus.js` | the Ludus tour without the match screen: ladder, pit (no gold, loot), arena, rent paid and unpaid, a whole tournament, travelling on; the living world runs along (gladiators fight each other every evening) |
 | `comments.js` | no comment after code swallows more code on its line (it hid the 3D hand, the lights and parts of figures) |
-| `banner.js` | the banner: the creatures that want to fight gather at it; the good side sends no waves, its recruits wait until the keep plants its banner |
+| `banner.js` | the banner: the creatures that want to fight gather at it; the good side sends no waves, its recruits wait until the keep plants its banner; where the hand and spells work (on enemy ground: own creatures yes, gold and putting down no) |
 | `bridge.js` | a bridge queued whole in one drag and by a single click, built from the shore, the ground beyond claimed |
 | `places.js` | place recipes: every place gets its traits, only working ones are rolled, exclusions hold, no modifier is the most common; every level starts with its recipe |
 | `rooms.js` | rooms after the user's room list: ideas from several finds (5 corpses, an unhappy creature and a chicken, two warriors, a corpse killed by its own side, an armed creature), costs per tile and metal for the prison, the tavern (imps cook, creatures eat at a table), the bathhouse (imps stoke, the hurt soak and heal), the hatchery fed with no chickens, a book over an ability book, gold far from home left, an enemy room taken as a whole |
+| `motion.js` | smooth movement: the drawn figure walks the tiles the logic stepped through (no corner cut), glides when the logic steps in bursts, jumps on a teleport |
 | `prison.js` | the prison: without food a prisoner starves (a corpse), with the imps' chickens he comes over, two hungry ones fight over a chicken |
 | `agent.js` | the agent mode: menu, world map, a level by press/place/drag/step, look() holds map and creatures, time moves only by step, a recorded run replays to the same state |
 | `emoji.js` | which emojis still reach the screen as emojis on the main screens (`STRICT=1` fails on any) |

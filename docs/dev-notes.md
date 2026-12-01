@@ -255,6 +255,11 @@ Alles wird live mit der Web-Audio-API erzeugt (gefilterte Rauschstöße und Tön
 - Die Arten werden nach Gewicht absteigend geprüft; sobald ein Gewicht die beste Punktzahl nicht mehr schlagen kann, endet die Suche (spart Wegsuchen).
 - Feindliche Räume werden als Ganzes erobert (`enemyRoomTiles`, `state.roomClaims`): ein gemeinsamer Arbeitsvorrat, so groß wie alle Felder zusammen.
 
+## 1.28e Weiche Bewegung und Grundfels (Dezember 2026)
+- Die Logik bewegt in Schüben (Bewegungsbudget, Feldkosten, mehrere Schritte je Tick). Die gezeichnete Figur läuft deshalb die Felder ab, die die Logik betreten hat (`noteStep` in `stepAlong`, Warteschlange in `MOTION`), statt dem aktuellen Feld in gerader Linie nachzulaufen: keine abgeschnittenen Ecken, keine übersprungenen Felder.
+- Tempo = das Schritttempo der letzten Ticks (`pace`), etwas schneller bei Rückstand, etwas langsamer kurz vor dem Ende; die Geschwindigkeit selbst ändert sich sanft. Ein Sprung über mehr als ein Feld (Teleport, Hand, Laden) wird nicht gelaufen. In der Pause steht die Figur. Test: `tests/motion.js`.
+- Grundfels hat eine eigene Textur (`TILEGEN` `bedrock`: kalter, kantiger Basalt mit tiefen Fugen), in 2D, 3D und unter dem Nebel.
+
 ## 1.29 Freundschaften und Rivalitäten
 Kreaturen führen `c.bonds` (Wert −100 bis 100 je anderer Kreatur). Plaudern stärkt (+8, gleiche Art +11), Streit schwächt (−12), Plaudern mit einer ungeliebten Art (`DISLIKES`) schwächt (−6); ab +30 Freunde, ab −30 Rivalen (Meldung im Log), ohne Gesellschaft verblassen Bindungen langsam. Freunde werden bevorzugt als Gesprächspartner gewählt und besucht (`following`, Marotte „follow“), Rivalen meiden das Plaudern und streiten eher. Fällt ein Freund, trauert der andere (Marotte „grief“, Zufriedenheit −20, Groll gegen den Mörder); Freunde im Kampf werden aus größerer Entfernung bemerkt. Der Inspektor zeigt Freunde und Rivalen. `tickAntics` ist die Stelle dafür.
 

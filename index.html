@@ -3963,7 +3963,7 @@ function stepAlong(entity, speedOverride){
     if(entity.moveBudget<cost) break;
     entity.moveBudget-=cost;
     const step=entity.path.shift();
-    entity.x=step.x; entity.y=step.y;
+    entity.x=step.x; entity.y=step.y; noteStep(entity,step.x,step.y);
   }
 }
 
@@ -6346,7 +6346,7 @@ function floorSpec(t){
 function tileLook2d(x,y,t){
   if(t.type==='floor') return floorSpec(t);
   if(t.type==='water') return t.room==='bridge'&&TILEGEN.has('bridge') ? { full:'bridge' } : null;
-  if(t.type==='bedrock') return t.tree ? { full:'tree' } : (t.arenaWall&&TILEGEN.has('wall:arena') ? { full:'wall:arena' } : null);
+  if(t.type==='bedrock') return t.tree ? { full:'tree' } : (t.arenaWall&&TILEGEN.has('wall:arena') ? { full:'wall:arena' } : { full:'bedrock' });
   const base=wallBaseSpec(t);
   for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]]){ const f=wallFaceSpec(base,x+dx,y+dy,t.reinforced); if(f.full) return f; }
   return base;
@@ -6576,7 +6576,7 @@ function drawParticles(){
   ctx.restore();
 }
 function emitFx(type,x,y,opts){ if(typeof FX!=='undefined') FX.emit(type,x,y,opts); }
-if(typeof FX!=='undefined') FX.solidAt=(tx,ty)=>{ if(!state||tx<0||ty<0||tx>=WORLD_COLS||ty>=WORLD_ROWS) return true; const ty_=state.grid[ty][tx].type; return ty_!=='floor' && ty_!=='water'; };
+if(typeof FX!=='undefined') FX.solidAt=(tx,ty)=>{ if(!state||tx<0||ty<0||tx>=WORLD_COLS||ty>=WORLD_ROWS) return true; const q=state.grid[ty]&&state.grid[ty][tx]; if(!q) return true; return q.type!=='floor' && q.type!=='water'; };       // (the grid can be smaller than WORLD_ROWS while a level switches)
 // what comes out of a creature when it is hit: blood colour per kind (null = bone chips)
 const BLOOD={ imp:'#7a2a12', hound:'#8a1212', beetle:'#6a9a2c', fly:'#a0b030', warlock:'#7a3a9a', skeleton:null, ghoul:'#4a6a2a', zombie:'#4a6a2a', banshee:null, ghost:null, lich:null, lizard:'#4a7a2a', spider:'#5a8a3a', brood:'#8a2a4a', demon:'#c43a1c', dragon:'#8a2a24', unicorn:'#e8e0f0', angel:'#f0e8c0', fairy:'#ffe27a', wisp:null, phoenix:'#ff8a30', griffin:'#a02828', kitsune:'#a02828', yule:'#a02828', gnome:'#a02828', guardian:'#f0e8c0', darkelf:'#7a1a1a', vampire:'#5a0a0a', dryad:'#8ab030', golem:null, priest:'#7a1a1a', barbarian:'#b01818', thief:'#b01818', worker:'#b01818', wizard:'#b01818', knight:'#b01818' };
 function bloodOf(c){ const k=c.kind||'imp'; return k in BLOOD ? BLOOD[k] : '#b01818'; }
@@ -6623,12 +6623,12 @@ function fogTint3d(x,y){ const v=state.fogA?state.fogA[y*WORLD_COLS+x]:0; return
 // what the player has not seen looks like plain rock, not black (user, December 2026): bedrock shows as bedrock, gold as gold, a diamond field as gold
 // too; caves, water and the enemy's tunnels under the fog are rock to the eye
 function fogLook(t){
-  if(t.type==='bedrock') return { color:COLORS.bedrock, kind:null };
+  if(t.type==='bedrock') return { full:'bedrock', color:COLORS.bedrock, kind:null };
   return wallBaseSpec({ type:'rock', gold:t.type==='rock'&&!!(t.gold||t.gem) });
 }
 function fogLook3d(t){
   const base=fogLook(t);
-  if(t.type==='bedrock') return { wall:true, color:base.color, kind:null };
+  if(t.type==='bedrock') return { wall:true, fullWall:'bedrock', color:base.color, kind:null };
   return { wall:true, color:base.color, kind:base.kind, mass:true, rim:0, faces:[base,base,base,base] };
 }
 function tileInfo3d(x,y){
@@ -6645,11 +6645,11 @@ function tileInfo3d(x,y){
     if(t.arenaWall && TILEGEN.has('wall:arena')){
       // the arena's wall (and its low obstacles): dressed stone towards the yard, a cut-stone cap; the side away from the yard stays bare bedrock
       const open=(nx,ny)=>{ const n=state.grid[ny]&&state.grid[ny][nx]; return !!n&&(n.type==='floor'||n.type==='water')&&fogSeen(n); };
-      const rim=(open(x+1,y)?1:0)|(open(x-1,y)?2:0)|(open(x,y+1)?4:0)|(open(x,y-1)?8:0), dressed={ full:'wall:arena' }, bare={ color:COLORS.bedrock, kind:null };
+      const rim=(open(x+1,y)?1:0)|(open(x-1,y)?2:0)|(open(x,y+1)?4:0)|(open(x,y-1)?8:0), dressed={ full:'wall:arena' }, bare={ full:'bedrock' };
       const face=bit=>t.low?dressed:((rim&bit)?{ full:'wall:arena', face:true }:bare);
       return { wall:true, low:!!t.low, color:'#8a7650', kind:null, top:'#bca27a', cap:true, rim, faces:[face(1),face(2),face(4),face(8)] };
     }
-    return { wall:true, color:COLORS.bedrock, kind:null };
+    return { wall:true, fullWall:'bedrock', color:COLORS.bedrock, kind:null };
   }
   const base=wallBaseSpec(t);
   // which sides face open, seen ground (bit 1 +x, 2 -x, 4 +y, 8 -y): there the top gets a lit edge and the face a shaded foot; rock with no open side is a dark mass
@@ -6755,7 +6755,7 @@ function draw2d(){
       const t=state.grid[y][x];
       const px=(x-camX)*TILE, py=(y-camY)*TILE;
 
-      if(!fogSeen(t)){ ctx.fillStyle=fogLook(t).color; ctx.fillRect(px,py,TILE,TILE); ctx.strokeStyle='rgba(0,0,0,0.4)'; ctx.strokeRect(px+0.5,py+0.5,TILE-1,TILE-1); if(t.marked||(t.fakeMarked&&disguised(x,y))){ ctx.strokeStyle=COLORS.mark; ctx.lineWidth=2; ctx.strokeRect(px+3,py+3,TILE-6,TILE-6); ctx.lineWidth=1; } continue; }
+      if(!fogSeen(t)){ const fl=fogLook(t); if(fl.full){ ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(fullTileCanvas(fl.full,x,y),px,py,TILE,TILE); ctx.restore(); } else { ctx.fillStyle=fl.color; ctx.fillRect(px,py,TILE,TILE); } ctx.strokeStyle='rgba(0,0,0,0.4)'; ctx.strokeRect(px+0.5,py+0.5,TILE-1,TILE-1); if(t.marked||(t.fakeMarked&&disguised(x,y))){ ctx.strokeStyle=COLORS.mark; ctx.lineWidth=2; ctx.strokeRect(px+3,py+3,TILE-6,TILE-6); ctx.lineWidth=1; } continue; }
       if(isHidden(x,y)){
         ctx.fillStyle=COLORS.fog;
         ctx.fillRect(px,py,TILE,TILE);
@@ -6808,13 +6808,6 @@ function draw2d(){
           ctx.moveTo(px+TILE-4, py+TILE/2);
           ctx.quadraticCurveTo(px+TILE/2, py+TILE/2+4, px+4, py+TILE/2);
         }
-        ctx.stroke();
-      }
-      if(t.type==='bedrock' && !t.tree && !t.arenaWall){
-        ctx.strokeStyle='rgba(0,0,0,0.5)'; ctx.lineWidth=1;
-        ctx.beginPath();
-        ctx.moveTo(px+6,py+TILE-6); ctx.lineTo(px+TILE-6,py+6);
-        ctx.moveTo(px+6,py+6); ctx.lineTo(px+TILE-6,py+TILE-6);
         ctx.stroke();
       }
       if(t.gem && t.gemRevealed){
@@ -8931,11 +8924,15 @@ function findChickenAt(x,y){
   return null;
 }
 
-// the hand and most spells work only on own or neutral ground (user, December 2026: a defender's small home advantage, and no gold out of the enemy's
-// treasury); the banner (the attack) and possession are the exceptions
+// Where the hand and the spells work (user, December 2026): whatever acts only on one's own creatures works everywhere (picking up one's own creatures
+// and imps, retreat, berserk, possession); whatever acts on the world or on the enemy works only on own or neutral ground (picking up gold, items,
+// corpses and foreign creatures, putting anything down, spells that hurt). A defender's small home advantage, and no gold out of the enemy's treasury.
+// The banner is the exception: it is the attack.
 const spellGroundOk=(x,y)=>inBounds(x,y) && !enemyGround(state.grid[y][x]);
+const ownPickAt=(x,y)=>state.imps.find(i=>i.x===x && i.y===y) || state.creatures.find(c=>c.x===x && c.y===y && factionOf(c)==='evil' && !c.imprisoned);
 function handlePickClick(x,y){
-  if(!spellGroundOk(x,y)){ setInspect(heldEntity?'Absetzen geht nur auf eigenem oder neutralem Boden.':'Die Hand greift nur auf eigenem oder neutralem Boden.'); holdInspect(2500); return; }
+  if(!inBounds(x,y)) return;
+  if(!spellGroundOk(x,y) && (heldEntity || !ownPickAt(x,y))){ setInspect(heldEntity?'Absetzen geht nur auf eigenem oder neutralem Boden.':'Auf feindlichem Boden greift die Hand nur eigene Kreaturen.'); holdInspect(2500); return; }
   if(!heldEntity){
     const imp=state.imps.find(i=>i.x===x && i.y===y);
     if(imp){ heldEntity={kind:'imp', obj:imp}; imp.held=true; setInspect(`Ihr haltet ${imp.name} (Imp) in der Hand — klickt, um sie/ihn abzusetzen.`); draw(); return; }
@@ -9829,30 +9826,42 @@ function updateCamera(dt){
   }
 }
 
-// Weiche Bewegung: die gezeichnete Position laeuft der logischen Position nach,
-// statt von Kachel zu Kachel zu springen. Rein kosmetisch - die Spiellogik bleibt gitterbasiert.
-// Wichtig: konstante Geschwindigkeit statt exponentieller Glaettung, sonst kommt die Figur
-// zu frueh an und "stoppt" sichtbar bis zum naechsten Tick.
+// Smooth movement (rewritten December 2026; user: "creature movements are jerky, sometimes they even skip tiles"). Cosmetic only, the logic stays on the grid.
+// The logic moves in bursts: a move budget, tile costs (neutral ground, water, crowding), several steps in one tick for fast creatures. So the drawn figure
+// does not chase the current tile in a straight line (that cut corners and jumped tiles, and stopped and went with every pause in the budget): it walks
+// the tiles the logic stepped through, one after another, at the pace the creature has kept over the last ticks, a little faster when it falls behind
+// and a little slower when it is about to run dry. A creature that steps every other tick glides at half speed instead of stopping and going.
 const TICK_MS=350;
-const MOVE_TILES_PER_SEC=1000/TICK_MS; // genau eine Kachel je Spieltick
-
+const MOTION=new WeakMap();        // entity -> { q: tiles still to walk, trail: tiles stepped since the last frame, pace: tiles per tick, tick, moved, lx, ly }
+function noteStep(e,x,y){ const m=MOTION.get(e); if(m){ m.trail.push({ x, y }); if(m.trail.length>16) m.trail.shift(); } }       // stepAlong reports every tile
 function updateRenderPositions(dt){
   if(!state) return;
+  const tps=(1000/TICK_MS)*Math.max(1,gameSpeed);
   const ease=(e)=>{
     if(e===possessed && fpActive() && e.fx!==undefined) return;     // first person: fpMove drives the render position
-    if(e.renderX===undefined || e.renderY===undefined){ e.renderX=e.x; e.renderY=e.y; return; }
-    const dx=e.x-e.renderX, dy=e.y-e.renderY;
-    const dist=Math.hypot(dx,dy);
-    if(dist<0.001){ e.renderX=e.x; e.renderY=e.y; return; }
-    // Bei sehr grossen Spruengen (Teleport, Laden) nicht quer ueber die Karte gleiten
-    if(dist>3){ e.renderX=e.x; e.renderY=e.y; return; }
-    // Haengt die Darstellung mehr als eine Kachel hinterher (Eile, schnelle Kreaturen),
-    // wird proportional aufgeholt - so bleibt die Bewegung fluessig statt zu ruckeln.
-    const speed=MOVE_TILES_PER_SEC*Math.max(1, dist)*Math.max(1, gameSpeed);
-    const step=speed*dt;
-    if(step>=dist){ e.renderX=e.x; e.renderY=e.y; return; }
-    e.renderX += dx/dist*step;
-    e.renderY += dy/dist*step;
+    let m=MOTION.get(e);
+    if(!m || e.renderX===undefined || e.renderY===undefined){ e.renderX=e.x; e.renderY=e.y; MOTION.set(e,{ q:[], trail:[], pace:0.8, tick:state.tickCount, moved:0, lx:e.x, ly:e.y }); return; }
+    // the tiles entered since the last frame; a jump of more than one tile (teleport, the hand, loading) is not walked
+    if(m.trail.length || e.x!==m.lx || e.y!==m.ly){
+      const last=m.trail[m.trail.length-1], pts=(last&&last.x===e.x&&last.y===e.y)?m.trail.slice():[{ x:e.x, y:e.y }];
+      let px=m.lx, py=m.ly;
+      for(const p of pts){ if(Math.abs(p.x-px)+Math.abs(p.y-py)>2){ m.q=[]; e.renderX=p.x; e.renderY=p.y; } else m.q.push(p); m.moved++; px=p.x; py=p.y; }
+      m.lx=e.x; m.ly=e.y; m.trail.length=0;
+    }
+    // the pace: tiles per tick while walking (standing still keeps the last pace, so the next walk starts at the right speed)
+    if(state.tickCount!==m.tick){ const n=Math.max(1,state.tickCount-m.tick); m.tick=state.tickCount; if(m.moved||(e.path&&e.path.length)) m.pace=m.pace*0.85+0.15*Math.min(3,m.moved/n); m.moved=0; }
+    if(!m.q.length){ e.renderX=e.x; e.renderY=e.y; m.v=undefined; return; }
+    if(gameSpeed===0) return;       // paused: the figure holds where it is
+    while(m.q.length>5){ const p=m.q.shift(); e.renderX=p.x; e.renderY=p.y; }       // far behind (a long pause of the page): skip ahead
+    let backlog=Math.hypot(m.q[0].x-e.renderX,m.q[0].y-e.renderY); for(let i=1;i<m.q.length;i++) backlog+=Math.hypot(m.q[i].x-m.q[i-1].x,m.q[i].y-m.q[i-1].y);
+    const want=Math.max(0.35,m.pace)*tps*Math.min(3,Math.max(0.6,0.8+0.25*backlog));
+    m.v=m.v===undefined?want:m.v+(want-m.v)*Math.min(1,dt*5);       // the speed itself changes gently, no sudden spurts
+    let step=Math.max(m.v,0.2*tps)*dt;
+    while(step>0 && m.q.length){
+      const p=m.q[0], dx=p.x-e.renderX, dy=p.y-e.renderY, d=Math.hypot(dx,dy);
+      if(d<=step){ e.renderX=p.x; e.renderY=p.y; step-=d; m.q.shift(); }
+      else { e.renderX+=dx/d*step; e.renderY+=dy/d*step; step=0; }
+    }
   };
   state.imps.forEach(ease);
   state.creatures.forEach(ease);
