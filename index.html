@@ -2809,6 +2809,9 @@ function isHidden(x,y){
   if(t.type==='water') return !t.discovered && t.room!=='bridge' && !t.lava;
   return t.natural && !t.discovered;
 }
+// what the player cannot see as what it is, and so takes a dig mark for the look (a mark on it must not leave a telling gap): a hidden cave, or open
+// ground under the fog (user, December 2026: a straight line of marks showed the village's tunnels by its gaps)
+const disguised=(x,y)=>{ const t=state.grid[y][x]; return isHidden(x,y) || (!fogSeen(t) && !t.owned && t.type!=='rock' && t.type!=='bedrock'); };
 // a tile of a cave nobody has found yet (its floor or its water)
 const hiddenCave=(x,y)=>inBounds(x,y)&&(state.grid[y][x].type==='floor'||state.grid[y][x].type==='water')&&isHidden(x,y);
 
@@ -4470,10 +4473,47 @@ function refreshRoomButtons(){
   });
 }
 
+// Abreißen also takes orders back (user, December 2026): a room's blueprint (the whole connected plan, refunded) and dig marks; a drag does it for a frame
+function demolishOrder(x,y,whole){
+  const t=state.grid[y][x];
+  const free=(xx,yy)=>state.imps.forEach(imp=>{ const tt=[imp.digTile,imp.buildTile,imp.wallTile]; if(tt.some(q=>q&&q.x===xx&&q.y===yy)) resetImp(imp); });
+  if(t.queuedRoom){
+    const type=t.queuedRoom, def=ROOM_TYPES[type], seen=new Set([x+','+y]), q=[[x,y]]; let n=0;
+    while(q.length){ const [qx,qy]=q.shift(), qt=state.grid[qy][qx]; free(qx,qy); qt.queuedRoom=null; qt.reserved=null; if(def) roomRefund(def); n++;
+      if(whole) for(const [nx,ny] of neighbors(qx,qy)){ const k=nx+','+ny; if(!seen.has(k)&&state.grid[ny][nx].queuedRoom===type){ seen.add(k); q.push([nx,ny]); } } }
+    return { plan:n, gold:def?n*def.costPerTile:0 };
+  }
+  if(t.marked||t.fakeMarked){ t.marked=false; t.fakeMarked=false; t.breakIn=false; free(x,y); t.reserved=null; return { mark:1 }; }
+  return null;
+}
+function demolishArea(x0,y0,x1,y1){
+  let plan=0, gold=0, mark=0, rooms=0;
+  for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const t=state.grid[y][x];
+    if(t.room && !['throne','entrance','portal'].includes(t.room) && t.owned){ gold+=demolishTile(x,y); rooms++; continue; }
+    const r=demolishOrder(x,y,false); if(r){ plan+=r.plan||0; gold+=r.gold||0; mark+=r.mark||0; } }
+  const parts=[]; if(rooms) parts.push(`${rooms} Feld(er) abgerissen`); if(plan) parts.push(`${plan} Feld(er) Bauplan zurückgenommen`); if(mark) parts.push(`${mark} Grabauftrag/-aufträge zurückgenommen`);
+  setInspect(parts.length?parts.join(' · ')+(gold?` · ${gd(gold)} Gold zurück.`:'.'):'Hier gibt es nichts abzureißen.');
+  draw(); updateUI(); markDirty();
+}
 function handleDemolishClick(x,y){
   const t=state.grid[y][x];
-  if(!t.room){ setInspect('Hier steht kein Gebäude zum Abreißen.'); return; }
+  if(!t.room){
+    const r=demolishOrder(x,y,true);
+    if(r&&r.plan) setInspect(`Bauplan zurückgenommen (${r.plan} Feld(er)). ${gd(r.gold)} Gold zurückerstattet.`);
+    else if(r&&r.mark) setInspect('Grabauftrag zurückgenommen.');
+    else setInspect('Hier steht kein Gebäude zum Abreißen.');
+    if(r){ draw(); updateUI(); markDirty(); }
+    return;
+  }
   if(t.room==='throne' || t.room==='entrance' || t.room==='portal'){ setInspect('Thronsaal, Eingang und Weltportal können nicht abgerissen werden.'); return; }
+  const refund=demolishTile(x,y);
+  selectedRoomTiles=null;
+  setInspect(refund>0 ? `Gebäude abgerissen. ${gd(refund)} Gold zurückerstattet.` : 'Gebäude abgerissen.');
+  draw(); updateUI(); markDirty();
+}
+// one tile of a room taken down; returns the refund
+function demolishTile(x,y){
+  const t=state.grid[y][x];
   const def=ROOM_TYPES[t.room];
   const refund = def ? def.costPerTile : 0;
   const key=x+','+y;
@@ -4499,9 +4539,7 @@ function handleDemolishClick(x,y){
   else { t.room=null; }
   t.queuedRoom=null; t.reserved=null;
   state.gold+=refund; if(def&&def.ironPerTile) state.iron=(state.iron||0)+def.ironPerTile;
-  selectedRoomTiles=null;
-  setInspect(refund>0 ? `Gebäude abgerissen. ${gd(refund)} Gold zurückerstattet.` : 'Gebäude abgerissen.');
-  draw(); updateUI(); markDirty();
+  return refund;
 }
 
 function findStorageWithGold(c){
@@ -4991,8 +5029,7 @@ function tickWarlock(w){
         if(w.examineKey && !list.includes(w.examineKey)) list.push(w.examineKey);
         const parts=topicParts(topic), done=parts.every(p=>topicStudied(topic,p).length>=p.n);
         if(done){ w.pendingTopic=topic.id; logEvent(`${w.name} hat eine Idee: ${topic.label}!`, w.x, w.y); }
-        else { const p=parts.find(p=>p.id===w.examinePart)||parts[0];
-          logEvent(`${w.name} untersucht für eine Idee (${topic.label}): ${p.label} ${Math.min(p.n,topicStudied(topic,p).length)}/${p.n}.`, w.x, w.y); }
+        else logEvent(`${w.name} hat etwas untersucht und grübelt darüber nach.`, w.x, w.y);       // (no word on which idea nor what it still needs: that is for the player to find out)
       }
       w.examineTopic=null; w.examinePart=null; w.examineKey=null;
       w.state='wandering';
@@ -6291,6 +6328,7 @@ function wallBaseSpec(t){
   if(t.root) return { full:'root', color:'#3a2616', kind:'rock', resource:true };
   const gem=t.gem&&t.gemRevealed;
   if(t.crystal && t.gold) return { color:COLORS.crystalRock, kind:'gold', resource:true };
+  if(t.gem && !t.gemRevealed) return { color:COLORS.goldRock, kind:'gold', resource:true };       // (a diamond field not yet found looks like gold)
   return { color: gem?COLORS.gemRock:(t.gold?COLORS.goldRock:(t.ore?ORE_ROCK_COLOR:COLORS.rock)), kind: gem?'rock':(t.gold?'gold':(t.ore?'ore':'rock')), resource: !!(gem||t.gold||t.ore) };
 }
 function wallFaceSpec(base,nx,ny,reinforced){
@@ -6591,9 +6629,20 @@ function blinkOn(periodMs){ return Math.floor(Date.now()/periodMs)%2===0; }
 
 // ---- 3D view: terrain info, capture of the 2D draw calls, screen overlay ----
 function fogTint3d(x,y){ const v=state.fogA?state.fogA[y*WORLD_COLS+x]:0; return v>=0.15?`rgba(5,4,3,${v>=0.8?0.9:(v>=0.45?0.6:0.3)})`:undefined; }
+// what the player has not seen looks like plain rock, not black (user, December 2026): bedrock shows as bedrock, gold as gold, a diamond field as gold
+// too; caves, water and the enemy's tunnels under the fog are rock to the eye
+function fogLook(t){
+  if(t.type==='bedrock') return { color:COLORS.bedrock, kind:null };
+  return wallBaseSpec({ type:'rock', gold:t.type==='rock'&&!!(t.gold||t.gem) });
+}
+function fogLook3d(t){
+  const base=fogLook(t);
+  if(t.type==='bedrock') return { wall:true, color:base.color, kind:null };
+  return { wall:true, color:base.color, kind:base.kind, mass:true, rim:0, faces:[base,base,base,base] };
+}
 function tileInfo3d(x,y){
   const t=state.grid[y][x];
-  if(!fogSeen(t)) return { wall:true, color:'#050403', kind:null };
+  if(!fogSeen(t)) return fogLook3d(t);
   if(isHidden(x,y)) return { wall:true, color:COLORS.rock, kind:'rock' };
   if(t.type==='floor'){ const sp=floorSpec(t); return { wall:false, full:sp.full, color:sp.color, kind:sp.kind, tint:fogTint3d(x,y)||(t.goodRoom&&!t.owned)?'rgba(60,110,220,0.32)':((t.enemy&&!t.owned)?'rgba(150,25,25,0.3)':undefined) }; }
   if(t.type==='water'){
@@ -6660,17 +6709,17 @@ function drawOverlay3d(){
   g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,canvas.width,canvas.height);
   g.setTransform(viewDpr,0,0,viewDpr,0,0);
   const quad=(x,y,w,h,hgt)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(([a,b])=>View3D.project(a,b,hgt));
-  const trace=pts=>{ g.beginPath(); pts.forEach((p,i)=> i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)); g.closePath(); };
+  const trace=pts=>{ g.beginPath(); if(pts.some(p=>p.behind)) return false; pts.forEach((p,i)=> i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)); g.closePath(); return true; };       // (a corner behind the camera projects anywhere: long stripes, user's picture)
   const WALLH=View3D.WALL;
   for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){
     const t=state.grid[y][x];
-    if(t.marked||(t.fakeMarked&&isHidden(x,y))){ trace(quad(x+0.1,y+0.1,0.8,0.8,WALLH)); g.strokeStyle=COLORS.mark; g.lineWidth=2; g.stroke(); g.fillStyle='rgba(212,175,55,0.25)'; g.fill(); }
+    if(t.marked||(t.fakeMarked&&disguised(x,y))){ if(!trace(quad(x+0.1,y+0.1,0.8,0.8,WALLH))) continue; g.strokeStyle=COLORS.mark; g.lineWidth=2; g.stroke(); g.fillStyle='rgba(212,175,55,0.25)'; g.fill(); }
     if(t.queuedRoom && ROOM_TYPES[t.queuedRoom]){ trace(quad(x+0.1,y+0.1,0.8,0.8,0.02)); g.setLineDash([4,3]); g.strokeStyle=ROOM_TYPES[t.queuedRoom].color; g.lineWidth=2; g.stroke(); g.setLineDash([]); g.fillStyle='rgba(255,255,255,0.12)'; g.fill(); }
   }
   if(selectedRoomTiles) selectedRoomTiles.forEach(t=>{ trace(quad(t.x,t.y,1,1,0.03)); g.fillStyle='rgba(212,175,55,0.22)'; g.fill(); g.strokeStyle='rgba(212,175,55,0.85)'; g.lineWidth=2; g.stroke(); });
   if(dragStart && dragCurrent){
     const x0=Math.min(dragStart.x,dragCurrent.x), x1=Math.max(dragStart.x,dragCurrent.x), y0=Math.min(dragStart.y,dragCurrent.y), y1=Math.max(dragStart.y,dragCurrent.y);
-    trace(quad(x0,y0,x1-x0+1,y1-y0+1,WALLH)); g.strokeStyle = dragMode==='unmark' ? 'rgba(198,90,90,0.9)' : 'rgba(212,175,55,0.9)'; g.lineWidth=2; g.stroke();
+    trace(quad(x0,y0,x1-x0+1,y1-y0+1,WALLH)); g.strokeStyle = (dragMode==='unmark'||dragMode==='demolish') ? 'rgba(198,90,90,0.9)' : 'rgba(212,175,55,0.9)'; g.lineWidth=2; g.stroke();
   }
 }
 function draw(){
@@ -6714,7 +6763,7 @@ function draw2d(){
       const t=state.grid[y][x];
       const px=(x-camX)*TILE, py=(y-camY)*TILE;
 
-      if(!fogSeen(t)){ ctx.fillStyle='#050403'; ctx.fillRect(px,py,TILE,TILE); if(t.marked||(t.fakeMarked&&isHidden(x,y))){ ctx.strokeStyle=COLORS.mark; ctx.lineWidth=2; ctx.strokeRect(px+3,py+3,TILE-6,TILE-6); ctx.lineWidth=1; } continue; }
+      if(!fogSeen(t)){ ctx.fillStyle=fogLook(t).color; ctx.fillRect(px,py,TILE,TILE); ctx.strokeStyle='rgba(0,0,0,0.4)'; ctx.strokeRect(px+0.5,py+0.5,TILE-1,TILE-1); if(t.marked||(t.fakeMarked&&disguised(x,y))){ ctx.strokeStyle=COLORS.mark; ctx.lineWidth=2; ctx.strokeRect(px+3,py+3,TILE-6,TILE-6); ctx.lineWidth=1; } continue; }
       if(isHidden(x,y)){
         ctx.fillStyle=COLORS.fog;
         ctx.fillRect(px,py,TILE,TILE);
@@ -6737,7 +6786,7 @@ function draw2d(){
       } else if(t.type==='bedrock'){
         color = COLORS.bedrock;
       } else {
-        color = (t.gem && t.gemRevealed) ? COLORS.gemRock : (t.crystal&&t.gold) ? COLORS.crystalRock : t.gold ? COLORS.goldRock : t.ore ? ORE_ROCK_COLOR : COLORS.rock;
+        color = (t.gem && t.gemRevealed) ? COLORS.gemRock : (t.crystal&&t.gold) ? COLORS.crystalRock : (t.gold||t.gem) ? COLORS.goldRock : t.ore ? ORE_ROCK_COLOR : COLORS.rock;
       }
       const look=tileLook2d(x,y,t);
       if(look && look.full){
@@ -7048,7 +7097,7 @@ function draw2d(){
     const y0=Math.min(dragStart.y,dragCurrent.y), y1=Math.max(dragStart.y,dragCurrent.y);
     const rx=(x0-camX)*TILE, ry=(y0-camY)*TILE;
     const rw=(x1-x0+1)*TILE, rh=(y1-y0+1)*TILE;
-    ctx.strokeStyle = dragMode==='unmark' ? 'rgba(198,90,90,0.9)' : 'rgba(212,175,55,0.9)';
+    ctx.strokeStyle = (dragMode==='unmark'||dragMode==='demolish') ? 'rgba(198,90,90,0.9)' : 'rgba(212,175,55,0.9)';
     ctx.lineWidth=2;
     ctx.strokeRect(rx+1, ry+1, rw-2, rh-2);
   }
@@ -8373,13 +8422,8 @@ function describeLibrary(room){
   const shelves=libraryShelfSpots(room).length;
   const tierName = tier===1 ? 'Privates Studierzimmer' : tier===2 ? 'Bibliothek' : 'Große Bibliothek (verstärkt)';
   const parts=[`Stufe ${tier}: ${tierName}.`, `${shelves} Bücherregale (Platz für ${libraryCapacity(room)} Gelehrte).`];
-  if(!state.creatures.some(c=>c.kind==='warlock' && factionOf(c)==='evil')){
-    parts.push('Wartet auf einen Warlock oder anderen Gelehrten, der hier forscht.');
-    if(!entranceFullyClaimed()) parts.push('Neue Kreaturen kommen erst, wenn der Eingang erobert ist.');
-  }
-  // what the scholars are on: ideas with something already studied, and what each still needs (playtest run 6: "no telling what research needs")
-  const open=RESEARCH_TOPICS.filter(t=>!isTopicClaimed(t.id) && topicParts(t).some(p=>topicStudied(t,p).length>0));
-  if(open.length){ parts.push('Ideen in Arbeit:'); open.forEach(t=>topicParts(t).forEach(p=>parts.push(`${t.label}: ${p.label} ${Math.min(p.n,topicStudied(t,p).length)}/${p.n}`))); }
+  // (what an idea needs stays hidden: finding it out is part of the game, user December 2026)
+  if(!state.creatures.some(c=>c.kind==='warlock' && factionOf(c)==='evil')) parts.push('Wartet auf einen Warlock oder anderen Gelehrten, der hier forscht.');
   return 'Bibliothek\n' + parts.join('\n');       // one line each: the translation goes line by line
 }
 
@@ -9244,7 +9288,7 @@ function handleSingleClick(x,y){
     return;
   }
 
-  if(isHidden(x,y)){       // a disguised cave answers a click as rock would: it takes a mark (only for the look)
+  if(disguised(x,y)){       // a disguised tile answers a click as rock would: it takes a mark (only for the look)
     t.fakeMarked=!t.fakeMarked; selectedRoomTiles=null;
     draw(); updateUI(); markDirty();
     return;
@@ -9283,12 +9327,15 @@ canvas.addEventListener('mousedown', e=>{
     // Ein gewaehlter Raum hat Vorrang - sonst blockiert der Untersuchen-Modus das Ziehen
     const currentlyQueued = t.queuedRoom===buildMode;
     dragMode = currentlyQueued ? 'unmark' : 'mark';
-  } else if(pickMode || demolishMode || inspectMode || possessMode || possessed || state.arena){
+  } else if(demolishMode){
+    dragMode='demolish';
+  } else if(pickMode || inspectMode || possessMode || possessed || state.arena){
     dragMode=null;
   } else {
     // Die Startkachel darf nicht ueber den ganzen Zug entscheiden: beginnt man auf Wasser,
     // Bedrock oder einer getarnten Hoehle, soll der Rest des Bereichs trotzdem markierbar sein.
     if(isDiggable(t) && !isHidden(x,y)) dragMode = t.marked ? 'unmark' : 'mark';
+    else if(disguised(x,y)) dragMode = t.fakeMarked ? 'unmark' : 'mark';
     else dragMode = 'mark';
   }
 });
@@ -9311,7 +9358,8 @@ function handContext(x,y){
   if(demolishMode) return { pose:'smash', color:'#ff3a20' };
   if(buildMode&&ROOM_TYPES[buildMode]) return { pose:'place', color:hex(ROOM_TYPES[buildMode].color,70) };
   const t=inBounds(x,y)&&state.grid[y][x];
-  if(t&&isDiggable(t)&&!isHidden(x,y)) return { pose:'dig', color:t.marked?'#ff6a40':'#ffb040' };       // marked rock: a click takes the mark away
+  if(t&&isDiggable(t)&&!isHidden(x,y)) return { pose:'dig', color:t.marked?'#ff6a40':'#ffb040' };
+  if(t&&disguised(x,y)) return { pose:'dig', color:t.fakeMarked?'#ff6a40':'#ffb040' };       // (looks like rock: answers like rock)       // marked rock: a click takes the mark away
   return { pose:'idle', color:'#c8a6ff' };
 }
 canvas.addEventListener('mousemove', e=>{
@@ -9350,7 +9398,7 @@ function roomRefusal(x0,y0,x1,y1,def,bridge){
 }
 function digDragMode(a,b){
   const x0=Math.min(a.x,b.x), x1=Math.max(a.x,b.x), y0=Math.min(a.y,b.y), y1=Math.max(a.y,b.y);
-  for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const t=state.grid[y]&&state.grid[y][x]; if(t&&isDiggable(t)&&!isHidden(x,y)&&!t.marked) return 'mark'; }
+  for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const t=state.grid[y]&&state.grid[y][x]; if(t&&((isDiggable(t)&&!isHidden(x,y)&&!t.marked)||(disguised(x,y)&&!t.fakeMarked))) return 'mark'; }       // (a disguised tile counts as the rock it looks like)
   return 'unmark';
 }
 
@@ -9394,6 +9442,8 @@ window.addEventListener('mouseup', e=>{
     buildMode=null;
     document.querySelectorAll('.roomBtn').forEach(b=> b.classList.remove('active'));
     draw(); updateUI(); markDirty();
+  } else if(demolishMode && dragMode==='demolish'){
+    demolishArea(Math.min(dragStart.x,end.x),Math.min(dragStart.y,end.y),Math.max(dragStart.x,end.x),Math.max(dragStart.y,end.y));
   } else if(!buildMode && !pickMode && !demolishMode && dragMode){
     const x0=Math.min(dragStart.x,end.x), x1=Math.max(dragStart.x,end.x);
     const y0=Math.min(dragStart.y,end.y), y1=Math.max(dragStart.y,end.y);
@@ -9401,8 +9451,8 @@ window.addEventListener('mouseup', e=>{
     for(let yy=y0; yy<=y1; yy++){
       for(let xx=x0; xx<=x1; xx++){
         const t=state.grid[yy][xx];
-        if(isHidden(xx,yy)){
-          // Getarnte Höhle: kosmetisch mitmarkieren, damit die Auswahl keine verräterischen Lücken zeigt
+        if(disguised(xx,yy)){
+          // a disguised tile is marked for the look, so that the frame shows no telling gaps
           t.fakeMarked=wantMark;
           continue;
         }

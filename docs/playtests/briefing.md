@@ -28,8 +28,8 @@ Du testest „Dungeon Lord“, ein Aufbau- und Strategiespiel: Du bist ein dunkl
 - **Kreaturen kommen von selbst** durch den Eingang, wenn das Dungeon sie lockt (Köder). Beim ersten Mal sagt eine Meldung, warum („Euer Schlafsaal hat eine Fliege angelockt“). Beispiele: Schlafsaal → Fliegen; viele Fliegen → Spinnen; Bibliothek → Warlocks; Arena → Orks; Gold im Lager → Goblins; Trainingskammer → Dunkelelfen; Tempel → Priester; Friedhof → Vampire und Geister; Esse und Schmelze → Trolle; viele Hühner → Höllenhunde. Der Eingang muss dafür erobert sein.
 - **Taverne:** Imps bringen Hühner in die Küche und kochen; hungrige Kreaturen essen lieber am gedeckten Tisch als in der Hühnerfarm, und es macht sie zufriedener.
 - **Gefängnis:** Bewusstlose Helden tragen die Imps ins Gefängnis. Dort hungern sie; Hunger senkt ihr Gemüt. Bei Gemüt 0 laufen sie zu euch über, verhungern sie vorher, sterben sie. Die Imps werfen ab und zu ein Huhn hinein (absichtlich zu wenige); mehrere Gefangene prügeln sich darum.
-- **Rechtsklick auf die Bibliothek** zeigt, welche Ideen in Arbeit sind und was ihnen noch fehlt. Eine kleine Bibliothek hat wenige Regale; ist keins frei, sagt das Spiel es.
-- Neue Räume braucht ein **Warlock in der Bibliothek**, der im Dungeon etwas untersucht: manche Räume brauchen mehrere Funde (z. B. Friedhof: 5 Leichen; Taverne: eine unzufriedene Kreatur und ein Huhn; Arena: eine von Verbündeten erschlagene Kreatur).
+- Was eine Idee braucht und was eine Kreatur anlockt, verrät das Spiel **nicht**: Das herauszufinden ist Teil des Spiels (Hinweis für Tester: es ist kein Fehler, wenn das unklar bleibt; beschreibt aber, wie ihr es herausgefunden habt). Eine kleine Bibliothek hat wenige Regale; ist keins frei, sagt das Spiel es.
+- Neue Räume braucht ein **Warlock in der Bibliothek**, der im Dungeon etwas untersucht; manche Räume brauchen mehrere Funde.
 - Kreaturen haben Bedürfnisse (Essen aus der Hühnerfarm, Schlaf im Schlafsaal, Lohn) und eine Zufriedenheit.
 - **Imps** sind Arbeiter: sie kämpfen nur gegen Arbeiter der Gegner und fliehen vor allen anderen.
 
