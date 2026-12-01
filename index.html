@@ -325,7 +325,9 @@
   body.fp #eventStack{ display:none; }
   /* a message unfolded (user, December 2026, after the original): what happened in full, where, and buttons to look, to dismiss, to page */
   #evPanel{ position:absolute; left:50%; bottom:18px; transform:translateX(-50%); width:min(620px,64%); z-index:16; background:linear-gradient(#3a2c1c,#21180f); border:2px solid #8a7040; border-radius:6px; box-shadow:0 6px 18px rgba(0,0,0,.7); padding:10px 14px; color:var(--text); }
-  #evPanel[hidden]{ display:none; } body.fp #evPanel{ display:none; }
+  #evPanel[hidden]{ display:none; }
+  #hoverTip{ position:fixed; z-index:60; pointer-events:none; max-width:300px; background:rgba(28,20,12,.94); border:1px solid #8a7040; border-radius:4px; padding:5px 8px; font-size:12px; line-height:1.4; color:var(--text); box-shadow:0 3px 10px rgba(0,0,0,.6); }
+  #hoverTip[hidden]{ display:none; } #hoverTip .hTitle{ color:var(--gold); font-weight:600; } body.fp #evPanel{ display:none; }
   #evPanel .evHead{ display:flex; align-items:center; gap:8px; } #evPanel .evName{ color:var(--gold); font-size:15px; } #evPanel .evMeta{ font-size:11px; opacity:.7; flex:1; }
   #evPanel .evPic img,#evPanel .evPic canvas{ width:26px; height:26px; image-rendering:pixelated; }
   #evPanel .evText{ font-size:15px; line-height:1.45; margin:8px 0 10px; white-space:pre-line; }
@@ -9320,7 +9322,55 @@ canvas.addEventListener('mousedown', e=>{
 
 // the pointer over the board: in 3D the Dungeon Lord's hand follows it (view3d.js) and the system pointer is hidden there
 let boardPointer=null, boardPress=0;
-canvas.addEventListener('mouseleave', ()=>{ boardPointer=null; });
+canvas.addEventListener('mouseleave', ()=>{ boardPointer=null; hoverTipHide(); });
+// ---- hover info (user, December 2026): rest the mouse on something for a moment and a small note says what it is; what the fog hides is rock ----
+const HOVER_DELAY=550;
+let hoverTip=null, hoverAt=null, hoverTimer=null;
+function hoverTipHide(){ clearTimeout(hoverTimer); hoverTimer=null; hoverAt=null; if(hoverTip) hoverTip.hidden=true; }
+function hoverLines(x,y){
+  const t=state.grid[y][x], L=[];
+  if(!fogSeen(t)) return [t.type==='bedrock'?'Grundfels':(t.type==='rock'&&(t.gold||t.gem))?'Goldader':'Fels'];
+  const seenNow=!state.vis||state.vis[y*WORLD_COLS+x];
+  const who=state.creatures.concat(state.imps).filter(c=>Math.round(c.x)===x&&Math.round(c.y)===y&&!c.held&&(factionOf(c)==='evil'||seenNow));
+  who.slice(0,2).forEach(c=>{
+    const side=c.captive?' · gefangen':c.imprisoned?' · Gefangener':factionOf(c)==='good'?' · Gegner':factionOf(c)==='neutral'?' · neutral':'';
+    L.push(`${actorLabel(c)}${side}`);
+    L.push(`Stufe ${c.level||1} · Leben ${Math.max(0,Math.round(c.hp))}/${statMaxHp(c)}`);
+    if(factionOf(c)==='evil'){ let a=''; try{ a=c.kind==='imp'?impActivityLabel(c):(['fly','beetle','hound'].includes(c.kind)?flyActivityLabel(c):warlockActivityLabel(c)); }catch(e){} if(a) L.push(a); }
+  });
+  const co=state.corpses.find(c=>c.x===x&&c.y===y); if(co) L.push(`Leiche: ${(SPECIES[co.kind]||{}).label||co.kind}`);
+  const it=state.looseItems.find(i=>i.x===x&&i.y===y);
+  if(it) L.push(it.kind==='equipment'?instLabel(looseInst(it)):it.kind==='book'?(it.label||'Buch'):it.kind==='chicken'?'Ein Huhn':it.kind==='gold'?'Gold':'Gegenstand');
+  if(t.goldPile) L.push(`Gold: ${gd(t.goldPile)}`);
+  const room=t.room||(!t.owned&&t.goodRoom);
+  if(room&&ROOM_TYPES[room]) L.push(ROOM_TYPES[room].label+(t.goodRoom&&!t.owned?' der Gegner':''));
+  else if(t.queuedRoom&&ROOM_TYPES[t.queuedRoom]) L.push('Bauplan: '+ROOM_TYPES[t.queuedRoom].label);
+  if(!L.length||t.type!=='floor'){
+    if(t.type==='bedrock') L.push('Grundfels');
+    else if(t.type==='water') L.push(t.lava?'Lava':t.room==='bridge'?'Brücke':'Wasser');
+    else if(t.type==='rock'){ if(isHidden(x,y)) L.push('Fels'); else L.push((t.gem&&t.gemRevealed)?'Diamantfeld':(t.gold||t.gem)?'Goldader':t.ore?'Erzader':t.reinforced?(t.wallOwner==='good'?'Verstärkte Wand der Gegner':'Verstärkte Wand'):'Fels'); }
+    else if(t.type==='floor'&&!L.length) L.push(isHidden(x,y)?'Fels':t.owned?'Euer Boden':(t.enemy||t.goodRoom)?'Boden der Gegner':'Boden');
+  }
+  if(t.marked||(t.fakeMarked&&disguised(x,y))) L.push('zum Graben markiert');
+  return L;
+}
+function hoverTipShow(x,y,cx,cy){
+  if(!state||screen!=='level'||!inBounds(x,y)) return;
+  if(!hoverTip){ hoverTip=document.createElement('div'); hoverTip.id='hoverTip'; document.body.appendChild(hoverTip); }
+  hoverTip.innerHTML=''; hoverLines(x,y).forEach((l,i)=>{ const d=document.createElement('div'); if(i===0) d.className='hTitle'; d.textContent=l; hoverTip.appendChild(d); });
+  hoverTip.hidden=false;
+  const w=hoverTip.offsetWidth, h=hoverTip.offsetHeight;
+  hoverTip.style.left=Math.min(window.innerWidth-w-8,cx+16)+'px'; hoverTip.style.top=Math.min(window.innerHeight-h-8,cy+18)+'px';
+}
+canvas.addEventListener('mousemove', e=>{
+  if(dragStart||fpActive()||(typeof OPTIONS!=='undefined'&&OPTIONS.hoverInfo===false)){ hoverTipHide(); return; }
+  const p=tileFromEvent(e); if(!inBounds(p.x,p.y)){ hoverTipHide(); return; }
+  if(hoverAt&&hoverAt.x===p.x&&hoverAt.y===p.y){ if(hoverTip&&!hoverTip.hidden){ hoverTip.style.left=Math.min(window.innerWidth-hoverTip.offsetWidth-8,e.clientX+16)+'px'; hoverTip.style.top=Math.min(window.innerHeight-hoverTip.offsetHeight-8,e.clientY+18)+'px'; } return; }
+  hoverTipHide(); hoverAt=p; const cx=e.clientX, cy=e.clientY;
+  hoverTimer=setTimeout(()=>hoverTipShow(p.x,p.y,cx,cy),HOVER_DELAY);
+});
+canvas.addEventListener('mousedown', hoverTipHide);
+canvas.addEventListener('wheel', hoverTipHide);
 canvas.addEventListener('mousedown', e=>{ if(e.button===0) boardPress=1; });
 window.addEventListener('mouseup', ()=>{ boardPress=0; });
 // what a click on tile (x, y) would do, as a pose of the hand and the colour of its glow (hand.js): the player sees it before clicking
