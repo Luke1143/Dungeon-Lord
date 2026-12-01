@@ -502,6 +502,7 @@
           <button class="roomBtn tile" data-room="guardpost" data-hint="guardpost"><span class="ti">🚩</span><span class="tn">Wachposten</span><span class="tc">100</span></button>
           <button class="roomBtn tile" data-room="training" data-hint="training"><span class="ti">🎯</span><span class="tn">Trainingskammer</span><span class="tc">100</span></button>
           <button class="roomBtn tile" data-room="temple" data-hint="temple"><span class="ti">🕍</span><span class="tn">Tempel</span><span class="tc">100</span></button>
+          <button class="roomBtn tile" data-room="bathhouse" data-hint="bathhouse"><span class="ti">♨️</span><span class="tn">Badehaus</span><span class="tc">400</span></button>
           <button id="demolishBtn" class="tile dangerBtn" data-hint="demolish"><span class="ti">💥</span><span class="tn">Abreißen</span><span class="tc">100 %</span></button>
         </div>
         <div id="menu-spells" class="menuPanel dkPane tiles" hidden>
@@ -592,6 +593,7 @@ const ROOM_TYPES={
   graveyard: { label:'Friedhof',    costPerTile:3, color:'#2e2a20', icon:null },
   guardpost: { label:'Wachposten',  costPerTile:0, color:'#46464e', icon:null },
   training:  { label:'Trainingskammer', costPerTile:3, color:'#6a5a38', icon:null },
+  bathhouse: { label:'Badehaus',    costPerTile:4, color:'#3a5f6a', icon:null },
   temple:    { label:'Tempel',      costPerTile:5, color:'#7a766e', icon:null },
   portal:    { label:'Weltportal',  costPerTile:0, color:'#5a1a1a', icon:null }
 };
@@ -618,6 +620,10 @@ const RESEARCH_TOPICS=[
   { id:'training', label:'Trainingskammer', unlocksRoom:'training', parts:[ { id:'warrior', label:'Krieger', n:2, trigger:(x,y)=>keyOfCreatureAt(x,y,c=>c.faction==='evil' && WARRIOR_KINDS.has(c.kind)) } ] },
   { id:'arena', label:'Arena', unlocksRoom:'arena', parts:[ { id:'infight', label:'von Verbündeten Erschlagene', n:1, trigger:(x,y)=>keyOfCorpseAt(x,y,c=>c.byAlly) } ] },
   { id:'temple', label:'Tempel', unlocksRoom:'temple', trigger:(x,y)=> state.creatures.some(c=>c.faction==='evil' && c.loyalty!==undefined && c.loyalty<55 && Math.round(c.x)===x && Math.round(c.y)===y) },
+  { id:'bathhouse', label:'Badehaus', unlocksRoom:'bathhouse', parts:[
+    { id:'temple', label:'Tempel', n:1, trigger:(x,y)=>state.grid[y][x].room==='temple'?'temple':null },
+    { id:'smelter', label:'Schmelze', n:1, trigger:(x,y)=>state.grid[y][x].room==='smelter'?'smelter':null },
+    { id:'unhappy', label:'unzufriedene Kreatur', n:1, trigger:(x,y)=>keyOfCreatureAt(x,y,c=>c.faction==='evil' && c.happiness!==undefined && c.happiness<45) } ] },
   { id:'guardpost', label:'Wachposten', unlocksRoom:'guardpost', parts:[ { id:'armed', label:'Kreatur mit Waffe und Rüstung', n:1, trigger:(x,y)=>keyOfCreatureAt(x,y,c=>c.faction==='evil' && hasWeaponAndArmor(c)) } ] },
   { id:'prison', label:'Gefängnis', unlocksRoom:'prison',
     trigger:(x,y)=> state.creatures.some(c=>c.unconscious && c.faction==='good' && c.kind!=='dungeonlord' && Math.round(c.x)===x && Math.round(c.y)===y) }
@@ -1448,7 +1454,7 @@ function pickFightTarget(c){
 // Regel: jede Art muss mindestens eine Kategorie lieben, hoechstens zwei.
 const JOB_CATEGORY={
   library:'geist', temple:'geist', graveyard:'geist',
-  tavern:'sozial', prison:'sozial',
+  tavern:'sozial', prison:'sozial', bathhouse:'sozial',
   smelter:'hand', forge:'hand', workshop:'hand',
   arena:'kampf', guardpost:'kampf', training:'kampf'
   // alle uebrigen Raeume sind neutral
@@ -4513,6 +4519,11 @@ const LEISURE_ACTIVITIES=[
     })
   },
   {
+    id:'soak', label:'badet im Badehaus', icon:'♨️', duration:24, happiness:14,
+    locate:(c)=>{ const pools=new Set(); bathRooms().forEach(r=>{ if(bathOf(r).heat>=BATH_WARM) bathLayout(r).pools.forEach(p=>pools.add(p.x+','+p.y)); });
+      if(!pools.size) return null; return bfsFind(c.x, c.y, (x,y)=> pools.has(x+','+y) && !leisureSpotTaken(x,y,c)); }
+  },
+  {
     id:'bathe', label:'planscht im Wasser', icon:'💦', duration:20, happiness:10,
     locate:(c)=> bfsFind(c.x, c.y, (x,y)=> state.grid[y][x].type==='water' && !state.grid[y][x].lava && !leisureSpotTaken(x,y,c))
   },
@@ -4581,6 +4592,7 @@ function leisureAppeal(c, activityId){
   const prefs=LEISURE_PREFS[c.kind];
   if(!prefs) return 0;
   let appeal=prefs[activityId] || 0;
+  if(activityId==='soak') appeal=(prefs.soak!==undefined?prefs.soak:10)+Math.round(25*(1-c.hp/Math.max(1,statMaxHp(c))))+(Number.isFinite(c.energy)?Math.round(15*(1-c.energy/ENERGY_MAX)):0);       // the warm bath: liked by all, the more the hurt or tired
   // Abwechslung: was man zuletzt getan hat, reizt deutlich weniger
   const recent=c.recentLeisure||[];
   const idx=recent.indexOf(activityId);
@@ -4702,6 +4714,7 @@ function tickLeisure(c, speed){
       if(act && act.cost && !hasPerk('tavern_songs')) state.gold=Math.max(0,state.gold-act.cost);
       if(act && act.loyalty && c.loyalty!==undefined) c.loyalty=Math.min(100,c.loyalty+act.loyalty);
       if(act && act.id==='read') readAbilityBook(c);
+      if(act && act.id==='soak'){ if(Number.isFinite(c.energy)) c.energy=ENERGY_MAX; c.hp=Math.min(statMaxHp(c),c.hp+Math.round(statMaxHp(c)*BATH_HEAL)); }
       rememberLeisure(c, c.leisureId);
       c.leisureId=null; c.leisureTarget=null;
       c.state='wandering';
@@ -5415,6 +5428,18 @@ function findCookJob(imp){
   for(const r of rooms){ const k=tavernLayout(r).kitchen, res=bfsFindBeside(imp,(x,y)=>x===k.x&&y===k.y); if(res) return { path:res.path, room:r }; }
   return null;
 }
+// The bathhouse (user's room list, December 2026): its first block spot is the stove, the others are pools. An imp stokes the stove (work), the heat
+// sinks by itself; while the bath is warm creatures come in their free time to soak: rest (energy), healing and contentment.
+const BATH_STOKE_TICKS=12, BATH_HEAT_DECAY=0.15, BATH_WARM=40, BATH_HEAL=0.3;
+function bathLayout(room){ const spots=roomBlockSpots(room,2); return { stove:spots[0], pools:spots.slice(1) }; }
+function bathOf(room){ const B=state.baths||(state.baths={}), k=storageKey(room); return B[k]||(B[k]={ heat:0 }); }
+const bathRooms=()=>roomsOfType('bathhouse').filter(r=>bathLayout(r).pools.length>0);
+function tickBaths(){ bathRooms().forEach(r=>{ const b=bathOf(r); b.heat=Math.max(0,b.heat-BATH_HEAT_DECAY); }); }
+function findStokeJob(imp){
+  for(const r of bathRooms()){ const b=bathOf(r); if(b.heat>=BATH_WARM || state.imps.some(o=>o!==imp && o.task==='stoke' && o.bathKey===storageKey(r))) continue;
+    const st=bathLayout(r).stove, res=bfsFindBeside(imp,(x,y)=>x===st.x&&y===st.y); if(res) return { path:res.path, room:r }; }
+  return null;
+}
 function findPrisonFeedJob(imp){
   if(imp.carryingChicken || !prisonsToFeed().length) return null;
   if(state.imps.some(o=>o!==imp && (o.carryingChicken || (o.cargoKind==='chicken' && o.task==='haulTake')))) return null;       // one at a time
@@ -5927,6 +5952,8 @@ function tickImpOnce(imp){
       job=findKitchenHaulJob(imp);
       if(job){ beginHaul(imp,'fowl',job.target,job.path); return; }
     }
+    job=findStokeJob(imp);       // a cold bath: stoke the stove (one imp per bath)
+    if(job){ imp.task='stoke'; imp.bathKey=storageKey(job.room); imp.path=job.path; imp.state=imp.path.length?'walking':'stoking'; imp.digProgress=0; return; }
     job=findHaulJob(imp);
     if(job){
       state.grid[job.pileTile.y][job.pileTile.x].reserved=imp.id;
@@ -6038,6 +6065,7 @@ function tickImpOnce(imp){
       else if(imp.task==='buildBridge') imp.state='buildingBridge';
       else if(imp.task==='feedHatchery') imp.state='feeding';
       else if(imp.task==='cook') imp.state='cooking';
+      else if(imp.task==='stoke') imp.state='stoking';
       else if(imp.task==='haulTake') imp.state='haulTake';
       else if(imp.task==='haulDeliver') imp.state='haulDrop';
     }
@@ -6097,6 +6125,14 @@ function tickImpOnce(imp){
     return;
   }
 
+  if(imp.state==='stoking'){
+    const r=bathRooms().find(r=>storageKey(r)===imp.bathKey);
+    if(!r){ imp.bathKey=null; resetImp(imp); return; }
+    if(!swing(imp)) return;
+    imp.digProgress++;
+    if(imp.digProgress>=BATH_STOKE_TICKS){ bathOf(r).heat=100; logWork(imp,'Badehaus'); imp.bathKey=null; resetImp(imp); }
+    return;
+  }
   if(imp.state==='cooking'){
     const r=tavernRooms().find(r=>storageKey(r)===imp.kitchenKey), tv=r&&tavernOf(r), table=r&&freeTables(r)[0];
     if(!r || !tv.stock || !table){ imp.kitchenKey=null; resetImp(imp); return; }
@@ -6825,6 +6861,8 @@ function draw2d(){
   dummySpots().forEach(s=> drawProp('dummy', s.x, s.y));
   altarSpots().forEach(s=> drawProp('altar', s.x, s.y));
   graveSpots().forEach(s=>{ if(state.graves&&state.graves[s.x+','+s.y]) drawProp('tomb', s.x, s.y); });
+  bathRooms().forEach(r=>{ const L=bathLayout(r), warm=bathOf(r).heat>=BATH_WARM; drawProp('furnace', L.stove.x, L.stove.y);       // the stove, the pools (steaming while warm)
+    L.pools.forEach(p=>{ drawProp('trough', p.x, p.y); if(warm) drawEmoji('♨️', p.x, p.y, false); }); });
   roomsOfType('tavern').forEach(r=>{ const L=tavernLayout(r), tv=tavernOf(r); if(L.kitchen) drawProp('furnace', L.kitchen.x, L.kitchen.y);       // the kitchen's hearth, the tables, the meals on them
     L.tables.forEach(t=>{ drawProp('roundtable', t.x, t.y); if(tv.meals[t.x+','+t.y]) drawEmoji('🍗', t.x, t.y, false); }); });
   roomsOfType('armory',1).forEach(r=>roomBlockSpots(r,2).forEach(s=> drawProp('shelf', s.x, s.y)));
@@ -7798,7 +7836,7 @@ function gameTick(){
   if(state.tickCount%5===0) guard('arrivals',noteArrivals);
   if(state.tickCount%40===0) guard('reservations',sweepReservations);
   guard('projectiles',tickProjectiles);
-  [processDeaths,tickLures,tickArenas,tickTantrums,tickCorpses,tickEffects,tickFlySpawning,tickWarlockSpawning,tickBeetleSpawning,tickHoundSpawning,tickHatcheries,tickSmelters,pruneEventLog,tickPayday,tickWar,tickSites].forEach(f=>guard(f.name,f));
+  [processDeaths,tickLures,tickArenas,tickTantrums,tickCorpses,tickEffects,tickFlySpawning,tickWarlockSpawning,tickBeetleSpawning,tickHoundSpawning,tickHatcheries,tickSmelters,pruneEventLog,tickPayday,tickWar,tickSites,tickBaths].forEach(f=>guard(f.name,f));
   guard('impBerserk',tickImpBerserk);
   if(state.tickCount%2===0 || !state.vis) guard('fog',updateFog);
   guard('ui',updateUI);       // (no draw here: the render loop draws every frame; a draw per tick only piles up GPU work when ticks run in a batch)
@@ -7911,7 +7949,7 @@ async function save(){
       researchExhaustedLogged: state.researchExhaustedLogged,
       ore: state.ore,
       iron: state.iron,
-      storageFilters: state.storageFilters, banners: state.banners||null, kindsSeen: state.kindsSeen||{}, sites: state.sites||[], studies: state.studies||{}, taverns: state.taverns||{}, prisonFed: state.prisonFed||{},
+      storageFilters: state.storageFilters, banners: state.banners||null, kindsSeen: state.kindsSeen||{}, sites: state.sites||[], studies: state.studies||{}, taverns: state.taverns||{}, baths: state.baths||{}, prisonFed: state.prisonFed||{},
       smelters: state.smelters,
       forges: state.forges,
       beetleSpawnTimer: state.beetleSpawnTimer,
@@ -8011,7 +8049,7 @@ async function load(){
       });
       const corpses=(data.corpses||[]).map(c=>({ id:c.id, x:c.x, y:c.y, decayTimer: c.decayTimer!==undefined?c.decayTimer:CORPSE_DECAY_TICKS, reservedBy:null }));
       corpseIdCounter=data.corpseIdCounter || corpses.length;
-      state={ grid, imps, creatures, gold:data.gold||0, eventLog: data.eventLog || [], flySpawnTimer: data.flySpawnTimer || randInt(30,60), hatcheries, tickCount: data.tickCount || 0, paydayTimer: data.paydayTimer || PAYDAY_INTERVAL, corpses, libraryBooks: data.libraryBooks || {}, warlockSpawnTimer: data.warlockSpawnTimer || randInt(40,70), allowCorpseFeeding: data.allowCorpseFeeding!==undefined ? data.allowCorpseFeeding : true, looseItems: (data.looseItems||[]).map(it=>({...it, reservedBy:null})), effects:[], researchExhaustedLogged: !!data.researchExhaustedLogged, ore: data.ore||0, iron: data.iron||0, storageFilters: data.storageFilters||{}, banners: data.banners||null, kindsSeen: data.kindsSeen||{}, sites: data.sites||[], studies: data.studies||{}, taverns: data.taverns||{}, prisonFed: data.prisonFed||{}, storageWarnings:{}, forges: data.forges||{}, arenas:{}, beetleSpawnTimer: data.beetleSpawnTimer||randInt(80,140), houndSpawnTimer: data.houndSpawnTimer||randInt(90,160), war: Object.assign(newWar(), data.war||{}),
+      state={ grid, imps, creatures, gold:data.gold||0, eventLog: data.eventLog || [], flySpawnTimer: data.flySpawnTimer || randInt(30,60), hatcheries, tickCount: data.tickCount || 0, paydayTimer: data.paydayTimer || PAYDAY_INTERVAL, corpses, libraryBooks: data.libraryBooks || {}, warlockSpawnTimer: data.warlockSpawnTimer || randInt(40,70), allowCorpseFeeding: data.allowCorpseFeeding!==undefined ? data.allowCorpseFeeding : true, looseItems: (data.looseItems||[]).map(it=>({...it, reservedBy:null})), effects:[], researchExhaustedLogged: !!data.researchExhaustedLogged, ore: data.ore||0, iron: data.iron||0, storageFilters: data.storageFilters||{}, banners: data.banners||null, kindsSeen: data.kindsSeen||{}, sites: data.sites||[], studies: data.studies||{}, taverns: data.taverns||{}, baths: data.baths||{}, prisonFed: data.prisonFed||{}, storageWarnings:{}, forges: data.forges||{}, arenas:{}, beetleSpawnTimer: data.beetleSpawnTimer||randInt(80,140), houndSpawnTimer: data.houndSpawnTimer||randInt(90,160), war: Object.assign(newWar(), data.war||{}),
         smelters: Object.fromEntries(Object.entries(data.smelters||{}).map(([k,v])=>[k,{...v, workers:{bellows:[], anvil:[], bench:[]}}])) };
       { const th=tilesOfRoom('throne'); if(th.length) throneAt={ x:th[Math.floor(th.length/2)].x, y:th[Math.floor(th.length/2)].y }; }       // (not saved: found again from the map)
       return true;
@@ -8081,6 +8119,7 @@ function impActivityLabel(imp){
     case 'claiming': return 'erobert Gebiet.';
     case 'feeding': return 'füttert die Hühnerfarm.';
     case 'cooking': return 'kocht in der Taverne.';
+    case 'stoking': return 'heizt das Badehaus ein.';
     case 'haulTake': return 'hebt '+((CARGO[imp.cargoKind]||{label:'etwas'}).label)+' auf.';
     case 'haulDrop': return 'liefert '+((CARGO[imp.cargoKind]||{label:'etwas'}).label)+' ab.';
     case 'walking': return imp.cargoKind ? ('trägt '+((CARGO[imp.cargoKind]||{label:'etwas'}).label)+'.') : 'ist unterwegs.';
@@ -10800,7 +10839,7 @@ document.getElementById('levelMenuBtn').addEventListener('click', async ()=>{ if
 let MM_SCALE=4;
 function fitMinimap(){ MM_SCALE=Math.max(2,Math.min(4,Math.floor(200/WORLD_COLS))); minimap.width=WORLD_COLS*MM_SCALE; minimap.height=WORLD_ROWS*MM_SCALE; if(View3D.ready) View3D.setSize(WORLD_COLS,WORLD_ROWS); }
 const MM_COLORS={ rock:'#2b2118', bedrock:'#14100c', floor:'#4a3b2d', water:'#2f5d8a', lava:'#d0561c' };
-const MM_ROOMS={ prison:'#6a6a78', armory:'#9a8a70', tavern:'#8a5a30', graveyard:'#4a5a3a', guardpost:'#8a8a98', training:'#c0a060', temple:'#e0dcd0', throne:'#8a4aa8', portal:'#3a8fd6', storage:'#a07a3c', dormitory:'#5c6fa0', library:'#4f8f7a', hatchery:'#c9b45a', arena:'#a04a3a', bridge:'#8a6d3f', smelter:'#b06a3a', forge:'#c0502a' };
+const MM_ROOMS={ bathhouse:'#5a9aaa', prison:'#6a6a78', armory:'#9a8a70', tavern:'#8a5a30', graveyard:'#4a5a3a', guardpost:'#8a8a98', training:'#c0a060', temple:'#e0dcd0', throne:'#8a4aa8', portal:'#3a8fd6', storage:'#a07a3c', dormitory:'#5c6fa0', library:'#4f8f7a', hatchery:'#c9b45a', arena:'#a04a3a', bridge:'#8a6d3f', smelter:'#b06a3a', forge:'#c0502a' };
 function drawMinimap(){
   if(!minimapOn || !state) return;
   const g=mmCtx;

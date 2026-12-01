@@ -17,6 +17,7 @@ const UI_HINTS={
   guardpost:['Wachposten','Wer hier angestellt ist, bewacht den Posten und greift Eindringlinge an.'],
   training:['Trainingskammer','Kreaturen üben hier und sammeln Erfahrung.'],
   temple:['Tempel','Ein Ort der Andacht für die Kreaturen.'],
+  bathhouse:['Badehaus','Ein Imp heizt den Ofen ein; im warmen Bad erholen sich die Kreaturen, heilen und werden zufriedener.'],
   retreat:['Rückzug','Teleportiert deine Kreaturen in Reichweite 3 in den Thronsaal. Wartezeit 300 Ticks.'],
   banner:['Banner','Pflanzt für 200 Gold einen Banner auf gesehenen Boden. Kreaturen, die kämpfen wollen, laufen hin und greifen unterwegs alles an. Im Weltportal ist er der letzte Angriff. Ein Klick auf den Banner holt ihn ein.'],
   berserk:['Berserk','Betroffene Kreaturen in Reichweite 2 kämpfen bis in den Tod und ziehen sich nicht zurück. Wartezeit 200 Ticks. Stehen Feinde im Thronsaal, werden alle Imps von selbst berserk.'],

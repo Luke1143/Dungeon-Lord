@@ -1578,4 +1578,8 @@ i18nRegister({"Thronsaal":"Throne Room",
 "ein Huhn für die Küche":"a chicken for the kitchen",
 "kocht in der Taverne.":"cooks in the tavern.",
 "Küche":"Kitchen",
+"Badehaus":"Bathhouse",
+"Ein Imp heizt den Ofen ein; im warmen Bad erholen sich die Kreaturen, heilen und werden zufriedener.":"An imp stokes the stove; in the warm bath creatures rest, heal and grow more content.",
+"heizt das Badehaus ein.":"stokes the bathhouse.",
+"badet im Badehaus":"soaks in the bathhouse",
 "Gefangen · Hunger {0}/{1} · Gemüt {2}/100 (bei 0 läuft er über; verhungert er vorher, stirbt er)":"Prisoner · hunger {0}/{1} · mood {2}/100 (at 0 he comes over; if he starves first, he dies)"});

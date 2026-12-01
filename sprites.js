@@ -527,6 +527,9 @@ const TILEGEN=(()=>{
     for(let y=0;y<16;y++) for(let x=0;x<16;x++){ if(r()<0.1) g[y][x]=P.W; else if(r()<0.06) g[y][x]=P.g; }
     for(let i=0;i<16;i++){ g[0][i]=P.g; g[15][i]=P.g; g[i][0]=P.g; g[i][15]=P.g; }
     [[7,4],[8,4],[7,11],[8,11],[4,7],[4,8],[11,7],[11,8]].forEach(([x,y])=>{ g[y][x]=P.y; }); return { g, pal:P }; });
+  mk('bathhouse',(v)=>{ const r=rng(v*71+29), P={ w:'#7fa8b0', W:'#9cc4ca', g:'#5c848c', b:'#3a6a78' }, g=grid(P.w);       // pale blue tiles with dark grout
+    for(let y=0;y<16;y++) for(let x=0;x<16;x++){ if(x%4===0||y%4===0) g[y][x]=P.g; else if(r()<0.12) g[y][x]=P.W; }
+    return { g, pal:P }; });
   mk('prison',(v)=>{ const r=rng(v*53+17), P={ s:'#3c3c44', S:'#4c4c56', k:'#1c1c22', i:'#8d949c', y:'#6a5a3a' }, g=grid(P.s);
     for(let y=0;y<16;y++) for(let x=0;x<16;x++){ const q=r(); if(q<0.15) g[y][x]=P.S; else if(q<0.22) g[y][x]=P.k; }
     for(let x=0;x<16;x++){ g[7][x]=P.k; g[8][x]=P.k; } for(let y=0;y<16;y++){ g[y][7]=P.k; g[y][8]=P.k; }

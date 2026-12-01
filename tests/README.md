@@ -32,5 +32,5 @@ NODE_PATH=$(npm root -g) node tests/shots.js arena,ludus   # only some pictures 
 Playtests by hand or by an agent: `tools/playtest-server.js <port> <out-dir>` keeps one browser with the game open and takes commands over HTTP (`shot`, `click`, `key`, `wait`, `text`, `errors`, `report`, ...; see the head of the file). Game time stands still between commands and only moves on `wait`, so thinking costs no game time. Reports of playtests are in `docs/playtests/`.
 
 Longer measurements (balancing) and picture sheets are in `tools/` (`look-sheet.js`: effects and figure looks; `light-scene.js`: the imps under different light): `balance-sim.js`, `balance-campaign.js`, `ludus-tour-bot.js` (plays whole Ludus runs).
-- `rooms.js`: Taverne (Imps kochen, Kreaturen essen am Tisch); Ideen aus mehreren Funden (5 Leichen, unzufriedene Kreatur + Huhn, zwei Krieger, von Verbündeten Erschlagene, bewaffnete Kreatur), Raumkosten pro Feld, Metall fürs Gefängnis.
+- `rooms.js`: Taverne (Imps kochen, Kreaturen essen am Tisch); Badehaus (Imps heizen, Verletzte baden und heilen); Ideen aus mehreren Funden (5 Leichen, unzufriedene Kreatur + Huhn, zwei Krieger, von Verbündeten Erschlagene, bewaffnete Kreatur), Raumkosten pro Feld, Metall fürs Gefängnis.
 - `prison.js`: Gefangene verhungern ohne Futter, laufen mit Hühnern der Imps über, prügeln sich zu zweit um ein Huhn.

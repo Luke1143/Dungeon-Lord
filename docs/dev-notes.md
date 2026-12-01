@@ -243,6 +243,12 @@ Alles wird live mit der Web-Audio-API erzeugt (gefilterte Rauschstöße und Tön
 - Imps holen Hühner aus der Hühnerfarm in die Küche (`CARGO.fowl`, `findKitchenHaulJob`) und kochen dort (`findCookJob`, Zustand `cooking`, `COOK_TICKS`); die Mahlzeit kommt auf einen freien Tisch. Immer nur ein Imp arbeitet in der Taverne, dafür weit vorn in seiner Liste.
 - Hungrige Kreaturen setzen sich zuerst an einen gedeckten Tisch (`nudgeEat`, `foodKind:'meal'`), erst dann in die Hühnerfarm; eine Mahlzeit macht satt und gibt `MEAL_HAPPINESS`. Das Trinken in der Taverne (Freizeit) bleibt.
 
+## 1.28c Badehaus (Dezember 2026, Raumliste des Nutzers)
+- Raum `bathhouse` (400 Gold pro Feld). Idee: ein Warlock untersucht einen Tempel, eine Schmelze und eine unzufriedene Kreatur (Forschung mit drei Teilen).
+- Das erste Möbelfeld ist der Ofen, die übrigen sind Becken (`bathLayout`); Wärme je Bad in `state.baths[storageKey].heat` (gespeichert), sinkt um `BATH_HEAT_DECAY` je Tick.
+- Ein Imp heizt ein (`findStokeJob`, Zustand `stoking`, `BATH_STOKE_TICKS`), sobald die Wärme unter `BATH_WARM` fällt, einer je Bad.
+- Freizeit `soak`: nur in warmen Bädern; alle mögen es (Standardreiz 10), Verletzte und Müde mehr. Danach volle Energie und `BATH_HEAL` des Lebens dazu, Zufriedenheit +14.
+
 ## 1.29 Freundschaften und Rivalitäten
 Kreaturen führen `c.bonds` (Wert −100 bis 100 je anderer Kreatur). Plaudern stärkt (+8, gleiche Art +11), Streit schwächt (−12), Plaudern mit einer ungeliebten Art (`DISLIKES`) schwächt (−6); ab +30 Freunde, ab −30 Rivalen (Meldung im Log), ohne Gesellschaft verblassen Bindungen langsam. Freunde werden bevorzugt als Gesprächspartner gewählt und besucht (`following`, Marotte „follow“), Rivalen meiden das Plaudern und streiten eher. Fällt ein Freund, trauert der andere (Marotte „grief“, Zufriedenheit −20, Groll gegen den Mörder); Freunde im Kampf werden aus größerer Entfernung bemerkt. Der Inspektor zeigt Freunde und Rivalen. `tickAntics` ist die Stelle dafür.
 
