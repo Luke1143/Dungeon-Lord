@@ -249,6 +249,12 @@ Alles wird live mit der Web-Audio-API erzeugt (gefilterte Rauschstöße und Tön
 - Ein Imp heizt ein (`findStokeJob`, Zustand `stoking`, `BATH_STOKE_TICKS`), sobald die Wärme unter `BATH_WARM` fällt, einer je Bad.
 - Freizeit `soak`: nur in warmen Bädern; alle mögen es (Standardreiz 10), Verletzte und Müde mehr. Danach volle Energie und `BATH_HEAL` des Lebens dazu, Zufriedenheit +14.
 
+## 1.28d Arbeit der Imps nach Punkten (Dezember 2026)
+- Vorne, fest: Abliefern, was getragen wird; Gefangene füttern; Taverne (ein Imp); Hühnerfarm füttern; Badehaus heizen.
+- Der Rest wird gewogen (`IMP_JOBS`, `chooseImpJob`): jede Arbeitsart bietet ihr nächstes Ziel; Punkte = Gewicht `w` − Weg × `IMP_DIST_W` − `IMP_CROWD_W` je anderem Imp an derselben Arbeitsart im Umkreis `IMP_CROWD_R`. Gewichte: Gefangenen einsammeln 80, Gold 60, Graben 58, Bauen/Brücke 52, Erz 48, Eisen 46, Schmelze beliefern 44, Erobern 42, Leiche 30, Gegenstand 28, Verstärken 22, Diamantfeld 8.
+- Die Arten werden nach Gewicht absteigend geprüft; sobald ein Gewicht die beste Punktzahl nicht mehr schlagen kann, endet die Suche (spart Wegsuchen).
+- Feindliche Räume werden als Ganzes erobert (`enemyRoomTiles`, `state.roomClaims`): ein gemeinsamer Arbeitsvorrat, so groß wie alle Felder zusammen.
+
 ## 1.29 Freundschaften und Rivalitäten
 Kreaturen führen `c.bonds` (Wert −100 bis 100 je anderer Kreatur). Plaudern stärkt (+8, gleiche Art +11), Streit schwächt (−12), Plaudern mit einer ungeliebten Art (`DISLIKES`) schwächt (−6); ab +30 Freunde, ab −30 Rivalen (Meldung im Log), ohne Gesellschaft verblassen Bindungen langsam. Freunde werden bevorzugt als Gesprächspartner gewählt und besucht (`following`, Marotte „follow“), Rivalen meiden das Plaudern und streiten eher. Fällt ein Freund, trauert der andere (Marotte „grief“, Zufriedenheit −20, Groll gegen den Mörder); Freunde im Kampf werden aus größerer Entfernung bemerkt. Der Inspektor zeigt Freunde und Rivalen. `tickAntics` ist die Stelle dafür.
 

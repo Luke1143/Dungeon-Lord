@@ -5820,7 +5820,42 @@ function beginHaul(imp, kind, target, path){
   imp.state=path.length?'walking':'haulTake';
 }
 
+// The imps' work as a table: weight (what it is worth), the finder (nearest target and the way), where it is, and how it starts.
+const IMP_DIST_W=1, IMP_CROWD_W=15, IMP_CROWD_R=4;
+const IMP_JOBS=[
+  { id:'prisoner', w:80, find:imp=>findPrisonerJob(imp), at:j=>j.target, start:(imp,j)=>{ const pr=state.creatures.find(c=>carriable(c,true,true) && Math.round(c.x)===j.target.x && Math.round(c.y)===j.target.y); if(!pr) return false; pr.reservedBy=imp.id; beginHaul(imp,'prisoner',j.target,j.path); return true; } },
+  { id:'gold', w:60, find:imp=>findHaulJob(imp), at:j=>j.pileTile, start:(imp,j)=>{ state.grid[j.pileTile.y][j.pileTile.x].reserved=imp.id; beginHaul(imp,'gold',j.pileTile,j.path); return true; } },
+  { id:'dig', w:58, find:imp=>findDigJob(imp), at:j=>j.digTile, start:(imp,j)=>{ imp.task='dig'; imp.digTile=j.digTile; imp.path=j.path; imp.state=imp.path.length?'walking':'digging'; imp.digProgress=0; return true; } },
+  { id:'build', w:52, find:imp=>findBuildJob(imp), at:j=>j.target, start:(imp,j)=>{ state.grid[j.target.y][j.target.x].reserved=imp.id; imp.task='build'; imp.path=j.path; imp.buildTile=j.target; imp.state=imp.path.length?'walking':'building'; imp.digProgress=0; return true; } },
+  { id:'bridge', w:52, find:imp=>findBuildBridgeJob(imp), at:j=>j.target, start:(imp,j)=>{ state.grid[j.target.y][j.target.x].reserved=imp.id; imp.task='buildBridge'; imp.path=j.path; imp.buildTile=j.target; imp.state=imp.path.length?'walking':'buildingBridge'; imp.digProgress=0; return true; } },
+  { id:'ore', w:48, find:imp=>findOreHaulJob(imp), at:j=>j.pileTile, start:(imp,j)=>{ state.grid[j.pileTile.y][j.pileTile.x].reserved=imp.id; beginHaul(imp,'ore',j.pileTile,j.path); return true; } },
+  { id:'iron', w:46, find:imp=>findIronPickupJob(imp), at:j=>j.target, start:(imp,j)=>{ imp.smelterKey=j.key; beginHaul(imp,'iron',j.target,j.path); return true; } },
+  { id:'smelt', w:44, find:imp=>findSmelterSupplyJob(imp), at:j=>j.target, start:(imp,j)=>{ imp.smelterKey=j.key; beginHaul(imp,'oreToSmelter',j.target,j.path); return true; } },
+  { id:'claim', w:42, find:imp=>{ const r=findClaimJob(imp); return r&&{ path:r.path, target:r.target }; }, at:j=>j.target, start:(imp,j)=>{ state.grid[j.target.y][j.target.x].reserved=imp.id; imp.task='claim'; imp.path=j.path; imp.claimTile=j.target; imp.state=imp.path.length?'walking':'claiming'; imp.digProgress=0; return true; } },
+  { id:'corpse', w:30, find:imp=>findCorpseHaulJob(imp), at:j=>j.target, start:(imp,j)=>{ const corpse=state.corpses.find(c=>c.x===j.target.x && c.y===j.target.y); if(corpse) corpse.reservedBy=imp.id; imp.task='haulCorpse'; imp.path=j.path; imp.corpseTile=j.target; imp.state=imp.path.length?'walking':'atCorpse'; imp.digProgress=0; return true; } },
+  { id:'item', w:28, find:imp=>findLooseItemJob(imp), at:j=>j.target, start:(imp,j)=>{ const item=state.looseItems.find(it=>it.x===j.target.x && it.y===j.target.y && !it.reservedBy); if(!item) return false; item.reservedBy=imp.id;
+      if(item.kind==='equipment'){ beginHaul(imp,'gear',j.target,j.path); return true; } if(item.kind==='book'){ beginHaul(imp,'book',j.target,j.path); return true; }
+      imp.task='fetchItem'; imp.path=j.path; imp.itemTile=j.target; imp.state=imp.path.length?'walking':'atItem'; imp.digProgress=0; return true; } },
+  { id:'reinforce', w:22, find:imp=>findReinforceJob(imp), at:j=>j.wallTile, start:(imp,j)=>{ state.grid[j.wallTile.y][j.wallTile.x].reserved=imp.id; imp.task='reinforce'; imp.wallTile=j.wallTile; imp.path=j.path; imp.state=imp.path.length?'walking':'reinforcing'; imp.digProgress=0; return true; } },
+  { id:'gem', w:8, find:imp=>findDigJob(imp,true), at:j=>j.digTile, start:(imp,j)=>{ imp.task='dig'; imp.digTile=j.digTile; imp.path=j.path; imp.state=imp.path.length?'walking':'digging'; imp.digProgress=0; return true; } }
+];
+// how many other imps are at this kind of work near this spot
+function impCrowd(imp,id,at){ return state.imps.filter(o=>o!==imp && o.jobKind===id && o.jobAt && Math.abs(o.jobAt.x-at.x)+Math.abs(o.jobAt.y-at.y)<=IMP_CROWD_R && o.state!=='idle').length; }
+function chooseImpJob(imp){
+  let best=null, bestScore=-Infinity;
+  for(const J of IMP_JOBS){       // (heaviest first: once a kind cannot beat the best score even at no distance, the lighter ones cannot either)
+    if(J.w<=bestScore) break;
+    const j=J.find(imp); if(!j) continue;
+    const at=J.at(j); if(!at) continue;
+    const score=J.w-IMP_DIST_W*(j.path?j.path.length:0)-IMP_CROWD_W*impCrowd(imp,J.id,at);
+    if(score>bestScore){ bestScore=score; best={ J, j, at }; }
+  }
+  if(!best || !best.J.start(imp,best.j)) return false;
+  imp.jobKind=best.J.id; imp.jobAt={ x:best.at.x, y:best.at.y };
+  return true;
+}
 function resetImp(imp){
+  imp.jobKind=null; imp.jobAt=null;
   imp.state='idle'; imp.task=null; imp.path=[]; imp.digTile=null; imp.wallTile=null; imp.claimTile=null; imp.buildTile=null; imp.feedTile=null; imp.corpseTile=null; imp.itemTile=null; imp.shelfTile=null; imp.cargoKind=null; imp.cargoTile=null; imp.digRequired=null; imp.digProgress=0;
   imp.targetPile=null; imp.targetStorage=null;
 }
@@ -6035,96 +6070,10 @@ function tickImpOnce(imp){
     }
     job=findStokeJob(imp);       // a cold bath: stoke the stove (one imp per bath)
     if(job){ imp.task='stoke'; imp.bathKey=storageKey(job.room); imp.path=job.path; imp.state=imp.path.length?'walking':'stoking'; imp.digProgress=0; return; }
-    job=findHaulJob(imp);
-    if(job){
-      state.grid[job.pileTile.y][job.pileTile.x].reserved=imp.id;
-      beginHaul(imp, 'gold', job.pileTile, job.path);
-      return;
-    }
-    job=findOreHaulJob(imp);
-    if(job){
-      state.grid[job.pileTile.y][job.pileTile.x].reserved=imp.id;
-      beginHaul(imp, 'ore', job.pileTile, job.path);
-      return;
-    }
-    job=findIronPickupJob(imp);
-    if(job){
-      imp.smelterKey=job.key;
-      beginHaul(imp, 'iron', job.target, job.path);
-      return;
-    }
-    job=findSmelterSupplyJob(imp);
-    if(job){
-      imp.smelterKey=job.key;
-      beginHaul(imp, 'oreToSmelter', job.target, job.path);
-      return;
-    }
-    // Nichts zu tun: zurueck zum Thronsaal und dort herumtroedeln
-    idleAtThrone(imp);
-    job=findDigJob(imp);
-    if(job){
-      imp.task='dig'; imp.digTile=job.digTile; imp.path=job.path;
-      imp.state=imp.path.length?'walking':'digging'; imp.digProgress=0;
-      return;
-    }
-    job=findBuildJob(imp);
-    if(job){
-      state.grid[job.target.y][job.target.x].reserved=imp.id;
-      imp.task='build'; imp.path=job.path; imp.buildTile=job.target;
-      imp.state=imp.path.length?'walking':'building'; imp.digProgress=0;
-      return;
-    }
-    job=findBuildBridgeJob(imp);
-    if(job){
-      state.grid[job.target.y][job.target.x].reserved=imp.id;
-      imp.task='buildBridge'; imp.path=job.path; imp.buildTile=job.target;
-      imp.state=imp.path.length?'walking':'buildingBridge'; imp.digProgress=0;
-      return;
-    }
-    job=findClaimJob(imp);
-    if(job){
-      state.grid[job.target.y][job.target.x].reserved=imp.id;
-      imp.task='claim'; imp.path=job.path; imp.claimTile=job.target;
-      imp.state=imp.path.length?'walking':'claiming'; imp.digProgress=0;
-      return;
-    }
-    job=findDigJob(imp,true);      // only now the diamond fields
-    if(job){
-      imp.task='dig'; imp.digTile=job.digTile; imp.path=job.path;
-      imp.state=imp.path.length?'walking':'digging'; imp.digProgress=0;
-      return;
-    }
-    job=findPrisonerJob(imp);      // a fallen hero must reach a cell before he wakes: ahead of reinforcing and feeding
-    if(job){
-      const pr=state.creatures.find(c=>carriable(c,true,true) && Math.round(c.x)===job.target.x && Math.round(c.y)===job.target.y);
-      if(pr){ pr.reservedBy=imp.id; beginHaul(imp,'prisoner',job.target,job.path); return; }
-    }
-    job=findReinforceJob(imp);
-    if(job){
-      state.grid[job.wallTile.y][job.wallTile.x].reserved=imp.id;
-      imp.task='reinforce'; imp.wallTile=job.wallTile; imp.path=job.path;
-      imp.state=imp.path.length?'walking':'reinforcing'; imp.digProgress=0;
-      return;
-    }
-
-    job=findCorpseHaulJob(imp);
-    if(job){
-      const corpse=state.corpses.find(c=>c.x===job.target.x && c.y===job.target.y);
-      if(corpse) corpse.reservedBy=imp.id;
-      imp.task='haulCorpse'; imp.path=job.path; imp.corpseTile=job.target;
-      imp.state=imp.path.length?'walking':'atCorpse'; imp.digProgress=0;
-      return;
-    }
-    job=findLooseItemJob(imp);
-    if(job){
-      const item=state.looseItems.find(it=>it.x===job.target.x && it.y===job.target.y && !it.reservedBy);
-      if(item) item.reservedBy=imp.id;
-      if(item && item.kind==='equipment'){ beginHaul(imp, 'gear', job.target, job.path); return; }
-      if(item && item.kind==='book'){ beginHaul(imp, 'book', job.target, job.path); return; }
-      imp.task='fetchItem'; imp.path=job.path; imp.itemTile=job.target;
-      imp.state=imp.path.length?'walking':'atItem'; imp.digProgress=0;
-      return;
-    }
+    // the rest is weighed, not listed (user, December 2026: "imps prefer work near them, and the fewer imps on a task the more it draws"): each kind of
+    // work offers its nearest target; its worth is the kind's weight, less the way there, less the imps already at that kind of work close by
+    if(chooseImpJob(imp)) return;
+    idleAtThrone(imp);       // nothing to do: back to the throne room to loiter
     return;
   }
 
