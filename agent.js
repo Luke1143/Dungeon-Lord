@@ -55,7 +55,7 @@
   }
   function creatures(){
     const own=state.creatures.filter(c=>c.faction!=='good'&&!c.removed).concat(state.imps);
-    const line=c=>`#${(!c.kind||c.kind==='imp')?'i':''}${c.id} ${T(c.name||(SPECIES[c.kind]&&SPECIES[c.kind].label)||c.kind||'Imp')}${c.kind&&c.name?' ('+T((SPECIES[c.kind]||{}).label||c.kind)+')':''} @${Math.round(c.x)},${Math.round(c.y)} St.${c.level||1} LP ${Math.max(0,Math.round(c.hp))}/${c.maxHp}${c.unconscious?' bewusstlos':''}${c.state?' · '+c.state:''}`;
+    const line=c=>`#${(!c.kind||c.kind==='imp')?'i':''}${c.id} ${T(c.name||(SPECIES[c.kind]&&SPECIES[c.kind].label)||c.kind||'Imp')}${c.kind&&c.name?' ('+T((SPECIES[c.kind]||{}).label||c.kind)+')':''} @${Math.round(c.x)},${Math.round(c.y)} St.${c.level||1} LP ${Math.max(0,Math.round(c.hp))}/${c.maxHp}${c.unconscious?' '+T('bewusstlos'):''}${c.state?' · '+c.state:''}`;
     const heroes=state.creatures.filter(c=>c.faction==='good'&&!c.removed&&state.vis&&state.vis[Math.round(c.y)*WORLD_COLS+Math.round(c.x)]);
     return { own:own.map(line), heroesInSight:heroes.map(line) };
   }

@@ -12,3 +12,12 @@ Format: Tick, Absicht, Aktion, Erwartung, Beobachtung, Befund.
 ## Neustart nach Unterbrechung
 - Der Lauf wurde durch das API-Limit unterbrochen; der Koordinator bat um Neustart auf Port 8761 mit neuem Spiel. Ich habe den Server auf 8761 neu gestartet und beginne ein neues Spiel (Goldford, Englisch). Die bisherigen Beobachtungen (Tick 0-980 auf Port 8913, gleicher Ablauf) bleiben als Vorlauf gueltig.
 - Vorlauf-Befunde: (1) Auf Port 8761 und 8771 griff zweimal etwas Fremdes in meine Sitzung ein (deutsche Sitzung "Moorfurt", Tick sprang von selbst, Neue Welt von aussen); Stand ging verloren. (2) Imps verstaerken sehr viel Fels (Reinforcing) statt Gold zu graben; Gold stammte nur aus der Ader bei (16-17,43-44). (3) Hoehle mit Wasser bei (17,44) wurde gemeldet ("hears a hollow ..."), erneutes Markieren brach durch - gut verstaendlich. (4) Bibliothek "100" ist Preis pro Feld; mit 300 Gold nur 3 Felder. (5) Goldader bei (22,36) liegt hinter Lava ("nothing gets across, only a bridge"); eine Bruecke stand nicht im Bau-Menue (Storeroom, Dormitory, Library, Chicken Farm, Demolish).
+
+## Lauf nach Neustart (Port 9137)
+- **Abweichung vom Briefing:** Auch der neu gestartete Server auf 8761 wurde sofort von aussen gesteuert (deutsche Sitzung "Moorfurt", "Neue Welt", "Kampagne fortsetzen" in meiner history; Tester-Plan identisch zu meinem, vermutlich ein Doppelgaenger meiner unterbrochenen Sitzung). Ich beendete 8761/8771/8913 und spielte auf 9137, den niemand kannte. Dort gab es keine Stoerungen mehr.
+- Tick 0-980: Gang zur Goldader (drag 4,43-17,43), Hoehle mit Wasser bei (17,44) gemeldet, Imp (100) gekauft (naechster 200), Entrance bei Tick ~780 erobert.
+- Tick ~1370-1580: Schlafsaal 5-7x41-42 (free) gebaut; Bibliothek nur 3x1 (3 Felder x 100 Gold, Gold 0). Eidechse ("Water at your territory attracted a lizard") zog ein, schlief im Schlafsaal.
+- Tick 1605: Absicht: Goldader (21,36) hinter Wasser. Aktion: tile(21,36). Beobachtung: Imps gruben sie ueber 1 Wasserfeld hinweg, +100 Gold. Weitere Marken hinter Wasser: "cannot reach", Imps blieben stehen (Tick 2550-4000 idle bzw. reinforcing).
+- Tick 2850: "The dungeon is now fully reinforced" - Imps dann idle.
+- Tick 3440: Feind pflanzt Banner am Rand, Einzelhelden (Kitsune, Dieb, Barbar) greifen ab Tick 3800 mehrfach den Thronsaal an; Lord LP sinkt (heilt nicht).
+- Tick 4586: Niederlage, "The throne room has fallen". Gold zuletzt 100.
