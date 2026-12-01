@@ -1,7 +1,7 @@
 // Level terrain: sizes, layouts and special features (design: "Die Level sind klein und gleichförmig").
 // A region type names a `dims` (map size) and a `layout` (how its caves are shaped) in its `gen` table; new layout = a new entry in LAYOUTS.
 // The functions work on the tile grid `g` and use the globals of index.html (WORLD_COLS/ROWS, levelGen, randInt, growCaveSystem ...).
-const LEVEL_DIMS={ S:[56,38], M:[68,46], L:[84,58], XL:[96,64] };
+const LEVEL_DIMS={ S:[66,44], M:[78,52], L:[92,62], XL:[104,70] };       // (user, December 2026: maps a little bigger on the whole)
 const DEFAULT_DIMS=[48,32];
 
 // everything depends on the map's area: veins, lakes and distances grow with it
@@ -197,7 +197,7 @@ function placeRelics(g,st){
 
 // sets the map size for the region about to be generated; returns the growth factor
 function setLevelDims(){
-  const d=LEVEL_DIMS[levelGen.dims]||DEFAULT_DIMS;
-  WORLD_COLS=d[0]; WORLD_ROWS=d[1];
+  const d=LEVEL_DIMS[levelGen.dims]||DEFAULT_DIMS, j=levelGen.sizeJitter||1;       // the place's own share of size (places.js, from the seed)
+  WORLD_COLS=Math.round(d[0]*j/2)*2; WORLD_ROWS=Math.round(d[1]*j/2)*2;
   return areaFactor();
 }

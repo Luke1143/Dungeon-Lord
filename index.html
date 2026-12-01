@@ -6740,6 +6740,7 @@ function draw(){
   View3D.setFog(fpActive()?5:26, fpActive()?15:70);       // through a creature's eyes nobody sees far
   const hand=OPTIONS.hand!==false&&boardPointer&&!fpActive()?View3D.pickPoint(boardPointer.x,boardPointer.y):null;
   View3D.setHand(hand,hand?Object.assign(handContext(Math.floor(hand.x),Math.floor(hand.z)),{ press:boardPress }):null); canvas.style.cursor=hand?'none':'';
+  View3D.setSize(WORLD_COLS, WORLD_ROWS);       // (a new map of another size, e.g. an arena after a level: the old tile meshes go)
   View3D.render(tileInfo3d, items, camX+VIEW_COLS/2, camY+VIEW_ROWS/2, VIEW_ROWS);
   updateFpHud();
   drawOverlay3d();
@@ -8691,9 +8692,7 @@ function fpSolid(x,y){
 }
 function fpBlocked(c,x,y){
   if(fpSolid(x-FP_RADIUS,y-FP_RADIUS)||fpSolid(x+FP_RADIUS,y-FP_RADIUS)||fpSolid(x-FP_RADIUS,y+FP_RADIUS)||fpSolid(x+FP_RADIUS,y+FP_RADIUS)) return true;
-  // other bodies are soft obstacles: you may not walk into one, but you can always back off
-  const old=(o)=>Math.hypot(rx(o)+0.5-c.fx, ry(o)+0.5-c.fy);
-  return state.creatures.concat(state.imps).some(o=>{ if(o===c||o.held||o.unconscious) return false; const d=Math.hypot(rx(o)+0.5-x, ry(o)+0.5-y); return d<0.55 && d<old(o); });
+  return false;       // other bodies do not block (user, December 2026: no collision with creatures in first person)
 }
 function fpMove(dt){
   const c=possessed; if(!fpActive()||!state||gameSpeed===0||c.stunTicks>0) return;
