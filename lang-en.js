@@ -1575,4 +1575,7 @@ i18nRegister({"Thronsaal":"Throne Room",
 "{0} ist im Gefängnis verhungert.":"{0} starved to death in prison.",
 "{0} ist kein Gefangener mehr: das Gefängnis ist fort.":"{0} is no longer a prisoner: the prison is gone.",
 "ein Huhn":"a chicken",
+"ein Huhn für die Küche":"a chicken for the kitchen",
+"kocht in der Taverne.":"cooks in the tavern.",
+"Küche":"Kitchen",
 "Gefangen · Hunger {0}/{1} · Gemüt {2}/100 (bei 0 läuft er über; verhungert er vorher, stirbt er)":"Prisoner · hunger {0}/{1} · mood {2}/100 (at 0 he comes over; if he starves first, he dies)"});

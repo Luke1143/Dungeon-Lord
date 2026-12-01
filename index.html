@@ -4080,6 +4080,10 @@ function tickBoss(c){
 function nudgeEat(c){
   if(!c.needsFood) return false;
   if(c.hunger>=HUNGER_MAX) return false;
+  { const meals=new Set(); tavernRooms().forEach(r=>Object.keys(tavernOf(r).meals).forEach(k=>{ if(!state.creatures.some(o=>o!==c && o.foodKind==='meal' && o.foodTile && o.foodTile.x+','+o.foodTile.y===k)) meals.add(k); }));
+    const res=meals.size?bfsFindBeside(c,(x,y)=>meals.has(x+','+y)):null;       // a laid table first
+    if(res){ const t=neighbors(res.target.x,res.target.y).concat([[res.target.x,res.target.y]]).find(([x,y])=>meals.has(x+','+y));
+      c.state='seekingFood'; c.path=res.path; c.foodTile={ x:t[0], y:t[1] }; c.foodKind='meal'; if(!c.path.length){ c.state='eating'; c.eatProgress=0; } return true; } }
   let food=findFoodTile(c);
   let kind='chicken';
   if(!food){ food=findCorpseFoodTile(c); kind='corpse'; }
@@ -4192,6 +4196,17 @@ function tickCreatureNeeds(c, speed){
   }
 
   if(c.state==='eating'){
+    if(c.foodKind==='meal'){
+      const m=mealAt(c.foodTile.x,c.foodTile.y);
+      if(!m){ c.foodTile=null; c.foodKind=null; c.state='wandering'; return true; }
+      c.eatProgress++;
+      if(c.eatProgress>=EAT_TICKS*2){       // sitting at a table takes longer than a chicken on the run
+        delete m.tv.meals[c.foodTile.x+','+c.foodTile.y]; c.hunger=HUNGER_MAX;
+        if(c.happiness!==undefined) c.happiness=Math.min(100,c.happiness+MEAL_HAPPINESS);
+        c.foodTile=null; c.foodKind=null; c.state='wandering';
+      }
+      return true;
+    }
     if(c.foodKind==='corpse'){
       const idx=state.corpses.findIndex(cc=>cc.x===c.foodTile.x && cc.y===c.foodTile.y);
       if(idx<0){ c.foodTile=null; c.state='wandering'; return true; }
@@ -5378,6 +5393,28 @@ function prisonsToFeed(){
     if(prisonChickenIn(r)) return false;
     return state.creatures.some(c=>c.imprisoned && c.hunger<PRISON_FEED_BELOW && r.tiles.some(t=>t.x===Math.round(c.x)&&t.y===Math.round(c.y))); });
 }
+// The tavern (user's room list, December 2026): its first block spot is the kitchen, the others are tables. Imps carry chickens from a hatchery to the
+// kitchen and cook them there (work), a meal goes on a free table; a hungry creature sits down at a laid table before it goes to the hatchery: a meal
+// fills it and pleases it.
+const COOK_TICKS=16, MEAL_HAPPINESS=6, KITCHEN_STOCK=3;
+function tavernLayout(room){ const spots=roomBlockSpots(room,2); return { kitchen:spots[0], tables:spots.slice(1) }; }
+function tavernOf(room){ const T=state.taverns||(state.taverns={}), k=storageKey(room); return T[k]||(T[k]={ stock:0, meals:{} }); }
+const tavernRooms=()=>roomsOfType('tavern').filter(r=>tavernLayout(r).tables.length>0);
+const freeTables=room=>{ const tv=tavernOf(room); return tavernLayout(room).tables.filter(t=>!tv.meals[t.x+','+t.y]); };
+function mealAt(x,y){ for(const r of tavernRooms()){ const tv=tavernOf(r); if(tv.meals[x+','+y]) return { room:r, tv }; } return null; }
+// a kitchen that wants a chicken (its stock and the meals out are fewer than its tables), one at a time
+function findKitchenHaulJob(imp){
+  const want=tavernRooms().filter(r=>{ const tv=tavernOf(r); return tv.stock+Object.keys(tv.meals).length<Math.min(KITCHEN_STOCK+tavernLayout(r).tables.length,tavernLayout(r).tables.length+1) && !state.imps.some(o=>o!==imp && o.cargoKind==='fowl' && (o.task==='haulTake'||o.task==='haulDeliver')); });
+  if(!want.length) return null;
+  const res=bfsFind(imp.x,imp.y,(x,y)=>state.grid[y][x].room==='hatchery' && !!findChickenAt(x,y));
+  return res?{ path:res.path, target:res.target }:null;
+}
+// a kitchen with a chicken in stock and a free table: cook
+function findCookJob(imp){
+  const rooms=tavernRooms().filter(r=>tavernOf(r).stock>0 && freeTables(r).length && !state.imps.some(o=>o!==imp && o.task==='cook' && o.kitchenKey===storageKey(r)));
+  for(const r of rooms){ const k=tavernLayout(r).kitchen, res=bfsFindBeside(imp,(x,y)=>x===k.x&&y===k.y); if(res) return { path:res.path, room:r }; }
+  return null;
+}
 function findPrisonFeedJob(imp){
   if(imp.carryingChicken || !prisonsToFeed().length) return null;
   if(state.imps.some(o=>o!==imp && (o.carryingChicken || (o.cargoKind==='chicken' && o.task==='haulTake')))) return null;       // one at a time
@@ -5444,6 +5481,17 @@ const CARGO={
     drop(imp,x,y){ if(!imp.carryingChicken) return; imp.carryingChicken=false; state.looseItems.push({ kind:'chicken', x, y, reservedBy:null });
       const r=prisonRoomAt(x,y); if(r){ (state.prisonFed||(state.prisonFed={}))[storageKey(r)]=state.tickCount; } },
     abandon(imp){ if(!imp.carryingChicken) return; imp.carryingChicken=false; state.looseItems.push({ kind:'chicken', x:imp.x, y:imp.y, reservedBy:null }); }
+  },
+  // a chicken from a hatchery for a tavern's kitchen (findKitchenHaulJob)
+  fowl: {
+    icon: ()=> '🐔',
+    label: 'ein Huhn für die Küche',
+    take(imp,x,y){ const src=findChickenAt(x,y); if(!src || !tavernRooms().length) return false; src.hatchery.chickens.splice(src.index,1); imp.carryingFowl=true; return true; },
+    findDest(imp){ const ks=new Set(tavernRooms().map(r=>{ const k=tavernLayout(r).kitchen; return k.x+','+k.y; })); if(!ks.size) return null; return bfsFindBeside(imp,(x,y)=>ks.has(x+','+y)); },
+    drop(imp,x,y){ if(!imp.carryingFowl) return; imp.carryingFowl=false;
+      const r=tavernRooms().find(r=>{ const k=tavernLayout(r).kitchen; return Math.abs(k.x-x)+Math.abs(k.y-y)<=1; }) || tavernRooms()[0];
+      if(r) tavernOf(r).stock++; else state.looseItems.push({ kind:'chicken', x, y, reservedBy:null }); },
+    abandon(imp){ if(!imp.carryingFowl) return; imp.carryingFowl=false; state.looseItems.push({ kind:'chicken', x:imp.x, y:imp.y, reservedBy:null }); }
   },
   prisoner: {
     icon: ()=> '⛓️',
@@ -5857,9 +5905,9 @@ function tickImpOnce(imp){
 
   if(imp.state==='idle'){
     // Traegt der Imp schon etwas? Dann erst abliefern.
-    if(imp.carrying || imp.carryOre>0 || imp.carryIron>0 || imp.carryingCorpse || imp.carryingBook || imp.carryingPrisoner || imp.carryingChicken){
+    if(imp.carrying || imp.carryOre>0 || imp.carryIron>0 || imp.carryingCorpse || imp.carryingBook || imp.carryingPrisoner || imp.carryingChicken || imp.carryingFowl){
       const kind = imp.carrying ? 'gold' : imp.carryOre>0 ? 'ore' : imp.carryIron>0 ? 'iron'
-                 : imp.carryingCorpse ? 'corpse' : imp.carryingPrisoner ? 'prisoner' : imp.carryingChicken ? 'chicken' : 'book';
+                 : imp.carryingCorpse ? 'corpse' : imp.carryingPrisoner ? 'prisoner' : imp.carryingChicken ? 'chicken' : imp.carryingFowl ? 'fowl' : 'book';
       const def=CARGO[kind];
       const dest=def.findDest(imp);
       if(dest){
@@ -5873,6 +5921,12 @@ function tickImpOnce(imp){
     }
     let job=findPrisonFeedJob(imp);       // a hungry prisoner: a chicken now and then (rare by its own rule: one imp, one chicken a while), ahead of everything
     if(job){ beginHaul(imp,'chicken',job.target,job.path); return; }
+    if(!state.imps.some(o=>o!==imp && (o.task==='cook' || (o.cargoKind==='fowl' && (o.task==='haulTake'||o.task==='haulDeliver'))))){       // the tavern: one imp at a time cooks or fetches
+      job=findCookJob(imp);
+      if(job){ imp.task='cook'; imp.kitchenKey=storageKey(job.room); imp.path=job.path; imp.state=imp.path.length?'walking':'cooking'; imp.digProgress=0; return; }
+      job=findKitchenHaulJob(imp);
+      if(job){ beginHaul(imp,'fowl',job.target,job.path); return; }
+    }
     job=findHaulJob(imp);
     if(job){
       state.grid[job.pileTile.y][job.pileTile.x].reserved=imp.id;
@@ -5951,6 +6005,7 @@ function tickImpOnce(imp){
       imp.state=imp.path.length?'walking':'feeding'; imp.digProgress=0;
       return;
     }
+
     job=findCorpseHaulJob(imp);
     if(job){
       const corpse=state.corpses.find(c=>c.x===job.target.x && c.y===job.target.y);
@@ -5982,6 +6037,7 @@ function tickImpOnce(imp){
       else if(imp.task==='build') imp.state='building';
       else if(imp.task==='buildBridge') imp.state='buildingBridge';
       else if(imp.task==='feedHatchery') imp.state='feeding';
+      else if(imp.task==='cook') imp.state='cooking';
       else if(imp.task==='haulTake') imp.state='haulTake';
       else if(imp.task==='haulDeliver') imp.state='haulDrop';
     }
@@ -6041,6 +6097,14 @@ function tickImpOnce(imp){
     return;
   }
 
+  if(imp.state==='cooking'){
+    const r=tavernRooms().find(r=>storageKey(r)===imp.kitchenKey), tv=r&&tavernOf(r), table=r&&freeTables(r)[0];
+    if(!r || !tv.stock || !table){ imp.kitchenKey=null; resetImp(imp); return; }
+    if(!swing(imp)) return;
+    imp.digProgress++;
+    if(imp.digProgress>=COOK_TICKS){ tv.stock--; tv.meals[table.x+','+table.y]=1; logWork(imp,'Küche'); imp.kitchenKey=null; resetImp(imp); }
+    return;
+  }
   if(imp.state==='feeding'){
     if(!swing(imp)) return; // Fehlschlag - dieser Schwung sass nicht
     imp.digProgress++;
@@ -6761,7 +6825,8 @@ function draw2d(){
   dummySpots().forEach(s=> drawProp('dummy', s.x, s.y));
   altarSpots().forEach(s=> drawProp('altar', s.x, s.y));
   graveSpots().forEach(s=>{ if(state.graves&&state.graves[s.x+','+s.y]) drawProp('tomb', s.x, s.y); });
-  roomsOfType('tavern').forEach(r=>roomBlockSpots(r,2).forEach(s=> drawProp('barrel', s.x, s.y)));
+  roomsOfType('tavern').forEach(r=>{ const L=tavernLayout(r), tv=tavernOf(r); if(L.kitchen) drawProp('furnace', L.kitchen.x, L.kitchen.y);       // the kitchen's hearth, the tables, the meals on them
+    L.tables.forEach(t=>{ drawProp('roundtable', t.x, t.y); if(tv.meals[t.x+','+t.y]) drawEmoji('🍗', t.x, t.y, false); }); });
   roomsOfType('armory',1).forEach(r=>roomBlockSpots(r,2).forEach(s=> drawProp('shelf', s.x, s.y)));
   roomsOfType('guardpost',1).forEach(r=>r.tiles.forEach(s=> drawProp('banner', s.x, s.y)));
 
@@ -7846,7 +7911,7 @@ async function save(){
       researchExhaustedLogged: state.researchExhaustedLogged,
       ore: state.ore,
       iron: state.iron,
-      storageFilters: state.storageFilters, banners: state.banners||null, kindsSeen: state.kindsSeen||{}, sites: state.sites||[], studies: state.studies||{},
+      storageFilters: state.storageFilters, banners: state.banners||null, kindsSeen: state.kindsSeen||{}, sites: state.sites||[], studies: state.studies||{}, taverns: state.taverns||{}, prisonFed: state.prisonFed||{},
       smelters: state.smelters,
       forges: state.forges,
       beetleSpawnTimer: state.beetleSpawnTimer,
@@ -7946,7 +8011,7 @@ async function load(){
       });
       const corpses=(data.corpses||[]).map(c=>({ id:c.id, x:c.x, y:c.y, decayTimer: c.decayTimer!==undefined?c.decayTimer:CORPSE_DECAY_TICKS, reservedBy:null }));
       corpseIdCounter=data.corpseIdCounter || corpses.length;
-      state={ grid, imps, creatures, gold:data.gold||0, eventLog: data.eventLog || [], flySpawnTimer: data.flySpawnTimer || randInt(30,60), hatcheries, tickCount: data.tickCount || 0, paydayTimer: data.paydayTimer || PAYDAY_INTERVAL, corpses, libraryBooks: data.libraryBooks || {}, warlockSpawnTimer: data.warlockSpawnTimer || randInt(40,70), allowCorpseFeeding: data.allowCorpseFeeding!==undefined ? data.allowCorpseFeeding : true, looseItems: (data.looseItems||[]).map(it=>({...it, reservedBy:null})), effects:[], researchExhaustedLogged: !!data.researchExhaustedLogged, ore: data.ore||0, iron: data.iron||0, storageFilters: data.storageFilters||{}, banners: data.banners||null, kindsSeen: data.kindsSeen||{}, sites: data.sites||[], studies: data.studies||{}, storageWarnings:{}, forges: data.forges||{}, arenas:{}, beetleSpawnTimer: data.beetleSpawnTimer||randInt(80,140), houndSpawnTimer: data.houndSpawnTimer||randInt(90,160), war: Object.assign(newWar(), data.war||{}),
+      state={ grid, imps, creatures, gold:data.gold||0, eventLog: data.eventLog || [], flySpawnTimer: data.flySpawnTimer || randInt(30,60), hatcheries, tickCount: data.tickCount || 0, paydayTimer: data.paydayTimer || PAYDAY_INTERVAL, corpses, libraryBooks: data.libraryBooks || {}, warlockSpawnTimer: data.warlockSpawnTimer || randInt(40,70), allowCorpseFeeding: data.allowCorpseFeeding!==undefined ? data.allowCorpseFeeding : true, looseItems: (data.looseItems||[]).map(it=>({...it, reservedBy:null})), effects:[], researchExhaustedLogged: !!data.researchExhaustedLogged, ore: data.ore||0, iron: data.iron||0, storageFilters: data.storageFilters||{}, banners: data.banners||null, kindsSeen: data.kindsSeen||{}, sites: data.sites||[], studies: data.studies||{}, taverns: data.taverns||{}, prisonFed: data.prisonFed||{}, storageWarnings:{}, forges: data.forges||{}, arenas:{}, beetleSpawnTimer: data.beetleSpawnTimer||randInt(80,140), houndSpawnTimer: data.houndSpawnTimer||randInt(90,160), war: Object.assign(newWar(), data.war||{}),
         smelters: Object.fromEntries(Object.entries(data.smelters||{}).map(([k,v])=>[k,{...v, workers:{bellows:[], anvil:[], bench:[]}}])) };
       { const th=tilesOfRoom('throne'); if(th.length) throneAt={ x:th[Math.floor(th.length/2)].x, y:th[Math.floor(th.length/2)].y }; }       // (not saved: found again from the map)
       return true;
@@ -8015,6 +8080,7 @@ function impActivityLabel(imp){
     case 'buildingBridge': return 'baut ein Stück Brücke.';
     case 'claiming': return 'erobert Gebiet.';
     case 'feeding': return 'füttert die Hühnerfarm.';
+    case 'cooking': return 'kocht in der Taverne.';
     case 'haulTake': return 'hebt '+((CARGO[imp.cargoKind]||{label:'etwas'}).label)+' auf.';
     case 'haulDrop': return 'liefert '+((CARGO[imp.cargoKind]||{label:'etwas'}).label)+' ab.';
     case 'walking': return imp.cargoKind ? ('trägt '+((CARGO[imp.cargoKind]||{label:'etwas'}).label)+'.') : 'ist unterwegs.';

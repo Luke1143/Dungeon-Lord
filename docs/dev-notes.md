@@ -238,6 +238,11 @@ Alles wird live mit der Web-Audio-API erzeugt (gefilterte Rauschstöße und Tön
   - Ohne Futter stirbt ein Gefangener nach etwa 450 Ticks mit Gemüt um 40; mit den Imps läuft er nach etwa 450 Ticks über (Test `tests/prison.js`). Wie es sich anfühlt, zeigen Spieltests.
   - Fehlt das Gefängnis (abgerissen), ist er frei.
 
+## 1.28b Taverne mit Küche (Dezember 2026, Raumliste des Nutzers)
+- Das erste Möbelfeld (`roomBlockSpots(room,2)`) ist die Küche, die übrigen sind Tische (`tavernLayout`); der Zustand je Taverne liegt in `state.taverns[storageKey]` (`stock`, `meals`), gespeichert.
+- Imps holen Hühner aus der Hühnerfarm in die Küche (`CARGO.fowl`, `findKitchenHaulJob`) und kochen dort (`findCookJob`, Zustand `cooking`, `COOK_TICKS`); die Mahlzeit kommt auf einen freien Tisch. Immer nur ein Imp arbeitet in der Taverne, dafür weit vorn in seiner Liste.
+- Hungrige Kreaturen setzen sich zuerst an einen gedeckten Tisch (`nudgeEat`, `foodKind:'meal'`), erst dann in die Hühnerfarm; eine Mahlzeit macht satt und gibt `MEAL_HAPPINESS`. Das Trinken in der Taverne (Freizeit) bleibt.
+
 ## 1.29 Freundschaften und Rivalitäten
 Kreaturen führen `c.bonds` (Wert −100 bis 100 je anderer Kreatur). Plaudern stärkt (+8, gleiche Art +11), Streit schwächt (−12), Plaudern mit einer ungeliebten Art (`DISLIKES`) schwächt (−6); ab +30 Freunde, ab −30 Rivalen (Meldung im Log), ohne Gesellschaft verblassen Bindungen langsam. Freunde werden bevorzugt als Gesprächspartner gewählt und besucht (`following`, Marotte „follow“), Rivalen meiden das Plaudern und streiten eher. Fällt ein Freund, trauert der andere (Marotte „grief“, Zufriedenheit −20, Groll gegen den Mörder); Freunde im Kampf werden aus größerer Entfernung bemerkt. Der Inspektor zeigt Freunde und Rivalen. `tickAntics` ist die Stelle dafür.
 

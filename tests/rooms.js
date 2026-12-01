@@ -38,5 +38,23 @@ const { open, buildScene, finish }=require('./lib');
   if(r.cost.tavern!==2||r.cost.temple!==5||r.cost.prisonIron!==1) fail+='costs not per the list '+JSON.stringify(r.cost)+'; ';
   if(r.prisonNoIron||!r.prisonIron||r.after.gold!==8||r.after.iron!==0) fail+='prison metal not charged '+JSON.stringify(r)+'; ';
   console.log('  '+JSON.stringify(r));
+  // the tavern: imps carry chickens to the kitchen and cook, meals stand on the tables, a hungry creature sits down and eats one
+  const tv=await p.evaluate(()=>{ let ok=false; for(let tries=0;tries<6&&!ok;tries++){ buildScene(); const i=state.imps[0]; ok=!!bfsFind(i.x,i.y,(x,y)=>state.grid[y][x].room==='forge') && !!bfsFind(i.x,i.y,(x,y)=>state.grid[y][x].room==='hatchery'); }
+    setSpeed(0); while(state.imps.length<3) state.imps.push(createImp(state.imps[0].x,state.imps[0].y));
+    state.grid.flat().forEach(t=>{ if(t.room==='forge') t.room='tavern'; });
+    const keep=state.creatures.filter(c=>c.kind==='dungeonlord'||c.kind==='ork'); state.creatures=keep;
+    state.creatures.filter(c=>c.kind==='ork').forEach(c=>{ c.hunger=HUNGER_MAX; });
+    for(let i=0;i<3;i++) gameTick();
+    Object.values(state.hatcheries).forEach(h=>{ h.chickens=[]; for(let i=0;i<12;i++) h.chickens.push({ id:700+i, stage:'adult', meals:9, mealCooldown:0 }); h.feedTimer=1e9; });
+    let maxMeals=0, cooked=false; for(let i=0;i<500;i++){ gameTick(); state.war.over=null; state.creatures.filter(c=>c.kind==='ork').forEach(c=>{ c.hunger=HUNGER_MAX; });
+      const m=Object.values(state.taverns||{}).reduce((a,t)=>a+Object.keys(t.meals).length,0); maxMeals=Math.max(maxMeals,m); if(state.imps.some(i=>i.state==='cooking')) cooked=true; }
+    const ork=state.creatures.find(c=>c.kind==='ork'); const before=maxMeals; ork.hunger=HUNGER_SEEK_THRESHOLD-1; const h0=ork.happiness;
+    let ate=false; for(let i=0;i<300&&!ate;i++){ gameTick(); state.war.over=null; if(ork.foodKind==='meal'&&ork.state==='eating') ate='eating'; }
+    for(let i=0;i<40;i++){ gameTick(); state.war.over=null; }
+    return { rooms:tavernRooms().length, cooked, maxMeals:before, ate, hunger:Math.round(ork.hunger) }; });
+  if(!tv.rooms) fail+='no tavern; ';
+  if(!tv.cooked||!tv.maxMeals) fail+='no meal was cooked '+JSON.stringify(tv)+'; ';
+  if(!tv.ate) fail+='a hungry creature did not sit down to a meal '+JSON.stringify(tv)+'; ';
+  console.log('  tavern '+JSON.stringify(tv));
   await browser.close(); finish('rooms after the list (ideas, costs)',errs,fail);
 })();
