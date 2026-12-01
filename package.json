@@ -1,0 +1,14 @@
+{
+  "name": "dungeon-lord",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Dungeon Lord (GODHAND): a browser game about digging, building and keeping a horde happy.",
+  "license": "MIT",
+  "scripts": {
+    "test": "bash tests/run.sh",
+    "test:shots": "bash tests/run.sh shots"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

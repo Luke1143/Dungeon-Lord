@@ -89,7 +89,6 @@ function initKeep(rt, mods, builder, opt){
 // pays for its rooms (a unit a tile, as the player) and its recruits, and its workers dig gold veins they have seen and carry the gold home to the portal.
 // Knowing no vein, they dig into the unknown. So the keep grows towards the gold, and sooner or later towards the player.
 const KEEP_START_GOLD=4, KEEP_RECRUIT_GOLD=1, KEEP_GOLD_STOCK=20;       // the workers dig until the keep holds this much
-function keepRoomCost(job){ return job?job.w*job.h:6; }
 // what the keep wants gold for next: the next room of its plan, else the next recruit
 function keepGoldNeed(){
   const k=state.keep; if(!k) return 0;
@@ -181,7 +180,7 @@ function keepTickWorker(c){
     const t=g[rt.y][rt.x]; c.state='building';
     t.reclaim=(t.reclaim||0)+1;
     if(t.reclaim>=KEEP_RECLAIM_WORK){
-      t.reclaim=0; t.owned=false; t.enemy=false; t.goodRoom=t.wasGood; t.room=null; t.reserved=null; t.queuedRoom=null;
+      t.reclaim=0; t.owned=false; t.enemy=false; t.goodRoom=t.wasGood; t.room=null; t.reserved=null; t.queuedRoom=null; roomsChanged();
       logEvent('Die Gegner holen sich einen Raum zurück.', rt.x, rt.y);
       emitFx('build', rt.x, rt.y);
     }

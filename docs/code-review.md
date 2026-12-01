@@ -244,7 +244,7 @@ Jede Stufe für sich spielbar und getestet; die Reihenfolge so, dass jede Stufe 
 
 | Stufe | Inhalt | Aufwand |
 |---|---|---|
-| **0. Sofort** | Speichern/Laden vollständig + Test `tests/save.js` (1.1); Raum-Cache (3.1); Fonts selbst hosten, README korrigieren; tote Funktionen weg; `package.json` + GitHub Action | klein |
+| **0. Sofort** ✅ | Speichern/Laden vollständig + Test `tests/save.js` (1.1); Raum-Cache (3.1); Fonts selbst hosten, README korrigieren; tote Funktionen weg; `package.json` + GitHub Action. **Erledigt im Dezember 2026:** Tick der Testszene 44 → 21 ms, Spielstand ein Zehntel so groß. | klein |
 | **1. Fundament** | Zufallsströme (2.3); Entwicklungsschalter für `guard` (1.2); fester Zeitschritt (2.4); Ereignisse statt DOM in der Simulation (2.2) | mittel |
 | **2. Aufteilen** | `index.html` in Dateien nach Abschnitten, dann ES-Module mit esbuild (2.1); Prettier/ESLint für angefasste Dateien | mittel, mechanisch |
 | **3. Tabellen** | `createCreature`, `BRAINS`, `RECIPES`, Effektliste, `imp.job` + zentrale Reservierungen (2.5, 2.6) | mittel |

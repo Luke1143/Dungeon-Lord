@@ -2,6 +2,11 @@
 
 Newest version on top.
 
+## December 2026 - Code review, stage 0 (see `docs/code-review.md`)
+- **Saving and loading** (save format 2, `saveSnapshot`/`reviveSnapshot`): the level is saved whole, each tile only with what differs from plain rock; creatures that point at each other (`fightTarget`, `chatPartner`, `aimFor`) are written as ids and pointed again; one that is gone becomes null. Format 1 lost the life, level and gear of every kind it did not list (the horde, the Dungeon Lord, bosses); old saves still load through the old reader, which now keeps the values of every kind (they were in the save, the old reader dropped them). A save is about a tenth of its old size. Test: `tests/save.js`.
+- **Rooms cached** (`computeRooms`, `roomAt`, `roomsChanged`): worked out once per tick and map, and again at once where a tile's room is set. A tick of the test scene went from 44 ms to 21 ms.
+- The fonts ship in `fonts/` (OFL) instead of being loaded from Google; `package.json` (`npm test`) and a GitHub Action run the tests on every push.
+
 ## 0.5 - Sprite and 3D exploration (prototypes only, game unchanged)
 All in `prototypes/`, open the files directly in a browser. Three.js 0.160 (MIT) is vendored in `lib/`.
 - `3d-spike.html`: map as 3D blocks with billboard sprites, camera pan/rotate/zoom, picking. Now with the modular imp walking and carrying sacks.

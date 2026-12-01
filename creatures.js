@@ -58,7 +58,7 @@ const ABILITIES={
               auto:()=>null,
               run:(c,ctx)=>{ const t=ctx&&ctx.tile; if(!t) return false; const g=state.grid[t.y]&&state.grid[t.y][t.x]; if(!g||g.type==='bedrock') return false;
                 if(g.type==='rock'){ g.type='floor'; g.owned=false; g.natural=true; g.gold=false; g.ore=false; g.marked=false; g.reinforced=false; }
-                else if(g.goodRoom){ g.goodRoom=null; } else if(g.room==='bridge'){ g.room=null; } else return false;
+                else if(g.goodRoom){ g.goodRoom=null; } else if(g.room==='bridge'){ g.room=null; roomsChanged(); } else return false;
                 if(typeof SFX!=='undefined') SFX.play('break',{ x:t.x, y:t.y }); emitFx('dig',t.x,t.y,{ color:'#8a7a68' }); } },
   thorns:   { name:'Dornen',        icon:'🌿', target:'foe', range:4, cooldown:60, power:3, text:'lässt Wurzeln wachsen: ein Eindringling sitzt fest!',
               auto:c=>bossFoesNear(c,4).length>0, run:c=>{ const fs=bossFoesNear(c,4); if(!fs.length) return false; const f=fs[Math.floor(Math.random()*fs.length)]; f.rootedTicks=22; f.path=[]; } },

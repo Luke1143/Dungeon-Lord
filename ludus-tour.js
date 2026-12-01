@@ -126,8 +126,6 @@ const ludusPickFor=n=>{ const p=ludusPicks(); return p.length>=n?p.slice(0,n):nu
 // who fights an offer: a challenge names its own gladiator (whatever his task), every other offer takes the first of those who fight today
 const ludusOfferTeam=o=>o.members?(o.members.map(ludusMember).filter(Boolean).length?o.members.map(ludusMember).filter(Boolean):null):ludusPickFor(LUDUS_MODES[o.mode].size);
 const ludusPickSig=()=>ludusPicks().map(m=>m.id).join(',');
-// runs `fn` with the team standing for the given members (the budget functions and the match setup read ludus.team)
-function ludusWithTeam(members,fn){ const keep=ludus.team; ludus.team=members; try{ return fn(); } finally { ludus.team=keep; } }
 
 // ---- the arena: real bouts against the region's gladiators, for gold, fame, honour and standing. Who fights here can die ----
 const LUDUS_MODES={
