@@ -336,10 +336,10 @@ Die Regeln der Räume, Kreaturen, Bedürfnisse und des Kampfes stehen in **godha
 
 ### Gegner-KI *(Richtung, schrittweise umsetzen)*
 
-- **Gegner warten nicht auf den Spieler.** Sie erscheinen, bevor das Portal freigegraben wurde. *(Umgesetzt: Heldenwellen laufen ab Levelbeginn nach einem Zeitgeber, die ersten Helden sind Späher.)*
+- **Gegner warten nicht auf den Spieler.** Sie erscheinen, bevor das Portal freigegraben wurde. *(Umgesetzt, heute über die Burg der Guten: Handwerker und Rekruten ab Levelbeginn, ein Späher sucht den Spieler; Wellen nach Zeitgeber gibt es nur noch als Profil-Merkmal `waves`.)*
 - **Späher graben sich selbst zum Spieler durch** und suchen dabei die Wände nach Schwachstellen ab. *(Umgesetzt in der einfachsten Form: Helden graben durch jede Wand, die Route bevorzugt unverstärkte Wände, verstärkte kosten das Doppelte.)*
 - **Verstärkte Wände** *(Regeln des Originals, Entscheidung des Spielers November 2026; vorher ein Tauziehen um die Mehrheit der Felder rings um die Wand, das jede Ecke verwundbar machte)*: Die andere Seite kann eine verstärkte Wand **gar nicht** aufgraben. Eine verstärkte Wand fällt in normales Gestein zurück, wenn kein Boden ihres Besitzers mehr an sie grenzt: Wer sie abschneiden will, muss den Boden dahinter nehmen. Helden vor einer verstärkten Wand belagern sie (graben den Fels davor aus und warten auf einen Weg). Diamantfelder rührt kein Held an. Später: Spezialisten oder ein teurer Zauber zum Mauerbrechen (im Original „Destroy Walls“), sobald die Gegner selbst Wände verstärken; die Fähigkeit Mauerbruch (Zwerg, Troll, Riese, Gnom) bricht eine Wand heute schon, wenn der Spieler die Kreatur übernimmt.
-- **Feste Feindmenge pro Level** *(Entscheidung des Spielers, umgesetzt)*: Jedes Level bekommt einen festen Pool an Feinden, **keine Endloswellen**. Die Zahl der Wellen steigt mit der Schwierigkeit (3 bis 8). Die **letzte Welle wird vom Ritter angeführt**, einem schwer gerüsteten Boss mit Hammer, Turmschild und Plattenrüstung (grob nach dem Original, dort kommt zuletzt auch ein Ritter; als Platzhalter-Mechanik gedacht). Sind alle Wellen besiegt, bleibt nur noch das Portal zu erobern. Wichtiger als das Gerüst ist das Drumherum: Kämpfe, Ausrüstung, Trefferfeedback.
+- **Feste Feindmenge pro Level** *(Entscheidung des Spielers, umgesetzt)*: Jedes Level bekommt einen festen Pool an Feinden, **keine Endloswellen**. *(Heute: die Burg rekrutiert aus diesem Pool und greift mit dem Banner geschlossen an, statt Wellen zu schicken.)* Die Zahl der Wellen steigt mit der Schwierigkeit (3 bis 8). Die **letzte Welle wird vom Ritter angeführt**, einem schwer gerüsteten Boss mit Hammer, Turmschild und Plattenrüstung (grob nach dem Original, dort kommt zuletzt auch ein Ritter; als Platzhalter-Mechanik gedacht). Sind alle Wellen besiegt, bleibt nur noch das Portal zu erobern. Wichtiger als das Gerüst ist das Drumherum: Kämpfe, Ausrüstung, Trefferfeedback.
 - **Gegner bringen Ausrüstung mit:** Helden tragen Waffen, Rüstung und Schilde nach Klasse und Stufe (Barbar Axt, Dieb Schwert und Buckler, Magier Zauberstab, Ritter Plattenrüstung und Schild). Man sieht sie im Sprite (Ausrüstungsregeln aus der Darstellung).
 - **Die Wellen sind der Pentest gegen die Verteidigung des Spielers** *(Entscheidung des Spielers)*: Dass Helden eine perfekt verstärkte Wand nicht durchbrechen, ist kein Fehler. Ein echter Spieler wartet nicht statisch, er wägt zwischen **Expansion und Verteidigung** ab: bei Goldmangel muss er zur nächsten Ader durchgraben und riskiert damit einen Durchbruch. Schwachstellen sind ein Risiko, aber auch ein Werkzeug: Der Spieler kann sein Dungeon so bauen, dass die Feinde gezielt an einer Stelle durchbrechen, die er vorher mit **Fallen** ausgekleidet hat. Stellschrauben dafür: eine lange **Verstärkungsdauer** (eine Wand ist eine Investition), **gute Kartenerzeugung** mit zusammenhängenden Höhlen, **Flüssen und Gewässern**, die ein vollständiges Absichern erschweren (Wasser lässt sich nicht verstärken), und später Fallen.
 - **Später:** Die Gegner-KI baut ein **eigenes Dungeon** auf (der Generator dafür steht schon: `dungeon-gen.js`, der Ludus baut damit seine Dungeons aus Kampagnenräumen), oder das Level beginnt schon mit **Strukturen und Einheiten** der Gegner. Späher werden in Abständen ausgesandt und erkunden, bevor die große Welle kommt.
@@ -542,26 +542,22 @@ Ziel: Jede Stufe ist **in sich spielbar**. Man kann nach jeder Stufe aufhören u
 | **5 — Artefakte und Vault** | Artefakte mit Seltenheitsstufen und Kreatureneffekten, Vault außerhalb der Kampagne, Gebäude in der Welt | man eine Kreatur über Permadeath hinweg mitnehmen kann |
 | **Später** | Dungeon Lord als steuerbare Figur mit Kampf, Tutorial, Ton, Module statt einer Datei | — |
 
-## 8. Stand heute
-
-Nach Durchsicht von `index.html` und `dev-notes.md`:
+## 8. Stand heute *(Dezember 2026)*
 
 | Bereich | Stand |
 |---|---|
-| Weltkarte | 48×32, Kamera mit WASD, Nebel des Krieges, Goldadern, natürliche Höhlen |
-| Graben, Imps | Ja (Markieren, Imps arbeiten, Verstärken, Erobern) |
-| Räume | Thronsaal, Lagerraum, Schlafsaal, Bibliothek, Hühnerfarm, Arena; Weltportal fest |
-| Kreaturen | Imp, Fliege, Käfer, Höllenhund, Warlock (als generierte Sprites). Im Prototyp außerdem Ork und Skelett-Familie. |
-| Helden | Barbar, Dieb, Zauberer, Ritter; kommen in Wellen, sobald der Weg vom Portal zum Thron frei ist |
-| Sieg / Niederlage | Ja (Portal erobert / Thronsaal verloren), Endbildschirm mit „Neues Spiel“ |
-| Besessenheit | Ja (Zauber) |
-| Speichern | Ja (localStorage) |
-| Balancing | **Nein.** Wellenstärke gegen Verteidigung und Thronschaden sind ungetestet |
-| Dungeon Lord als Figur | Nein (bisher nur der Thronsaal) |
-| Sprache im Code | Gemischt: Bezeichner meist englisch, einzelne Kommentare deutsch. Angleichung steht aus. |
-| Overworld, Level-Auswahl | Ja (Kampagnen-Skelett: Hauptmenü, prozedurale Weltkarte von links nach rechts, Schwierigkeit pro Zug) |
-| Darstellung | Sprites für Figuren, Möbel und Kacheln; 2D- und 3D-Ansicht |
-| Artefakte, Fortschritt zwischen Leveln, Finale, New Game Plus | Nein |
+| Karte | Größe je Ortstyp S/M/L/XL (66×44 bis 104×70), je Ort 90–115 % aus dem Seed; Biome, Höhlen, Flüsse, Seen, Lava, Grundfels. Nebel: Ungesehenes sieht aus wie Fels, Gold und Grundfels sind immer sichtbar, ein Diamantfeld sieht vor dem Fund wie Gold aus |
+| Graben, Imps | Markieren (auch über Getarntem, ohne verräterische Lücken), Graben, Verstärken, Erobern; Höhlen spüren; Arbeit nach Punkten (Gewicht, Weg, Andrang), Dringendes zuerst; feindliche Räume werden als Ganzes erobert |
+| Räume | Thronsaal (Hort), Lager, Schlafsaal, Bibliothek, Hühnerfarm sofort; Brücke, Schmelze, Schmiede, Rüstkammer, Friedhof, Taverne (Küche, Tische), Gefängnis (Hunger, Gemüt), Trainingskammer, Wachposten, Arena, Tempel, Badehaus über Forschung; Kosten pro Feld nach der Raumliste des Nutzers. Abreißen nimmt auch Baupläne und Grabaufträge zurück |
+| Forschung | Warlocks untersuchen Dinge im Dungeon, manche Ideen brauchen mehrere Funde; was sie brauchen, verrät das Spiel nicht |
+| Kreaturen | Viele Arten über Köder (Zauberer bis Drache), Bedürfnisse, Zufriedenheit, Freizeit, Freundschaften; SVG-Figuren aus beweglichen Teilen (Legacy: Pixel-Sprites) |
+| Gegner | Eine Burg der Guten mit eigener Wirtschaft und Sicht: Handwerker, Garnison, Späher, Banner und geschlossener Angriff; Wellen nur als Profil-Merkmal; Ortsrezepte (Biom, Zivilisation, Streitkräfte, Modifikatoren, Stätten) |
+| Dungeon Lord | Figur mit Reserve, bewacht den Thron; Fertigkeitspunkte, Artefakte, Neues Spiel+ |
+| Kampagne | Hauptmenü, Weltkarte, Pforten mit Bossen, Finale (Herakles in der Hauptstadt), Neues Spiel+ |
+| Bedienung | Meldungen als Symbole, aufklappbar; Infos beim Überfahren; Rechtsklick untersucht; Ich-Perspektive (Besessenheit) |
+| Werkzeuge | Agenten-Modus und MCP-Server für Spieltester, Browser-Tests (`tests/run.sh`) |
+| Balancing | Grob; offen: Start (0 Gold, ein Imp), Stärke des Lords im engen Gang, Imp-Preise, Gewichte der Imp-Arbeit |
+| Sprache im Code | Bezeichner und neue Kommentare englisch, ältere Kommentare teils noch deutsch (werden beim Anfassen übersetzt) |
 
 ## 9. Entschieden
 

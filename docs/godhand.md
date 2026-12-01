@@ -345,7 +345,7 @@ Jeder Bibliothekar führt eine eigene Liste untersuchter Dinge. Ein Objekt bleib
 
 **Wunsch-Ebene einziehen.** Bedürfnisse erzeugen Wünsche, Wünsche suchen Objekte. Die Zuordnung Wunsch→Objekt muss je Art überschreibbar sein.
 
-**Nähe schlägt Priorität.** Auftragswahl über Punktebewertung: Grundgewicht minus Entfernung, plus Trägheit, plus abklingender Spielerhinweis, plus Zufall je Individuum.
+**Nähe schlägt Priorität.** Auftragswahl über Punktebewertung: Grundgewicht minus Entfernung, plus Trägheit, plus abklingender Spielerhinweis, plus Zufall je Individuum. *(Dezember 2026 für Imps umgesetzt: Gewicht minus Weg minus Andrang; Trägheit, Spielerhinweis und Zufall fehlen noch, siehe dev-notes 1.28d.)*
 
 **Räume cachen.** `computeRooms()` einmal pro Tick, bei Kartenänderung verwerfen. Aktuell 28 Aufrufe, teils in Pfadsuch-Prüfungen.
 
@@ -418,7 +418,7 @@ Jeder Raum vergibt Jobs unter Bedingungen. Alle besitzen zusätzlich `entlassen`
 | **Eingang** | nein | 3×3 | — | Portal aus der Anderswelt; neue Kreaturen erscheinen hier |
 | **Weltportal** | **nein** | — | — | **immer feindlich**; Eroberung = Sieg über die Karte |
 | **Schlafsaal** | ja | 1 | — | Kreaturen richten selbst ein Lair ein |
-| **Hühnerfarm** | ja | 3×3 | füttern | Futtervorrat unter Schwelle |
+| **Hühnerfarm** | ja | 3×3 | füttern | Futtervorrat unter Schwelle oder keine Hühner |
 | **Lagerhaus** | ja | 1 | verwahren | freie Kachel und Filter passt |
 | **Bibliothek** | ja | 3×3 | suchen, bedienen *(schreiben)* | 1) Wissen unentdeckt · 2) Kreatur trägt eine Idee |
 | **Schmelze** | ja | 3×3 | bedienen *(Balg, Amboss)* | Roherz vorhanden bzw. Luppe glüht |
@@ -426,13 +426,14 @@ Jeder Raum vergibt Jobs unter Bedingungen. Alle besitzen zusätzlich `entlassen`
 | **Rüstkammer** | ja | 1 | verwahren | freie Kachel, Ausrüstungsfilter passt |
 | **Handwerkskammer** | ja | 3×3 | bedienen | Komponentenbedarf für Türen und Fallen |
 | **Trainingskammer** | ja | 3×3 | üben | freie Puppe und Kreatur unter Höchststufe |
-| **Taverne** | ja | 3×3 | bedienen *(kochen)*, **erfüllt Wünsche** | Hühner vorrätig |
+| **Taverne** | ja | 3×3 | bedienen *(kochen: Huhn in die Küche, Mahlzeit auf den Tisch)*, **erfüllt Wünsche** | Hühner vorrätig und ein Tisch frei |
 | **Tempel** | ja | 3×3 | beten, opfern | Altar frei |
 | **Friedhof** | ja | 3×3 | verwahren *(bestatten)* | Leiche vorhanden — Untote können auferstehen |
-| **Gefängnis** | ja | 3×3 | bekehren | Gefangener vorhanden |
+| **Gefängnis** | ja | 2×2 | füttern *(zu wenige Hühner hineinwerfen)* | Gefangener hungert; Gemüt 0 → er läuft über, Leben 0 → Leiche *(Dezember 2026)* |
 | **Wachposten** | ja | 1 | bewachen | immer; Schalter **Kreaturen behalten** |
 | **Arena** | ja | 3×3 | kämpfen | zwei Kreaturen eingeworfen — eine kommt heraus |
 | **Brücke** | ja | 1 | — | überbrückt Wasser und Abgründe |
+| **Badehaus** | ja | 3×3 | heizen | Wärme unter Schwelle; warm: Kreaturen baden, erholen sich, heilen *(Dezember 2026)* |
 
 ---
 

@@ -18,6 +18,8 @@ NODE_PATH=$(npm root -g) node tests/shots.js arena,ludus   # only some pictures 
 | `banner.js` | the banner: the creatures that want to fight gather at it; the good side sends no waves, its recruits wait until the keep plants its banner |
 | `bridge.js` | a bridge queued whole in one drag and by a single click, built from the shore, the ground beyond claimed |
 | `places.js` | place recipes: every place gets its traits, only working ones are rolled, exclusions hold, no modifier is the most common; every level starts with its recipe |
+| `rooms.js` | rooms after the user's room list: ideas from several finds (5 corpses, an unhappy creature and a chicken, two warriors, a corpse killed by its own side, an armed creature), costs per tile and metal for the prison, the tavern (imps cook, creatures eat at a table), the bathhouse (imps stoke, the hurt soak and heal), the hatchery fed with no chickens, a book over an ability book, gold far from home left, an enemy room taken as a whole |
+| `prison.js` | the prison: without food a prisoner starves (a corpse), with the imps' chickens he comes over, two hungry ones fight over a chicken |
 | `agent.js` | the agent mode: menu, world map, a level by press/place/drag/step, look() holds map and creatures, time moves only by step, a recorded run replays to the same state |
 | `emoji.js` | which emojis still reach the screen as emojis on the main screens (`STRICT=1` fails on any) |
 | `ludus-walk.js` | the Ludus through its real page (clicks): new school, map, ladder, arena, pit, a bout, a tournament with its rounds, the map, a debt, the region's dungeon (all rooms, everyone in it, a real click on a stranger), a gladiator's card, the sheet, temple and bath, an offer, a stranger asking to join, the end of a run; pictures `walk-*.png` (part of `run.sh shots`) |
@@ -32,5 +34,3 @@ NODE_PATH=$(npm root -g) node tests/shots.js arena,ludus   # only some pictures 
 Playtests by hand or by an agent: `tools/playtest-server.js <port> <out-dir>` keeps one browser with the game open and takes commands over HTTP (`shot`, `click`, `key`, `wait`, `text`, `errors`, `report`, ...; see the head of the file). Game time stands still between commands and only moves on `wait`, so thinking costs no game time. Reports of playtests are in `docs/playtests/`.
 
 Longer measurements (balancing) and picture sheets are in `tools/` (`look-sheet.js`: effects and figure looks; `light-scene.js`: the imps under different light): `balance-sim.js`, `balance-campaign.js`, `ludus-tour-bot.js` (plays whole Ludus runs).
-- `rooms.js`: Taverne (Imps kochen, Kreaturen essen am Tisch); Badehaus (Imps heizen, Verletzte baden und heilen); Ideen aus mehreren Funden (5 Leichen, unzufriedene Kreatur + Huhn, zwei Krieger, von Verbündeten Erschlagene, bewaffnete Kreatur), Raumkosten pro Feld, Metall fürs Gefängnis.
-- `prison.js`: Gefangene verhungern ohne Futter, laufen mit Hühnern der Imps über, prügeln sich zu zweit um ein Huhn.

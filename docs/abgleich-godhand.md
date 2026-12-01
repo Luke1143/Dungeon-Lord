@@ -1,5 +1,7 @@
 # Abgleich: GODHAND gegen den Stand des Spiels
 
+> **Ältere Momentaufnahme** (vor Dezember 2026): Der aktuelle Stand steht in `design.md`, Abschnitt 8 „Stand heute“; neuere Arbeiten (Raumliste, Gefängnis, Taverne, Badehaus, Imp-Punkte, Nebel, Ortsrezepte) sind hier nicht nachgetragen.
+
 Stand: nach dem Roster-Ausbau (Teil 16), Ausrüstung, Terrain, Vault und Perks. Geprüft wurde im Code (`index.html`, `keep.js`, `creatures.js`, `bosses.js`, `terrain.js`, `sprites.js`) und im laufenden Spiel. ✅ = wie im Dokument, 🟡 = teilweise oder anders, ❌ = fehlt, ➕ = mehr als das Dokument.
 
 ## 1. Was dem Dokument entspricht

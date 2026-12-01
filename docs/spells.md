@@ -8,6 +8,9 @@
 - Betroffene Kreaturen kämpfen bis in den Tod: sie fliehen nicht und geben nicht auf. Dazu kommt ein Kampfbonus: Stärke ×1,35, Tempo ×1,15. In der Kampagne hält es 400 Ticks, in einem Kampf bis zu dessen Ende.
 - **Imps:** Stehen Feinde im Thronsaal, werden alle Imps von selbst berserk (solange sie dort stehen). Im Ludus bekommt ein gerufener Imp (Schriftrolle „Imp rufen") sofort Berserk; er geht nach dem Kampf verloren.
 
+**Banner** (nur Kampagne, 200 Gold)
+- Ein Sammelpunkt auf gesehenem Boden: Kreaturen, die kämpfen wollen, laufen hin und greifen unterwegs alles an. Im Weltportal ist er der letzte Angriff. Ein Klick auf den Banner holt ihn ein. Die Burg der Guten setzt ihren eigenen Banner nur auf Boden, den sie gesehen hat (`placeBanner`, `keepDirector`).
+
 **Schriftrollen im Ludus:** Rückzug 50 Gold, Berserk 35, Imp rufen 25 (Bücherei, Beute, Ereignisse), siehe `docs/ludus.md`.
 
-Code: `spells.js` (Rückzug, Berserk, Imp-Berserk), Anbindung in `arena.js` (`arenaCast`) und `index.html` (Reiter „Zauber", `shouldFlee`).
+Code: `spells.js` (Rückzug, Berserk, Imp-Berserk, Banner), Anbindung in `arena.js` (`arenaCast`) und `index.html` (Reiter „Zauber", `shouldFlee`).
