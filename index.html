@@ -1281,7 +1281,7 @@ function tickCombat(c){
 
   // Ziel noch gueltig?
   if(c.fightTarget && (c.fightTarget.removed || (c.fightTarget.unconscious && c.fightTarget.kind!=='dungeonlord') || c.fightTarget.held
-      || !areHostile(c, c.fightTarget))) c.fightTarget=null;
+      || !areHostile(c, c.fightTarget) || offLeash(c, c.fightTarget))) c.fightTarget=null;
 
   if(!c.fightTarget) c.fightTarget=pickFightTarget(c);
   if(!c.fightTarget) return false;
@@ -1464,9 +1464,13 @@ function noticesFoe(c,o){
   if(o.fightTarget && o.fightTarget!==c && factionOf(o.fightTarget)===factionOf(c) && d<=(bondOf(c,o.fightTarget)>=BOND_FRIEND?NOTICE_RADIUS*3:NOTICE_RADIUS*2)) return true;   // a friend's cry carries further
   return false;
 }
+// The leash of the neutral (they roam near where they are, user, November 2026): a foe farther than their roaming plus 4 tiles from their home is not
+// chased (the beasts of the caves ran after the keep's workers 35 tiles away, found by the GitHub run of tests/places.js)
+const leashOf=c=> c.faction==='neutral' && c.home && !state.arena ? (c.roam||6)+4 : 0;
+const offLeash=(c,o)=>{ const L=leashOf(c); return L>0 && Math.abs(o.x-c.home.x)+Math.abs(o.y-c.home.y)>L; };
 function pickFightTarget(c){
   let foes=state.creatures.concat(state.imps)
-    .filter(o=> !o.held && (!o.unconscious || o.kind==='dungeonlord') && areHostile(c,o) && !laborerAvoids(c,o));
+    .filter(o=> !o.held && (!o.unconscious || o.kind==='dungeonlord') && areHostile(c,o) && !laborerAvoids(c,o) && !offLeash(c,o));
   if(state.arena){}
   else if(c.category==='hero') foes=foes.filter(o=> Math.abs(o.x-c.x)+Math.abs(o.y-c.y)<=HERO_AGGRO_RADIUS);
   else if(c.category==='boss') foes=foes.filter(o=> Math.abs(o.x-c.x)+Math.abs(o.y-c.y)<=(c.alert?80:7));
@@ -4536,7 +4540,7 @@ function completeResearch(w){
         logEvent('Es gibt nichts mehr zu erforschen - eure Gelehrten widmen sich nun der Muße.', free.x, free.y);
       } // echte Leistung erbracht - taucht auf dem Lohnzettel auf
       w.state='wandering';
-      refreshRoomButtons();
+      uiDirty.rooms=true;
       return;
     }
   }
@@ -6619,7 +6623,8 @@ if(typeof FX!=='undefined') FX.solidAt=(tx,ty)=>{ if(!state||tx<0||ty<0||tx>=WOR
 const BLOOD={ imp:'#7a2a12', hound:'#8a1212', beetle:'#6a9a2c', fly:'#a0b030', warlock:'#7a3a9a', skeleton:null, ghoul:'#4a6a2a', zombie:'#4a6a2a', banshee:null, ghost:null, lich:null, lizard:'#4a7a2a', spider:'#5a8a3a', brood:'#8a2a4a', demon:'#c43a1c', dragon:'#8a2a24', unicorn:'#e8e0f0', angel:'#f0e8c0', fairy:'#ffe27a', wisp:null, phoenix:'#ff8a30', griffin:'#a02828', kitsune:'#a02828', yule:'#a02828', gnome:'#a02828', guardian:'#f0e8c0', darkelf:'#7a1a1a', vampire:'#5a0a0a', dryad:'#8ab030', golem:null, priest:'#7a1a1a', barbarian:'#b01818', thief:'#b01818', worker:'#b01818', wizard:'#b01818', knight:'#b01818' };
 function bloodOf(c){ const k=c.kind||'imp'; return k in BLOOD ? BLOOD[k] : '#b01818'; }
 // ---- feedback on every blow: a number (or "daneben") over the one struck, a marker on the crosshair when you strike in first person, a red flash when you are hit ----
-function combatText(att,def,kind,val,crit){
+function combatText(att,def,kind,val,crit){ floatTexts.push([att,def,kind,val,crit]); if(floatTexts.length>40) floatTexts.shift(); }
+function showCombatText(att,def,kind,val,crit){
   try{
     if(screen!=='level'||!state) return;
     const vp=document.getElementById('viewport'); if(!vp) return;
@@ -7318,10 +7323,10 @@ function dbg(cat,text){ if(!state) return; const l=state.dbg||(state.dbg=[]); l.
 function logEvent(msg,x,y){
   dbg('event',msg);
   const top=state.eventLog[0];
-  if(top && top.msg===msg && top.x===x && top.y===y && state.tickCount-top.tick<40){ top.n=(top.n||1)+1; top.tick=state.tickCount; renderEventLog(); return; }   // the same thing again: count it
+  if(top && top.msg===msg && top.x===x && top.y===y && state.tickCount-top.tick<40){ top.n=(top.n||1)+1; top.tick=state.tickCount; uiDirty.log=true; return; }   // the same thing again: count it
   state.eventLog.unshift({ id: eventIdCounter++, msg, x, y, tick: state.tickCount });
   if(state.eventLog.length>20) state.eventLog.length=20;
-  renderEventLog();
+  uiDirty.log=true;
 }
 
 // ===== Kampfleiste =====
@@ -7509,6 +7514,21 @@ function updateUI(){
 }
 
 function markDirty(){ dirty=true; }
+
+// ===== The page follows the simulation (code review, December 2026) =====
+// The simulation does not write to the page. A tick marks what changed (uiDirty) and queues the floating numbers of blows (floatTexts); flushUI
+// brings the page up to date once per picture (renderFrame) and after DLAgent.step, however many ticks ran in between. (Before, every tick wrote
+// all panels, so the simulation could not run without a page; tests/determinism.js checks that a tick touches no page.) One exception is left: a
+// possessed creature that dies or faints ends the possession at once (endPossession), as the player's control must not hold a body that is gone.
+const uiDirty={ hud:false, log:false, rooms:false };
+const floatTexts=[];
+function flushUI(){
+  if(!state || screen!=='level'){ floatTexts.length=0; return; }
+  if(uiDirty.log){ uiDirty.log=false; guard('log',renderEventLog); }
+  if(uiDirty.rooms){ uiDirty.rooms=false; guard('rooms',refreshRoomButtons); }       // (a finished idea: its room can be built now)
+  if(uiDirty.hud){ uiDirty.hud=false; guard('ui',updateUI); if(typeof godSpellsUI==='function') guard('godUI',godSpellsUI); }
+  while(floatTexts.length) showCombatText(...floatTexts.shift());
+}
 
 // ===== Krieg: Wellen, Belagerung, Sieg und Niederlage =====
 // Das Weltportal ist die Heimat der Helden und immer feindlich. Sobald ein begehbarer Weg
@@ -7933,7 +7953,7 @@ function noteArrivals(){
 function gameTick(){
   if(screen!=='level') return;
   if(state.arena){ arenaTick(); return; }       // arena.js: the creature arena has its own, lean tick
-  if(state.war && state.war.over){ guard('ui',updateUI); return; }
+  if(state.war && state.war.over){ uiDirty.hud=true; return; }
   state.tickCount++;
   state.imps.slice().forEach(i=>guard('imp '+(i.state||''),tickImp,i));
   state.creatures.slice().forEach(c=>guard('creature '+(c.kind||'')+' '+(c.state||''),tickCreature,c));
@@ -7943,14 +7963,13 @@ function gameTick(){
   [processDeaths,tickLures,tickArenas,tickTantrums,tickCorpses,tickEffects,tickFlySpawning,tickWarlockSpawning,tickBeetleSpawning,tickHoundSpawning,tickHatcheries,tickSmelters,pruneEventLog,tickPayday,tickWar,tickSites,tickBaths].forEach(f=>guard(f.name,f));
   guard('impBerserk',tickImpBerserk);
   if(state.tickCount%2===0 || !state.vis) guard('fog',updateFog);
-  guard('ui',updateUI);       // (no draw here: the render loop draws every frame; a draw per tick only piles up GPU work when ticks run in a batch)
-  guard('godUI',godSpellsUI); markDirty();
+  uiDirty.hud=true; markDirty();       // (no drawing and no page here: the frame draws and brings the panels up to date, flushUI)
 }
 
 function pruneEventLog(){
   const before=state.eventLog.length;
   state.eventLog=state.eventLog.filter(ev=> ev.tick===undefined || (state.tickCount-ev.tick)<EVENT_TTL_TICKS);
-  if(state.eventLog.length!==before) renderEventLog();
+  if(state.eventLog.length!==before) uiDirty.log=true;
 }
 
 function retainerWage(c){
@@ -9981,6 +10000,7 @@ function renderLoop(now){
 }
 function renderFrame(now){
   if(window.DLAgent&&DLAgent.noDraw) return;       // the agent mode draws only when asked (DLAgent.draw)
+  flushUI();
   if(lastFrameTime===null) lastFrameTime=now;
   const dt=Math.min(0.1, (now-lastFrameTime)/1000);
   lastFrameTime=now;
@@ -11093,9 +11113,25 @@ minimap.addEventListener('contextmenu', e=>e.preventDefault());
 
 // Game ticks run in a self-scheduling loop so the speed can change (and pause) at any time
 // The next tick is scheduled first and a failing tick is reported instead of killing the loop (one exception used to freeze the whole game world).
+// The game's clock: a fixed step with an accumulator (code review, December 2026). The time that has really passed is counted, and as many ticks are
+// played as are due (one every TICK_MS at speed 1), so the pace holds however long a tick takes; before, the time of the tick itself came on top of
+// the wait (at speed 4 the game ran a quarter slower than set). After a long pause of the page (a hidden tab) at most TICK_CATCHUP ticks are made
+// up at once, the rest is dropped: time does not race.
+const TICK_CATCHUP=8;
+let tickAcc=0, tickLast=null;
 function tickLoop(){
-  setTimeout(tickLoop, TICK_MS/Math.max(1,gameSpeed));
-  if(gameSpeed>0&&!(window.DLAgent&&DLAgent.on)){ try{ gameTick(); }catch(e){ reportError('tick',e); if(DEV) throw e; } }       // (in the agent mode only DLAgent.step moves time)
+  const now=performance.now(), step=TICK_MS/Math.max(1,gameSpeed);
+  const elapsed=tickLast===null?0:now-tickLast; tickLast=now;
+  let wait=step;
+  try{
+    if(gameSpeed>0&&!(window.DLAgent&&DLAgent.on)){       // (in the agent mode only DLAgent.step moves time)
+      tickAcc+=elapsed;
+      let n=0;
+      while(tickAcc>=step && n<TICK_CATCHUP){ tickAcc-=step; n++; try{ gameTick(); }catch(e){ reportError('tick',e); if(DEV) throw e; } }
+      if(n===TICK_CATCHUP) tickAcc=Math.min(tickAcc,step);
+      wait=step-tickAcc;
+    } else tickAcc=0;
+  } finally { setTimeout(tickLoop, Math.max(4,Math.min(step,wait))); }
 }
 
 // Comfort keys

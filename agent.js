@@ -181,10 +181,10 @@
     n=Math.max(1,Math.min(5000,Math.round(+n||1)));
     if(screen!=='level'||!state) return 'Kein Level offen, die Zeit läuft hier nicht.';
     let done=0; for(;done<n;done++){ if(state.war&&state.war.over) break; try{ gameTick(); }catch(e){ return 'Fehler im Tick '+state.tickCount+': '+e.message; } }
-    if(typeof updateUI==='function') updateUI(); settle();
+    settle();
     return done+' Ticks gespielt (jetzt Tick '+state.tickCount+')'+(state.war&&state.war.over?' · das Level ist zu Ende':'');
   }
-  function settle(){ try{ if(typeof updateUI==='function'&&typeof state!=='undefined'&&state&&screen==='level') updateUI(); }catch(e){} }
+  function settle(){ try{ if(typeof state!=='undefined'&&state&&screen==='level'){ if(typeof flushUI==='function') flushUI(); updateUI(); } }catch(e){} }       // the page follows the simulation (flushUI)
   // one picture, drawn now (for a screenshot by the browser around it)
   let drawing=false;
   function draw(){ const was=noDraw; noDraw=false; drawing=true; try{ if(typeof renderFrame==='function') renderFrame(performance.now()); } finally{ noDraw=was; drawing=false; } return 'gezeichnet'; }

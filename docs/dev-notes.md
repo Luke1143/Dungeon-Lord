@@ -2,6 +2,14 @@
 
 Newest version on top.
 
+## December 2026 - Code review, stage 1: the foundation of the simulation
+- **Random streams**: the simulation draws from `rand()` (`state.rng`, saved), a level is made from its place's seed (`withRandom` in `startLevel`), `Math.random` is left to the look; arena matches and their previews no longer override `Math.random` (only the agent mode seeds the page, for its replays).
+- **Determinism test** (`tests/determinism.js`): the same place twice, two runs from one save, a tick touches no page. It found: imp and creature ids counted on across levels; the ids of events, chickens and corpses reset after the level was made; the home-distance map of before a load; clock times of the look in the save (`SAVE_LOOK_FIELDS`, now with `faceYaw`).
+- **Developer mode** `?dev` (every test): an error stops the game instead of being played past.
+- **Clock**: a fixed step with an accumulator (`tickLoop`): the pace holds however long a tick takes, at most `TICK_CATCHUP` ticks are made up after a pause.
+- **The page follows the simulation** (`uiDirty`, `floatTexts`, `flushUI`): a tick marks what changed, the frame writes the panels once.
+- **Leash of the neutral** (`leashOf`, `offLeash`): beasts of the caves no longer chase foes farther than their roaming plus 4 from home (they ran after the keep's workers 35 tiles away; the GitHub run of `tests/places.js` found it).
+
 ## December 2026 - Code review, stage 0 (see `docs/code-review.md`)
 - **Saving and loading** (save format 2, `saveSnapshot`/`reviveSnapshot`): the level is saved whole, each tile only with what differs from plain rock; creatures that point at each other (`fightTarget`, `chatPartner`, `aimFor`) are written as ids and pointed again; one that is gone becomes null. Format 1 lost the life, level and gear of every kind it did not list (the horde, the Dungeon Lord, bosses); old saves still load through the old reader, which now keeps the values of every kind (they were in the save, the old reader dropped them). A save is about a tenth of its old size. Test: `tests/save.js`.
 - **Rooms cached** (`computeRooms`, `roomAt`, `roomsChanged`): worked out once per tick and map, and again at once where a tile's room is set. A tick of the test scene went from 44 ms to 21 ms.

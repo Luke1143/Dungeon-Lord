@@ -245,7 +245,7 @@ Jede Stufe für sich spielbar und getestet; die Reihenfolge so, dass jede Stufe 
 | Stufe | Inhalt | Aufwand |
 |---|---|---|
 | **0. Sofort** ✅ | Speichern/Laden vollständig + Test `tests/save.js` (1.1); Raum-Cache (3.1); Fonts selbst hosten, README korrigieren; tote Funktionen weg; `package.json` + GitHub Action. **Erledigt im Dezember 2026:** Tick der Testszene 44 → 21 ms, Spielstand ein Zehntel so groß. | klein |
-| **1. Fundament** | Zufallsströme (2.3); Entwicklungsschalter für `guard` (1.2); fester Zeitschritt (2.4); Ereignisse statt DOM in der Simulation (2.2) | mittel |
+| **1. Fundament** ✅ | Zufallsströme (2.3); Entwicklungsschalter für `guard` (1.2); fester Zeitschritt (2.4); Ereignisse statt DOM in der Simulation (2.2). **Erledigt im Dezember 2026:** `rand()`/`withRandom`, `?dev`, Akkumulator-Takt (Tempo 4 jetzt 11,5 statt rechnerisch ~9,3 Ticks/s), `flushUI`; der neue Test `tests/determinism.js` fand dabei vier Fehler (Ids über Levels, doppelte Ereignis-Ids, veraltete Heimatkarte nach dem Laden, gespeicherte Uhrzeiten), GitHub fand die fehlende Leine der neutralen Bestien. Offen: `endPossession` aus `killCreature`/`faintLord` (Spielersteuerung, bei der Aufteilung in Module lösen). | mittel |
 | **2. Aufteilen** | `index.html` in Dateien nach Abschnitten, dann ES-Module mit esbuild (2.1); Prettier/ESLint für angefasste Dateien | mittel, mechanisch |
 | **3. Tabellen** | `createCreature`, `BRAINS`, `RECIPES`, Effektliste, `imp.job` + zentrale Reservierungen (2.5, 2.6) | mittel |
 | **4. Tempo** | Wegsuche mit Typed Arrays, Belegungskarte, `byId`, Dijkstra-Karten; 3D direkt aus dem Zustand (3.2, 3.3) | mittel |
