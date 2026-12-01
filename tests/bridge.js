@@ -10,7 +10,7 @@ const { GAME, finish }=require('./lib');
   const set=await ev(`(()=>{ const th=tilesOfRoom('throne'); const y=th[0].y, x0=Math.min(...th.map(t=>t.x))-1; const g=state.grid;
     for(let x=x0-8;x<=x0;x++){ Object.assign(g[y][x],{ type:'floor', owned:x>=x0-3, natural:false, gold:false, room:null, seen:true, discovered:true, reinforced:false }); }
     for(let x=x0-7;x<=x0-4;x++){ Object.assign(g[y][x],{ type:'water', owned:false, discovered:true, seen:true }); }
-    state.gold=20; return { y, a:x0-7, b:x0-4 }; })()`);
+    state.gold=20; state.libraryBooks['0,0']={ topicId:'bridge', label:'Brücke' }; refreshRoomButtons(); return { y, a:x0-7, b:x0-4 }; })()`);       // (the bridge researched: its book on a shelf)
   await ev('DLAgent.press("Buildings")'); await ev('DLAgent.press("Bridge")');
   await ev(`DLAgent.drag(${set.b},${set.y},${set.a+1},${set.y})`);       // three tiles in one drag
   await ev('DLAgent.press("Buildings")'); await ev('DLAgent.press("Bridge")');
