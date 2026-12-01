@@ -320,9 +320,18 @@
   #eventStack{ position:absolute; left:290px; top:60px; bottom:16px; width:46px; display:flex; flex-direction:column; justify-content:flex-end; gap:5px; z-index:14; pointer-events:none; }
   .evIcon{ pointer-events:auto; position:relative; width:42px; height:42px; padding:0; flex:none; border:2px solid #8a7040; border-radius:4px; background:linear-gradient(#4a3a26,#2a1f14); box-shadow:0 2px 6px rgba(0,0,0,.6); }
   .evIcon span{ font-size:22px; line-height:1; } .evIcon i{ position:absolute; right:1px; bottom:0; font-size:10px; font-style:normal; color:var(--gold); font-weight:700; text-shadow:0 0 3px #000; }
-  .evIcon.drop{ animation:evDrop .75s cubic-bezier(.3,.9,.4,1.15); } .evIcon.gone{ transform:scale(.2); opacity:0; transition:all .2s; }
+  .evIcon.open{ border-color:var(--gold); box-shadow:0 0 8px rgba(212,175,55,.7); } .evIcon.drop{ animation:evDrop .75s cubic-bezier(.3,.9,.4,1.15); } .evIcon.gone{ transform:scale(.2); opacity:0; transition:all .2s; }
   @keyframes evDrop{ 0%{ transform:translateY(-70vh); opacity:0; } 15%{ opacity:1; } 70%{ transform:translateY(0); } 85%{ transform:translateY(-8px); } 100%{ transform:translateY(0); } }
   body.fp #eventStack{ display:none; }
+  /* a message unfolded (user, December 2026, after the original): what happened in full, where, and buttons to look, to dismiss, to page */
+  #evPanel{ position:absolute; left:50%; bottom:18px; transform:translateX(-50%); width:min(620px,64%); z-index:16; background:linear-gradient(#3a2c1c,#21180f); border:2px solid #8a7040; border-radius:6px; box-shadow:0 6px 18px rgba(0,0,0,.7); padding:10px 14px; color:var(--text); }
+  #evPanel[hidden]{ display:none; } body.fp #evPanel{ display:none; }
+  #evPanel .evHead{ display:flex; align-items:center; gap:8px; } #evPanel .evName{ color:var(--gold); font-size:15px; } #evPanel .evMeta{ font-size:11px; opacity:.7; flex:1; }
+  #evPanel .evPic img,#evPanel .evPic canvas{ width:26px; height:26px; image-rendering:pixelated; }
+  #evPanel .evText{ font-size:15px; line-height:1.45; margin:8px 0 10px; white-space:pre-line; }
+  #evPanel .evBtns{ display:flex; gap:8px; align-items:center; } #evPanel .evNav{ margin-left:auto; display:flex; gap:4px; }
+  #evPanel button{ background:linear-gradient(#5a4630,#3a2c1c); color:var(--text); border:1px solid #8a7040; border-radius:4px; padding:3px 10px; cursor:pointer; font-size:13px; }
+  #evPanel .evX{ padding:0 8px; font-size:16px; }
   body.arenaMode .dkTabs, body.arenaMode .dkMini{ display:none; }
   body.arenaMode #arenaPanel{ flex:none; max-height:60%; overflow-y:auto; scrollbar-width:thin; }
   @media (max-width:900px){ body.inLevel #levelScreen .panel.dkPanel{ left:6px; right:6px; top:auto; width:auto; max-height:45vh; } #eventStack{ left:6px; top:60px; bottom:auto; flex-direction:row; width:auto; height:46px; } }
@@ -419,6 +428,9 @@
       <canvas id="board"></canvas>
       <div id="vignette"></div>
       <div id="eventStack"></div>
+      <div id="evPanel" hidden><div class="evHead"><span class="evPic"></span><b class="evName"></b><span class="evMeta"></span><button class="evX" title="Schließen">×</button></div>
+        <div class="evText"></div>
+        <div class="evBtns"><button class="evEye" title="Zum Ort springen">👁 Zeigen</button><button class="evOk" title="Meldung erledigen">✓ Erledigt</button><span class="evNav"><button class="evPrev" title="Ältere Meldung">▲</button><button class="evNext" title="Neuere Meldung">▼</button></span></div></div>
       <div id="fpHud" hidden>
         <canvas id="fpHand"></canvas>
         <div class="fpCross"></div>

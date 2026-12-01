@@ -59,7 +59,7 @@ function uiRenderEvents(){
     const k=uiEventKind(e.msg);
     if(!el){
       el=document.createElement('button'); el.className='evIcon'; el.dataset.id=e.id; el.innerHTML=`${uiIconImg(k.ic,3)}<i></i>`;
-      el.addEventListener('click',()=>{ jumpCameraTo(e.x,e.y); const box2=document.getElementById('dkHint'); if(box2){ box2.innerHTML=`<b>${k.name}</b>${e.n>1?' ×'+e.n:''}<br>${e.msg.replace(/[<>&]/g,'')}`; box2.hidden=false; clearTimeout(window.__evHint); window.__evHint=setTimeout(()=>{ box2.hidden=true; },6000); } uiEventDismissed.add(e.id); el.classList.add('gone'); setTimeout(()=>{ el.remove(); },200); });
+      el.addEventListener('click',()=>uiOpenEvent(e.id));
       if(!uiSeenEvents.has(e.id)){ uiSeenEvents.add(e.id); el.classList.add('drop'); }
       box.appendChild(el);
     }
@@ -69,6 +69,34 @@ function uiRenderEvents(){
   // order: the newest on top of the pile, the oldest at the bottom
   [...box.children].sort((a,b)=>+b.dataset.id-+a.dataset.id).forEach(el=>box.appendChild(el));
 }
+// a message unfolded: kind, how often, how long ago, the whole text; look (jump there), dismiss, page to older or newer ones
+let uiEvOpen=null;
+function uiEventList(){ return (state.eventLog||[]).filter(e=>!uiEventDismissed.has(e.id)); }
+function uiOpenEvent(id){
+  const panel=document.getElementById('evPanel'); if(!panel||!state) return;
+  const e=(state.eventLog||[]).find(e=>e.id===id); if(!e){ panel.hidden=true; uiEvOpen=null; return; }
+  uiEvOpen=id; const k=uiEventKind(e.msg), ago=Math.max(0,Math.round((state.tickCount-e.tick)*0.35));
+  panel.querySelector('.evPic').innerHTML=uiIconImg(k.ic,2);
+  panel.querySelector('.evName').textContent=k.name;
+  panel.querySelector('.evMeta').textContent=(e.n>1?`${e.n}× · `:'')+(ago<2?'gerade eben':`vor ${ago} s`);
+  panel.querySelector('.evText').textContent=e.msg;
+  const list=uiEventList(), i=list.findIndex(x=>x.id===id);
+  panel.querySelector('.evPrev').disabled=i<0||i>=list.length-1; panel.querySelector('.evNext').disabled=i<=0;
+  panel.querySelector('.evEye').disabled=!(e.x>=0&&e.y>=0);
+  panel.hidden=false;
+  document.querySelectorAll('#eventStack .evIcon').forEach(b=>b.classList.toggle('open',+b.dataset.id===id));
+}
+function uiDismissEvent(id){
+  uiEventDismissed.add(id); const el=document.querySelector(`#eventStack [data-id="${id}"]`); if(el){ el.classList.add('gone'); setTimeout(()=>el.remove(),200); }
+  const list=uiEventList(); if(list.length) uiOpenEvent(list[0].id); else { document.getElementById('evPanel').hidden=true; uiEvOpen=null; }
+}
+(()=>{ const panel=document.getElementById('evPanel'); if(!panel) return;
+  panel.querySelector('.evX').addEventListener('click',()=>{ panel.hidden=true; uiEvOpen=null; document.querySelectorAll('#eventStack .evIcon.open').forEach(b=>b.classList.remove('open')); });
+  panel.querySelector('.evEye').addEventListener('click',()=>{ const e=(state.eventLog||[]).find(e=>e.id===uiEvOpen); if(e) jumpCameraTo(e.x,e.y); });
+  panel.querySelector('.evOk').addEventListener('click',()=>{ if(uiEvOpen!=null) uiDismissEvent(uiEvOpen); });
+  const page=d=>{ const list=uiEventList(), i=list.findIndex(x=>x.id===uiEvOpen), n=list[i+d]; if(n) uiOpenEvent(n.id); };
+  panel.querySelector('.evPrev').addEventListener('click',()=>page(1)); panel.querySelector('.evNext').addEventListener('click',()=>page(-1));
+})();
 // ---- creatures as portraits ----
 function uiPortrait(kind,size){
   const c=document.createElement('canvas'); c.width=c.height=size; c.className='portrait';
