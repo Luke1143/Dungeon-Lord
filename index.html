@@ -3008,7 +3008,7 @@ function findOreHaulJob(imp){
   if(storageFreeSpace('ore')<=0){ warnStorageFull('ore'); return null; }
   clearStorageWarning('ore');
   if(!findStorageTile(imp,'ore')) return null;   // no reachable store: leave the ore lying
-  const test=(x,y)=>{ const t=state.grid[y][x]; return t.orePile>0 && t.reserved===null && fogSeen(t) && !enemyGround(t); };
+  const test=(x,y)=>{ const t=state.grid[y][x]; return t.orePile>0 && t.reserved===null && fogSeen(t) && !enemyGround(t) && nearHome(x,y); };
   const res=bfsFind(imp.x,imp.y,test);
   if(!res) return null;
   return { path:res.path, pileTile:res.target };
@@ -3022,7 +3022,7 @@ function findHaulJob(imp){
   if(computeStorageSlots('gold').length===0) return null;
   if(storageFreeSpace('gold')<=0) return null;
   if(!findStorageTile(imp,'gold')) return null;
-  const test=(x,y)=>{ const t=state.grid[y][x]; return t.goldPile && t.reserved===null && fogSeen(t) && !enemyGround(t); };       // only gold on own or neutral ground the player has seen, never on the enemy's (user, November 2026)
+  const test=(x,y)=>{ const t=state.grid[y][x]; return t.goldPile && t.reserved===null && fogSeen(t) && !enemyGround(t) && nearHome(x,y); };       // only gold on own or neutral ground the player has seen, never on the enemy's (user, November 2026)
   const res=bfsFind(imp.x,imp.y,test);
   if(!res) return null;
   return { path:res.path, pileTile:res.target };
@@ -3768,7 +3768,7 @@ function hatcheryNeedsFeeding(x,y){
   const room=computeRooms().find(r=>r.type==='hatchery' && r.tiles.some(t=>t.x===x&&t.y===y));
   if(!room) return false;
   const lowFeed=(h.feed||[]).length <= Math.max(1, Math.floor(room.tiles.length*0.15));
-  return h.feedTimer<=0 && lowFeed;
+  return h.feedTimer<=0 && (lowFeed || !h.chickens.length);       // (no chickens: nobody eats the grains, and chicks only come with feeding; playtest run 6 waited forever)
 }
 
 function findFeedHatcheryJob(imp){
@@ -3798,7 +3798,7 @@ function findLooseItemJob(imp){
   // only what can be put somewhere (playtests: imps picked a sword up, found no store, dropped it and began again, for ever), on seen ground that is not the enemy's
   const hasStore=tilesOfRoom('storage').length>0||tilesOfRoom('armory').length>0, hasLib=tilesOfRoom('library').length>0;
   const placeable=it=> it.kind==='gold' || (it.kind==='equipment'&&(hasStore||it.itemId==='seal_stasis')) || (it.kind==='book'&&hasLib);
-  const test=(x,y)=> !enemyGround(state.grid[y][x]) && fogSeen(state.grid[y][x]) && state.looseItems.some(it=>it.x===x && it.y===y && !it.reservedBy && !stored(it) && canCarry(it) && placeable(it));
+  const test=(x,y)=> !enemyGround(state.grid[y][x]) && fogSeen(state.grid[y][x]) && nearHome(x,y) && state.looseItems.some(it=>it.x===x && it.y===y && !it.reservedBy && !stored(it) && canCarry(it) && placeable(it));
   const res=bfsFind(imp.x,imp.y,test);
   if(!res) return null;
   return { path:res.path, target:res.target };
@@ -4437,8 +4437,10 @@ function readAbilityBook(c){
 function completeResearch(w){
   const topic=RESEARCH_TOPICS.find(t=>t.id===w.pendingTopic);
   const libRooms=computeRooms().filter(r=>r.type==='library' && r.tiles.length>=LIBRARY_MIN_SIZE);
+  // a free shelf, else one with an ability book on it (an idea for a room counts more; playtest run 6: a small library has one shelf, the warlock wrote for ever)
+  const shelfFor=room=>libraryShelfSpots(room).find(s=> !state.libraryBooks[s.x+','+s.y]) || libraryShelfSpots(room).find(s=>{ const b=state.libraryBooks[s.x+','+s.y]; return b && !b.topicId; });
   for(const room of libRooms){
-    const free=libraryShelfSpots(room).find(s=> !state.libraryBooks[s.x+','+s.y]);
+    const free=shelfFor(room);
     if(free){
       state.libraryBooks[free.x+','+free.y]={ topicId:w.pendingTopic, label: topic?topic.label:w.pendingTopic };
       logEvent(`Neues Wissen erforscht: ${topic?topic.label:w.pendingTopic}! Das Buch liegt jetzt in der Bibliothek.`, free.x, free.y);
@@ -4454,7 +4456,9 @@ function completeResearch(w){
       return;
     }
   }
-  // Kein freies Regal - das Buch bleibt vorerst ungeschrieben, der Warlock versucht es weiter
+  // no shelf at all: he stops writing, says so once, and tries again later (the idea stays in his head)
+  w.state='wandering'; w.writeProgress=0; w.shelfWait=state.tickCount+300;
+  if(!state.shelfWarned){ state.shelfWarned=true; logEvent(`${w.name} hat ein Buch fertig im Kopf, aber in der Bibliothek ist kein Regal frei. Eine größere oder verstärkte Bibliothek hat mehr Regale.`, w.x, w.y); }
 }
 
 function refreshRoomButtons(){
@@ -4843,7 +4847,7 @@ function tickWarlock(w){
 
   if(w.state==='wandering'){
     // Idee im Kopf? Dann nichts wie zurueck an den Schreibtisch.
-    if(w.kind==='warlock' && w.pendingTopic){
+    if(w.kind==='warlock' && w.pendingTopic && !(w.shelfWait>state.tickCount)){
       const dest=findAnyLibraryTile(w);
       if(dest){
         w.state='headingToLibrary'; w.path=dest.path;
@@ -4852,7 +4856,7 @@ function tickWarlock(w){
       return;
     }
     // Gibt es ueberhaupt noch etwas zu erforschen? Sonst ist Feierabend.
-    if(w.kind==='warlock' && anyResearchLeft()){
+    if(w.kind==='warlock' && anyResearchLeft() && !w.pendingTopic){       // (an idea waiting for a shelf stays in his head: no new one over it)
       const dest=findAnyLibraryTile(w);
       if(dest){
         w.state='headingToLibrary'; w.path=dest.path;
@@ -5955,6 +5959,13 @@ function tickImpOnce(imp){
       job=findKitchenHaulJob(imp);
       if(job){ beginHaul(imp,'fowl',job.target,job.path); return; }
     }
+    job=findFeedHatcheryJob(imp);       // food first: the hatchery's feeding is rare and short (playtest run 6: one imp hauling gold for ever, the creatures starved)
+    if(job){
+      state.hatcheries[hatcheryKey(job.feedTile.x, job.feedTile.y)].reservedBy=imp.id;
+      imp.task='feedHatchery'; imp.path=job.path; imp.feedTile=job.feedTile;
+      imp.state=imp.path.length?'walking':'feeding'; imp.digProgress=0;
+      return;
+    }
     job=findStokeJob(imp);       // a cold bath: stoke the stove (one imp per bath)
     if(job){ imp.task='stoke'; imp.bathKey=storageKey(job.room); imp.path=job.path; imp.state=imp.path.length?'walking':'stoking'; imp.digProgress=0; return; }
     job=findHaulJob(imp);
@@ -6026,13 +6037,6 @@ function tickImpOnce(imp){
       state.grid[job.wallTile.y][job.wallTile.x].reserved=imp.id;
       imp.task='reinforce'; imp.wallTile=job.wallTile; imp.path=job.path;
       imp.state=imp.path.length?'walking':'reinforcing'; imp.digProgress=0;
-      return;
-    }
-    job=findFeedHatcheryJob(imp);
-    if(job){
-      state.hatcheries[hatcheryKey(job.feedTile.x, job.feedTile.y)].reservedBy=imp.id;
-      imp.task='feedHatchery'; imp.path=job.path; imp.feedTile=job.feedTile;
-      imp.state=imp.path.length?'walking':'feeding'; imp.digProgress=0;
       return;
     }
 
@@ -7817,11 +7821,30 @@ const FIRST_LURE={ fly:'Euer Schlafsaal hat eine Fliege angelockt.', beetle:'Ein
 // 3000 ticks while seven imps stood idle: its tiles were held by reservations nobody would ever use)
 // whether the player can see a creature now: his own always, the other side's only in the light
 const playerSees=c=>factionOf(c)==='evil'||!state.vis||!!state.vis[Math.round(c.y)*WORLD_COLS+Math.round(c.x)];
+// within reach of home: own ground or at most HOME_REACH tiles from it (playtest run 6: imps fetched gold sixty tiles away, through caves and the enemy's
+// land, and died); a distance map from all own tiles, renewed every 20 ticks
+const HOME_REACH=3;
+let homeDist=null, homeDistTick=-1;
+function nearHome(x,y){
+  if(!homeDist || state.tickCount-homeDistTick>=20 || homeDist.length!==WORLD_ROWS*WORLD_COLS){
+    homeDistTick=state.tickCount; homeDist=new Int16Array(WORLD_ROWS*WORLD_COLS).fill(99); const q=[];
+    for(let yy=0;yy<WORLD_ROWS;yy++) for(let xx=0;xx<WORLD_COLS;xx++) if(state.grid[yy][xx].owned){ homeDist[yy*WORLD_COLS+xx]=0; q.push(xx,yy); }
+    for(let i=0;i<q.length;i+=2){ const qx=q[i], qy=q[i+1], d=homeDist[qy*WORLD_COLS+qx]; if(d>=HOME_REACH) continue;
+      for(const [nx,ny] of neighbors(qx,qy)){ const k=ny*WORLD_COLS+nx; if(homeDist[k]>d+1){ homeDist[k]=d+1; q.push(nx,ny); } } }
+  }
+  return homeDist[y*WORLD_COLS+x]<=HOME_REACH;
+}
 function sweepReservations(){
   const busy=new Map(state.imps.map(i=>[i.id,i]));
   const uses=(i,x,y)=>[i.digTile,i.claimTile,i.buildTile,i.wallTile,i.feedTile,i.cargoTile,i.targetPile,i.corpseTile,i.itemTile].some(t=>t&&t.x===x&&t.y===y);
   for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){ const t=state.grid[y][x]; if(t.reserved===null||t.reserved===undefined) continue;
     const i=busy.get(t.reserved); if(!i||i.held||!uses(i,x,y)) t.reserved=null; }
+  // the same for what is not a tile (playtest run 6: a hatchery stayed reserved by an imp that was gone, and never got fed again)
+  Object.entries(state.hatcheries||{}).forEach(([k,h])=>{ if(h.reservedBy==null) return; const i=busy.get(h.reservedBy);
+    if(!i||i.held||i.task!=='feedHatchery'||!i.feedTile||hatcheryKey(i.feedTile.x,i.feedTile.y)!==k) h.reservedBy=null; });
+  state.corpses.forEach(c=>{ if(c.reservedBy==null) return; const i=busy.get(c.reservedBy)||state.creatures.find(o=>o.id===c.reservedBy); if(!i||!i.corpseTile&&!i.carryingCorpse&&!i.foodTile) c.reservedBy=null; });
+  state.looseItems.forEach(it=>{ if(it.reservedBy==null) return; const i=busy.get(it.reservedBy)||state.creatures.find(o=>o.id===it.reservedBy); if(!i) it.reservedBy=null; });
+  state.creatures.forEach(c=>{ if(c.reservedBy==null) return; const i=busy.get(c.reservedBy); if(!i||i.cargoKind!=='prisoner') c.reservedBy=null; });
 }
 function noteArrivals(){
   const seen=state.kindsSeen||(state.kindsSeen={}), quiet=state.tickCount<10;
@@ -8280,19 +8303,19 @@ function selectCreature(sel){
     setInspect(`${imp.name} (Imp) — ${imp.flavor}\n${statBlock(imp)}${abilityLine}\n${impActivityLabel(imp)}`);
   } else if(sel.kind==='fly'){
     const fly=sel.obj;
-    setInspect(`Fliege — ernährt sich von Dreck und Unrat.\n${statBlock(fly)}\n${flyMoodLabel(fly)} ${flyActivityLabel(fly)}`);
+    setInspect(`Fliege — ernährt sich von Dreck und Unrat.\n${statBlock(fly)}\n${flyMoodLabel(fly)}\n${flyActivityLabel(fly)}`);
   } else if(sel.kind==='beetle'){
     const b=sel.obj;
-    setInspect(`Käfer — dicke Chitinpanzerung, dafür langsam. Meidet Wasser.\n${statBlock(b)}\n${flyMoodLabel(b)} ${flyActivityLabel(b)}`);
+    setInspect(`Käfer — dicke Chitinpanzerung, dafür langsam. Meidet Wasser.\n${statBlock(b)}\n${flyMoodLabel(b)}\n${flyActivityLabel(b)}`);
   } else if(sel.kind==='hound'){
     const h=sel.obj;
-    setInspect(`Höllenhund — der beste aller guten Jungs. Schnell, aber zerbrechlich.\n${statBlock(h)}\n${flyMoodLabel(h)} ${flyActivityLabel(h)}\nLenkt arbeitende Humanoide ab und will gekrault werden.`);
+    setInspect(`Höllenhund — der beste aller guten Jungs. Schnell, aber zerbrechlich.\n${statBlock(h)}\n${flyMoodLabel(h)}\n${flyActivityLabel(h)}\nLenkt arbeitende Humanoide ab und will gekrault werden.`);
   } else if(sel.kind==='warlock'){
     const w=sel.obj;
     let wageLine='';
     if((w.owedWages||0)>0) wageLine=`\nAusstehender Lohn: ${gd(w.owedWages)} Gold (${w.lastPayslip||'—'}) — wartet ungeduldig darauf.`;
     else if(w.earnedWage) wageLine=`\nLohnzettel bisher: ${wageBreakdown(w)} = ${gd(creatureWage(w))} Gold`;
-    setInspect(`${w.name} (Warlock) — liebt Wissen und Magie, hasst Handwerksarbeit.\n${statBlock(w)}${wageLine}\n${flyMoodLabel(w)} ${warlockActivityLabel(w)}`);
+    setInspect(`${w.name} (Warlock) — liebt Wissen und Magie, hasst Handwerksarbeit.\n${statBlock(w)}${wageLine}\n${flyMoodLabel(w)}\n${warlockActivityLabel(w)}`);
   } else if(sel.kind==='corpse'){
     setInspect('Die Überreste einer verhungerten Kreatur — andere hungrige Bestien könnten sich hieran satt fressen.');
   } else if(sel.kind==='looseItem'){
@@ -8327,7 +8350,7 @@ function describeHatchery(room){
   if(chicks) parts.push(`Küken brauchen je ${CHICK_MEALS_NEEDED} Mahlzeiten.`);
   parts.push(`${(h.feed||[]).length} Körner liegen aus.`);
   parts.push(h.feedTimer<=0 ? 'Die Hühner sehen hungrig aus.' : 'Die Hühner sehen glücklich aus.');
-  return 'Hühnerfarm — ' + parts.join(' ');
+  return 'Hühnerfarm\n' + parts.join('\n');       // (one sentence a line: the translation goes line by line)
 }
 
 function roomWallReinforcement(room){
@@ -8350,8 +8373,14 @@ function describeLibrary(room){
   const shelves=libraryShelfSpots(room).length;
   const tierName = tier===1 ? 'Privates Studierzimmer' : tier===2 ? 'Bibliothek' : 'Große Bibliothek (verstärkt)';
   const parts=[`Stufe ${tier}: ${tierName}.`, `${shelves} Bücherregale (Platz für ${libraryCapacity(room)} Gelehrte).`];
-  parts.push('Wartet auf einen Warlock oder anderen Gelehrten, der hier forscht.');
-  return 'Bibliothek — ' + parts.join(' ');
+  if(!state.creatures.some(c=>c.kind==='warlock' && factionOf(c)==='evil')){
+    parts.push('Wartet auf einen Warlock oder anderen Gelehrten, der hier forscht.');
+    if(!entranceFullyClaimed()) parts.push('Neue Kreaturen kommen erst, wenn der Eingang erobert ist.');
+  }
+  // what the scholars are on: ideas with something already studied, and what each still needs (playtest run 6: "no telling what research needs")
+  const open=RESEARCH_TOPICS.filter(t=>!isTopicClaimed(t.id) && topicParts(t).some(p=>topicStudied(t,p).length>0));
+  if(open.length){ parts.push('Ideen in Arbeit:'); open.forEach(t=>topicParts(t).forEach(p=>parts.push(`${t.label}: ${p.label} ${Math.min(p.n,topicStudied(t,p).length)}/${p.n}`))); }
+  return 'Bibliothek\n' + parts.join('\n');       // one line each: the translation goes line by line
 }
 
 function describeSmelter(room){
@@ -8371,7 +8400,7 @@ function describeSmelter(room){
   parts.push(`${busy} Kreatur(en) bei der Arbeit`);
   if(st && st.bench.length) parts.push(`${s.workers.bench.length}/${st.bench.length} auf der Wartebank`);
   else parts.push('Keine Wartebank (Raum muss größtenteils verstärkt sein)');
-  return 'Schmelze — ' + parts.join('. ') + '.';
+  return 'Schmelze\n' + parts.join('\n');
 }
 
 function describeStorage(room){

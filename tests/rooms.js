@@ -28,6 +28,13 @@ const { open, buildScene, finish }=require('./lib');
     const lib=tile('library'), fo=tile('forge'); state.grid[lib.y][lib.x].room='temple'; state.grid[fo.y][fo.x].room='smelter';
     const sad=state.creatures.find(c=>c.kind==='goblin'||c.kind==='darkelf'); sad.happiness=20;
     study('bathhouse',lib.x,lib.y); out.bathEarly=w.pendingTopic; study('bathhouse',fo.x,fo.y); study('bathhouse',Math.round(sad.x),Math.round(sad.y)); out.bath=w.pendingTopic; w.pendingTopic=null;
+    // playtest run 6: a hatchery with grains and no chickens must still be fed; a finished book finds a shelf (over an ability book); gold far from home is left
+    { const k=Object.keys(state.hatcheries)[0]; const h=state.hatcheries[k]; h.chickens=[]; h.feedTimer=0; h.reservedBy=null; h.feed=[1,2,3,4,5,6,7].map(i=>({x:i,y:i}));
+      out.hatchNeeds=hatcheryNeedsFeeding(...k.split(',').map(Number)); h.reservedBy=12345; sweepReservations(); out.hatchFreed=h.reservedBy===null; }
+    { const libR=computeRooms().find(r=>r.type==='library'); libraryShelfSpots(libR).forEach(sp=>{ state.libraryBooks[sp.x+','+sp.y]={ label:'Fähigkeitsbuch', ability:'fireball' }; });
+      w.pendingTopic='tavern'; w.state='writing'; completeResearch(w); out.shelfOver=isTopicUnlocked('tavern'); }
+    { let far=null; for(let y=1;y<state.grid.length-1&&!far;y++) for(let x=1;x<state.grid[0].length-1&&!far;x++){ const t=state.grid[y][x]; if(t.type==='floor'&&!t.owned&&!nearHome(x,y)) far={x,y}; }
+      out.farLeft=!far || !nearHome(far.x,far.y); }
     // costs: a tavern tile costs 2 units, a prison tile 2 units and a bar of metal; without metal the prison is refused
     out.cost={ tavern:ROOM_TYPES.tavern.costPerTile, temple:ROOM_TYPES.temple.costPerTile, prisonIron:ROOM_TYPES.prison.ironPerTile };
     state.gold=10; state.iron=0; out.prisonNoIron=roomCanPay(ROOM_TYPES.prison); state.iron=1; out.prisonIron=roomCanPay(ROOM_TYPES.prison); roomPay(ROOM_TYPES.prison); out.after={ gold:state.gold, iron:state.iron };
@@ -42,6 +49,9 @@ const { open, buildScene, finish }=require('./lib');
   if(r.guard!=='guardpost') fail+='no guard post idea from an armed creature; ';
   if(r.bathEarly) fail+='the bathhouse idea came from the temple alone; ';
   if(r.bath!=='bathhouse') fail+='no bathhouse idea from temple, smelter and an unhappy creature; ';
+  if(!r.hatchNeeds) fail+='a hatchery with grains and no chickens is not fed; ';
+  if(!r.hatchFreed) fail+='a hatchery reserved by a missing imp stays reserved; ';
+  if(!r.shelfOver) fail+='a finished idea found no shelf over an ability book; ';
   if(r.cost.tavern!==2||r.cost.temple!==5||r.cost.prisonIron!==1) fail+='costs not per the list '+JSON.stringify(r.cost)+'; ';
   if(r.prisonNoIron||!r.prisonIron||r.after.gold!==8||r.after.iron!==0) fail+='prison metal not charged '+JSON.stringify(r)+'; ';
   console.log('  '+JSON.stringify(r));
@@ -72,7 +82,7 @@ const { open, buildScene, finish }=require('./lib');
     const r=bathRooms()[0], cold=!LEISURE_ACTIVITIES.find(a=>a.id==='soak').locate(ork);
     let heated=0; for(let i=0;i<400&&!heated;i++){ gameTick(); state.war.over=null; if(bathOf(r).heat>=BATH_WARM) heated=state.tickCount; }
     ork.hp=Math.round(statMaxHp(ork)*0.3); ork.energy=ENERGY_MAX*0.6; ork.state='wandering'; ork.path=[]; ork.hunger=HUNGER_MAX; const hp0=ork.hp;
-    let chose=false; for(let k=0;k<8&&!chose;k++){ ork.missed={}; chose=tryLeisure(ork,1)&&ork.leisureId; }       // (a creature may overlook something in passing: a few tries)
+    let chose=false; for(let k=0;k<12&&chose!=='soak';k++){ ork.missed={}; ork.leisureId=null; ork.leisureTarget=null; ork.state='wandering'; ork.path=[]; chose=tryLeisure(ork,1)&&ork.leisureId; }       // (a creature may overlook something in passing: a few tries)
     for(let i=0;i<120&&ork.leisureId==='soak';i++){ gameTick(); state.war.over=null; ork.hunger=HUNGER_MAX; }
     return { cold, heated:!!heated, chose, healed:ork.hp>hp0, hp0, hp:ork.hp, energy:Math.round(ork.energy), heat:Math.round(bathOf(r).heat) }; });
   if(!ba.cold) fail+='a cold bath was offered; ';

@@ -18,7 +18,7 @@ Du testest „Dungeon Lord“, ein Aufbau- und Strategiespiel: Du bist ein dunkl
 ## Gold
 - **Goldadern** sind immer sichtbar. Imps graben sie ab und tragen das Gold in den **Thronsaal** (dein Hort, bis 2.700 Gold) oder in einen **Lagerraum**.
 - Ein **Diamantfeld** liefert dauerhaft Gold; Imps graben es aber nur, wenn sonst nichts zu tun ist.
-- Imps holen Gold nur von **eigenem oder neutralem** Boden, nie von dem der Gegner.
+- Imps holen Gold nur von **eigenem oder neutralem** Boden, nie von dem der Gegner, und nur nahe am eigenen Gebiet (höchstens 3 Felder davon entfernt).
 - **Kopfgeld** gibt es nur für besondere Gegner (den Ritter, benannte Champions, Bosse). Normale Helden lassen nur fallen, was sie tragen.
 - Ein neuer **Imp** kostet Gold (Zauber „Imp“), jeder weitere mehr als der letzte.
 
@@ -28,6 +28,7 @@ Du testest „Dungeon Lord“, ein Aufbau- und Strategiespiel: Du bist ein dunkl
 - **Kreaturen kommen von selbst** durch den Eingang, wenn das Dungeon sie lockt (Köder). Beim ersten Mal sagt eine Meldung, warum („Euer Schlafsaal hat eine Fliege angelockt“). Beispiele: Schlafsaal → Fliegen; viele Fliegen → Spinnen; Bibliothek → Warlocks; Arena → Orks; Gold im Lager → Goblins; Trainingskammer → Dunkelelfen; Tempel → Priester; Friedhof → Vampire und Geister; Esse und Schmelze → Trolle; viele Hühner → Höllenhunde. Der Eingang muss dafür erobert sein.
 - **Taverne:** Imps bringen Hühner in die Küche und kochen; hungrige Kreaturen essen lieber am gedeckten Tisch als in der Hühnerfarm, und es macht sie zufriedener.
 - **Gefängnis:** Bewusstlose Helden tragen die Imps ins Gefängnis. Dort hungern sie; Hunger senkt ihr Gemüt. Bei Gemüt 0 laufen sie zu euch über, verhungern sie vorher, sterben sie. Die Imps werfen ab und zu ein Huhn hinein (absichtlich zu wenige); mehrere Gefangene prügeln sich darum.
+- **Rechtsklick auf die Bibliothek** zeigt, welche Ideen in Arbeit sind und was ihnen noch fehlt. Eine kleine Bibliothek hat wenige Regale; ist keins frei, sagt das Spiel es.
 - Neue Räume braucht ein **Warlock in der Bibliothek**, der im Dungeon etwas untersucht: manche Räume brauchen mehrere Funde (z. B. Friedhof: 5 Leichen; Taverne: eine unzufriedene Kreatur und ein Huhn; Arena: eine von Verbündeten erschlagene Kreatur).
 - Kreaturen haben Bedürfnisse (Essen aus der Hühnerfarm, Schlaf im Schlafsaal, Lohn) und eine Zufriedenheit.
 - **Imps** sind Arbeiter: sie kämpfen nur gegen Arbeiter der Gegner und fliehen vor allen anderen.
