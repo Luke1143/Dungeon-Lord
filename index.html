@@ -942,7 +942,7 @@ function tickGrudges(c){
 // Die zentrale Frage: sind diese beiden gerade feindlich?
 function areHostile(a, b){
   if(!a || !b || a===b) return false;
-  if(a.captive || b.captive || a.dormant || b.dormant) return false;       // a prisoner and a sleeping dragon are left alone (sites)
+  if(a.captive || b.captive || a.dormant || b.dormant || a.imprisoned || b.imprisoned) return false;       // (prisoners only fight one another, over food: tickPrisoner)       // a prisoner and a sleeping dragon are left alone (sites)
   if(a.unconscious || b.unconscious){
     // the fallen Dungeon Lord stays vulnerable to the other side
     const lord=a.unconscious&&a.kind==='dungeonlord'?a:(b.unconscious&&b.kind==='dungeonlord'?b:null);
@@ -3997,6 +3997,7 @@ function pickWanderTarget(entity){
 function tickCreature(c){
   if(c.held) return;
   if(c.captive){ tickCaptive(c); return; }
+  if(c.imprisoned){ tickPrisoner(c); return; }
   if(c.rootedTicks>0) c.rootedTicks--;
   if(c.rallyTicks>0) c.rallyTicks--;
   if(c.weakTicks>0) c.weakTicks--;
@@ -5311,7 +5312,7 @@ function idleAtThrone(imp){
 // Jede Art beschreibt selbst: aufnehmen, Ziel finden, abliefern, notfalls fallenlassen.
 // Neue Ressourcen brauchen nur einen Eintrag hier - kein neuer Zustand, kein neuer Job.
 // ===== Prisoners: fallen heroes are carried to a prison cell by imps and converted there =====
-const PRISON_MIN_SIZE=4, PRISON_CONVERT_BASE=420, PRISON_CONVERT_PER_LEVEL=80;
+const PRISON_MIN_SIZE=4;
 function prisonRoomsReady(){ return computeRooms().filter(r=>r.type==='prison' && r.tiles.length>=PRISON_MIN_SIZE); }
 // ----- the added rooms: where their furniture stands (every second tile of a block) -----
 const ROOM_MIN2=6;
@@ -5370,6 +5371,19 @@ function findPrisonerJob(imp){
   const res=bfsFind(imp.x,imp.y,(x,y)=>state.creatures.some(c=>carriable(c,cells,beds) && Math.round(c.x)===x && Math.round(c.y)===y));
   return res?{ path:res.path, target:res.target }:null;
 }
+// prisons where a prisoner is hungry, no chicken lies and the last one was thrown in long enough ago (on purpose too few)
+function prisonsToFeed(){
+  return prisonRoomsReady().filter(r=>{ const fed=(state.prisonFed||{})[storageKey(r)];
+    if(fed!==undefined && state.tickCount-fed<PRISON_FEED_GAP) return false;
+    if(prisonChickenIn(r)) return false;
+    return state.creatures.some(c=>c.imprisoned && c.hunger<PRISON_FEED_BELOW && r.tiles.some(t=>t.x===Math.round(c.x)&&t.y===Math.round(c.y))); });
+}
+function findPrisonFeedJob(imp){
+  if(imp.carryingChicken || !prisonsToFeed().length) return null;
+  if(state.imps.some(o=>o!==imp && (o.carryingChicken || (o.cargoKind==='chicken' && o.task==='haulTake')))) return null;       // one at a time
+  const res=bfsFind(imp.x,imp.y,(x,y)=>state.grid[y][x].room==='hatchery' && !!findChickenAt(x,y));
+  return res?{ path:res.path, target:res.target }:null;
+}
 function convertPrisoner(c){
   const fallen=c.category==='hero' && (c.level||1)>=5 && !c.isBoss;
   Object.assign(c,{ imprisoned:null, unconscious:false, corrupted:true, faction:'evil', category:'humanoid', needsFood:true, hunger:HUNGER_MAX, hungerTick:0, eatProgress:0, foodTile:null,
@@ -5378,12 +5392,59 @@ function convertPrisoner(c){
   if(fallen){ c.fallen=true; c.baseHp*=1.3; c.baseStrength*=1.2; c.name='Gefallener '+c.name; c.maxHp=statMaxHp(c); c.hp=c.maxHp; }
   logEvent(`${c.name} (${(SPECIES[c.kind]||{}).label||c.kind}) wurde bekehrt und dient nun dem Dunkel${fallen?' — ein Gefallener Held!':'.'}`, c.x, c.y);
 }
+// The prison (user, December 2026; after the original, where prisoners starve and only torture converts): a prisoner is awake and has two values, his
+// life and his mood. Hunger wears the mood down; with nothing to eat at all he also loses life. Mood at zero while alive: he comes over to us. Life at
+// zero: he dies and is a corpse. The imps throw a chicken in now and then, on purpose too few; prisoners fight over it (a death among them is one killed
+// by his own side). The player may throw chickens in too.
+const PRISON_HUNGER_DECAY=0.34, PRISON_HUNGRY=50, PRISON_MEAL=45, PRISON_MOOD_LOSS=0.35, PRISON_STARVE=0.01, PRISON_FEED_BELOW=30, PRISON_FEED_GAP=90, PRISON_EAT_TICKS=12;
+const prisonRoomAt=(x,y)=>prisonRoomsReady().find(r=>r.tiles.some(t=>t.x===x&&t.y===y));
+const prisonChickenIn=room=>state.looseItems.find(it=>it.kind==='chicken' && room.tiles.some(t=>t.x===it.x&&t.y===it.y));
+// the way from a prisoner to the nearest chicken lying in the prison, over prison tiles only: { food, path } (the path ends beside or on it)
+function prisonWayToChicken(c){
+  const g=state.grid, sx=Math.round(c.x), sy=Math.round(c.y), chickens=state.looseItems.filter(it=>it.kind==='chicken' && g[it.y][it.x].room==='prison');
+  if(!chickens.length) return null;
+  const near=(x,y)=>chickens.find(it=>Math.abs(it.x-x)+Math.abs(it.y-y)<=1);
+  const prev=new Map([[sx+','+sy,null]]), q=[[sx,sy]];
+  while(q.length){ const [x,y]=q.shift(), f=near(x,y);
+    if(f){ const path=[]; let k=x+','+y; while(prev.get(k)){ path.unshift(k.split(',').map(Number)); k=prev.get(k); } return { food:f, path }; }
+    for(const [nx,ny] of neighbors(x,y)){ const k=nx+','+ny; if(prev.has(k) || g[ny][nx].room!=='prison') continue; prev.set(k,x+','+y); q.push([nx,ny]); } }
+  return null;
+}
 function tickPrisoner(c){
-  const keepers=state.creatures.filter(o=>o!==c && factionOf(o)==='evil' && !o.unconscious && Math.abs(o.x-c.x)+Math.abs(o.y-c.y)<=3).length;
-  c.imprisoned.progress+=1+Math.min(2,keepers*0.5);
-  if(c.imprisoned.progress>=PRISON_CONVERT_BASE+PRISON_CONVERT_PER_LEVEL*(c.level||1)) convertPrisoner(c);
+  const P=c.imprisoned; if(P.mood===undefined){ P.mood=100; c.hunger=HUNGER_MAX; }       // (a prisoner of an older save)
+  const room=prisonRoomAt(Math.round(c.x),Math.round(c.y));
+  if(!room){ c.imprisoned=null; c.unconscious=false; c.state='fleeing'; logEvent(`${actorLabel(c)} ist kein Gefangener mehr: das Gefängnis ist fort.`, c.x, c.y); return; }
+  c.hunger=Math.max(0,(c.hunger===undefined?HUNGER_MAX:c.hunger)-PRISON_HUNGER_DECAY);
+  const lvl=1+0.1*((c.level||1)-1);
+  if(c.hunger<PRISON_HUNGRY) P.mood-=PRISON_MOOD_LOSS/lvl;
+  if(c.hunger<=0){ c.hp-=statMaxHp(c)*PRISON_STARVE; if(c.hp<=0){ logEvent(`${actorLabel(c)} ist im Gefängnis verhungert.`, c.x, c.y); c.imprisoned=null; killCreature(c,null); return; } }
+  if(P.mood<=0){ convertPrisoner(c); return; }
+  if(c.unconscious){ if(--c.unconsciousTimer<=0){ c.unconscious=false; c.hp=Math.max(1,c.hp); } c.state='imprisoned'; return; }
+  c.state='imprisoned';
+  if(c.hunger>=HUNGER_MAX-PRISON_MEAL/2) return;
+  const way=prisonWayToChicken(c); if(!way) return;
+  const food=way.food;
+  if(way.path.length){ if((state.tickCount+(c.id||0))%2) return;       // a step towards it, inside the cells
+    const [nx,ny]=way.path[0]; c.faceYaw=Math.atan2(nx-c.x,ny-c.y); c.x=nx; c.y=ny; return; }
+  // at the chicken: another hungry prisoner beside it is a fight; alone, he eats
+  const rival=state.creatures.find(o=>o!==c && o.imprisoned && !o.unconscious && o.hunger<HUNGER_MAX-PRISON_MEAL/2 && Math.abs(food.x-o.x)+Math.abs(food.y-o.y)<=1);
+  if(rival){ P.eat=0; if((state.tickCount+(c.id||0))%3===0){ c.faceYaw=Math.atan2(rival.x-c.x,rival.y-c.y); c.state='brawling'; if(Math.random()<hitChance(c)) resolveAttack(c,rival); addGrudge(rival,c); } return; }
+  c.state='eating'; P.eat=(P.eat||0)+1; if(P.eat<PRISON_EAT_TICKS) return;       // eating takes a while: time for a rival to come
+  P.eat=0; state.looseItems=state.looseItems.filter(it=>it!==food); c.hunger=Math.min(HUNGER_MAX,c.hunger+PRISON_MEAL);
 }
 const CARGO={
+  // a chicken from a hatchery for a prison with a hungry prisoner (tickPrisoner): thrown in, it lies there as a loose chicken
+  chicken: {
+    icon: ()=> '🐔',
+    label: 'ein Huhn',
+    // (nobody left to feed: the chicken stays)
+    take(imp,x,y){ const src=findChickenAt(x,y); if(!src || !state.creatures.some(c=>c.imprisoned)) return false; src.hatchery.chickens.splice(src.index,1); imp.carryingChicken=true; return true; },
+    // (any prison with prisoners: the one it set out for may have been fed meanwhile)
+    findDest(imp){ const rooms=prisonRoomsReady().filter(r=>state.creatures.some(c=>c.imprisoned && r.tiles.some(t=>t.x===Math.round(c.x)&&t.y===Math.round(c.y)))); if(!rooms.length) return null; const tiles=new Set(rooms.flatMap(r=>r.tiles.map(t=>t.x+','+t.y))); return bfsFind(imp.x,imp.y,(x,y)=>tiles.has(x+','+y)); },
+    drop(imp,x,y){ if(!imp.carryingChicken) return; imp.carryingChicken=false; state.looseItems.push({ kind:'chicken', x, y, reservedBy:null });
+      const r=prisonRoomAt(x,y); if(r){ (state.prisonFed||(state.prisonFed={}))[storageKey(r)]=state.tickCount; } },
+    abandon(imp){ if(!imp.carryingChicken) return; imp.carryingChicken=false; state.looseItems.push({ kind:'chicken', x:imp.x, y:imp.y, reservedBy:null }); }
+  },
   prisoner: {
     icon: ()=> '⛓️',
     label: 'Gefangenen',
@@ -5401,7 +5462,7 @@ const CARGO={
       const c=imp.carryingPrisoner; if(!c) return;
       if(factionOf(c)==='evil'){ imp.carryingPrisoner=null; Object.assign(c,{ x, y, renderX:x, renderY:y, reservedBy:null, unconsciousTimer:Math.ceil(UNCONSCIOUS_TICKS*0.4) }); state.creatures.push(c); logEvent(`${actorLabel(c)} wird ins Bett gebracht.`, x, y); return; }
       imp.carryingPrisoner=null;
-      Object.assign(c,{ x, y, renderX:x, renderY:y, reservedBy:null, imprisoned:{ progress:0 }, unconscious:true });
+      Object.assign(c,{ x, y, renderX:x, renderY:y, reservedBy:null, imprisoned:{ mood:100 }, unconscious:false, hunger:HUNGER_MAX, hp:Math.max(c.hp,Math.round(statMaxHp(c)*0.3)), path:[], fightTarget:null });
       state.creatures.push(c);
       logEvent(`${c.name} sitzt jetzt im Gefängnis.`, x, y);
     },
@@ -5796,9 +5857,9 @@ function tickImpOnce(imp){
 
   if(imp.state==='idle'){
     // Traegt der Imp schon etwas? Dann erst abliefern.
-    if(imp.carrying || imp.carryOre>0 || imp.carryIron>0 || imp.carryingCorpse || imp.carryingBook || imp.carryingPrisoner){
+    if(imp.carrying || imp.carryOre>0 || imp.carryIron>0 || imp.carryingCorpse || imp.carryingBook || imp.carryingPrisoner || imp.carryingChicken){
       const kind = imp.carrying ? 'gold' : imp.carryOre>0 ? 'ore' : imp.carryIron>0 ? 'iron'
-                 : imp.carryingCorpse ? 'corpse' : imp.carryingPrisoner ? 'prisoner' : 'book';
+                 : imp.carryingCorpse ? 'corpse' : imp.carryingPrisoner ? 'prisoner' : imp.carryingChicken ? 'chicken' : 'book';
       const def=CARGO[kind];
       const dest=def.findDest(imp);
       if(dest){
@@ -5810,7 +5871,9 @@ function tickImpOnce(imp){
       }
       return;
     }
-    let job=findHaulJob(imp);
+    let job=findPrisonFeedJob(imp);       // a hungry prisoner: a chicken now and then (rare by its own rule: one imp, one chicken a while), ahead of everything
+    if(job){ beginHaul(imp,'chicken',job.target,job.path); return; }
+    job=findHaulJob(imp);
     if(job){
       state.grid[job.pileTile.y][job.pileTile.x].reserved=imp.id;
       beginHaul(imp, 'gold', job.pileTile, job.path);
@@ -7663,7 +7726,7 @@ function noteArrivals(){
 function gameTick(){
   if(screen!=='level') return;
   if(state.arena){ arenaTick(); return; }       // arena.js: the creature arena has its own, lean tick
-  if(state.war && state.war.over){ guard('draw',draw); guard('ui',updateUI); return; }
+  if(state.war && state.war.over){ guard('ui',updateUI); return; }
   state.tickCount++;
   state.imps.slice().forEach(i=>guard('imp '+(i.state||''),tickImp,i));
   state.creatures.slice().forEach(c=>guard('creature '+(c.kind||'')+' '+(c.state||''),tickCreature,c));
@@ -7763,7 +7826,7 @@ async function save(){
         owned:t.owned, reinforced:t.reinforced, natural:t.natural, discovered:t.discovered, seen:t.seen, seenGood:t.seenGood, goodRoom:t.goodRoom, wasGood:t.wasGood, enemy:t.enemy, lairOwner:t.lairOwner, fakeMarked:t.fakeMarked, relic:t.relic, site:t.site
       }))),
       imps: state.imps.map(i=>({id:i.id,x:i.x,y:i.y,carrying:i.carrying,name:i.name,flavor:i.flavor,hp:i.hp,maxHp:i.maxHp,level:i.level,scars:i.scars||0,xp:i.xp,baseHp:i.baseHp,baseStrength:i.baseStrength,baseDefense:i.baseDefense,baseDex:i.baseDex,baseSpeed:i.baseSpeed,baseTempo:i.baseTempo,luck:i.luck,loyalty:i.loyalty,kills:i.kills,goldEarned:i.goldEarned,inventory:i.inventory})),
-      creatures: state.creatures.map(c=>({id:c.id,kind:c.kind,x:c.x,y:c.y,hp:c.hp,maxHp:c.maxHp,level:c.level,hunger:c.hunger,energy:c.energy,name:c.name,faction:c.faction,happiness:c.happiness,earnedWage:c.earnedWage,owedWages:c.owedWages,xp:c.xp,workLog:c.workLog,lastPayslip:c.lastPayslip,baseHp:c.baseHp,baseStrength:c.baseStrength,baseDefense:c.baseDefense,baseDex:c.baseDex,baseSpeed:c.baseSpeed,baseTempo:c.baseTempo,luck:c.luck,loyalty:c.loyalty,kills:c.kills,goldEarned:c.goldEarned,inventory:c.inventory,captive:c.captive,dormant:c.dormant,siteGuard:c.siteGuard,roam:c.roam,home:c.home,isBoss:c.isBoss})),
+      creatures: state.creatures.map(c=>({id:c.id,kind:c.kind,x:c.x,y:c.y,hp:c.hp,maxHp:c.maxHp,level:c.level,hunger:c.hunger,energy:c.energy,name:c.name,faction:c.faction,happiness:c.happiness,earnedWage:c.earnedWage,owedWages:c.owedWages,xp:c.xp,workLog:c.workLog,lastPayslip:c.lastPayslip,baseHp:c.baseHp,baseStrength:c.baseStrength,baseDefense:c.baseDefense,baseDex:c.baseDex,baseSpeed:c.baseSpeed,baseTempo:c.baseTempo,luck:c.luck,loyalty:c.loyalty,kills:c.kills,goldEarned:c.goldEarned,inventory:c.inventory,captive:c.captive,dormant:c.dormant,imprisoned:c.imprisoned,siteGuard:c.siteGuard,roam:c.roam,home:c.home,isBoss:c.isBoss})),
       gold: state.gold,
       impIdCounter,
       creatureIdCounter,
@@ -7864,7 +7927,7 @@ async function load(){
         }
         return { id:c.id, kind:c.kind, x:c.x, y:c.y, state:'wandering', path:[] };
       });
-      creatures.forEach((c,i)=>{ const d=data.creatures[i]||{}; ['captive','dormant','siteGuard','roam','home','isBoss'].forEach(k=>{ if(d[k]!=null) c[k]=d[k]; }); if(d.faction) c.faction=d.faction; if(c.faction==='neutral') c.neutral=true; });       // the neutral, prisoners and sleepers of the sites
+      creatures.forEach((c,i)=>{ const d=data.creatures[i]||{}; ['captive','dormant','siteGuard','roam','home','isBoss','imprisoned'].forEach(k=>{ if(d[k]!=null) c[k]=d[k]; }); if(d.faction) c.faction=d.faction; if(c.faction==='neutral') c.neutral=true; });       // the neutral, prisoners and sleepers of the sites
       // Kreaturen, die schon ein eigenes Bett hatten, wieder damit verknüpfen statt neu suchen zu lassen
       for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){
         const owner=grid[y][x].lairOwner;
@@ -8071,6 +8134,7 @@ function statBlock(c){
   lines.push(`Tempo ${statSpeed(c).toFixed(1)}`);
   if((SPECIES[c.kind]||{}).canFight){ lines.push(`Kampfstil: ${STANCES[stanceOf(c)].label} — ${STANCES[stanceOf(c)].text}`); lines.push(`Schadensart: ${profileText(attackProfile(c))}`); const tv=takenVs(c), ref=(1-defenseReduction(c)); lines.push('Schaden erleidet er '+DMG_KINDS.map((k,i)=>`${DMG_LABEL[k]} ×${(tv[i]/Math.max(0.01,ref)).toFixed(1)}`).join(' · ')+' (gegenüber einem mittleren Treffer)'); }
   const en=Number.isFinite(c.energy)?` · Energie ${Math.round(c.energy)}/${ENERGY_MAX}`:'';       // (imps and others without the need have no energy)
+  if(c.imprisoned) lines.push(`Gefangen · Hunger ${Math.round(c.hunger||0)}/${HUNGER_MAX} · Gemüt ${Math.max(0,Math.round(c.imprisoned.mood||0))}/100 (bei 0 läuft er über; verhungert er vorher, stirbt er)`);
   if(c.needsFood) lines.push(`Hunger ${c.hunger}/${HUNGER_MAX}${en}`);
   else if(en) lines.push(en.slice(3));
   if(c.happiness!==undefined){

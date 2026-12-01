@@ -26,6 +26,8 @@ Du testest „Dungeon Lord“, ein Aufbau- und Strategiespiel: Du bist ein dunkl
 - Räume kosten Gold pro Feld und werden auf eigenem Boden gebaut (Bau-Reiter, dann Rechteck ziehen; die Imps bauen sie).
 - Viele Räume wirken erst ab einer **Mindestgröße** (oft 3×3); größere und **verstärkte** Räume sind besser. Welche Größe ein Raum braucht, gehört zum Herausfinden: **Rechtsklick** auf einen Raum zeigt seinen Zustand.
 - **Kreaturen kommen von selbst** durch den Eingang, wenn das Dungeon sie lockt (Köder). Beim ersten Mal sagt eine Meldung, warum („Euer Schlafsaal hat eine Fliege angelockt“). Beispiele: Schlafsaal → Fliegen; viele Fliegen → Spinnen; Bibliothek → Warlocks; Arena → Orks; Gold im Lager → Goblins; Trainingskammer → Dunkelelfen; Tempel → Priester; Friedhof → Vampire und Geister; Esse und Schmelze → Trolle; viele Hühner → Höllenhunde. Der Eingang muss dafür erobert sein.
+- **Gefängnis:** Bewusstlose Helden tragen die Imps ins Gefängnis. Dort hungern sie; Hunger senkt ihr Gemüt. Bei Gemüt 0 laufen sie zu euch über, verhungern sie vorher, sterben sie. Die Imps werfen ab und zu ein Huhn hinein (absichtlich zu wenige); mehrere Gefangene prügeln sich darum.
+- Neue Räume braucht ein **Warlock in der Bibliothek**, der im Dungeon etwas untersucht: manche Räume brauchen mehrere Funde (z. B. Friedhof: 5 Leichen; Taverne: eine unzufriedene Kreatur und ein Huhn; Arena: eine von Verbündeten erschlagene Kreatur).
 - Kreaturen haben Bedürfnisse (Essen aus der Hühnerfarm, Schlaf im Schlafsaal, Lohn) und eine Zufriedenheit.
 - **Imps** sind Arbeiter: sie kämpfen nur gegen Arbeiter der Gegner und fliehen vor allen anderen.
 

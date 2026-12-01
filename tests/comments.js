@@ -2,7 +2,7 @@
 // the lights, the skeleton's spine). This looks for code-like text inside such comments in every script and in index.html.
 const fs=require('fs'), path=require('path'); const { finish }=require('./lib');
 const ROOT=path.resolve(__dirname,'..');
-const CODE=[/;\s*\}?\s*$/, /\breturn\s+[\w.$]+\s*;/, /;\s*[A-Za-z_$][\w$.\[\]]*(=[^=>]|\+=|-=|\()/, /\bfor\s*\(\s*(let|const|var)\b/, /\b[a-z_$][\w$]*\.[a-z_$][\w$]*\s*=\s*[\w(]/, /\b[a-z_$][\w$.]*\([^)]*\);/];
+const CODE=[/\b(const|let)\s+[\w$]+\s*=[^=]/, /;\s*\}?\s*$/, /\breturn\s+[\w.$]+\s*;/, /;\s*[A-Za-z_$][\w$.\[\]]*(=[^=>]|\+=|-=|\()/, /\bfor\s*\(\s*(let|const|var)\b/, /\b[a-z_$][\w$]*\.[a-z_$][\w$]*\s*=\s*[\w(]/, /\b[a-z_$][\w$.]*\([^)]*\);/];
 const files=fs.readdirSync(ROOT).filter(f=>f.endsWith('.js')).concat(['index.html']), hits=[];
 files.forEach(f=>fs.readFileSync(path.join(ROOT,f),'utf8').split('\n').forEach((line,i)=>{
   const m=line.match(/\S(\s{2,})\/\/ /); if(!m) return;
