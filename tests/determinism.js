@@ -2,7 +2,8 @@
 // - the same place, started twice, comes out the same (map, creatures, the simulation's stream);
 // - a saved level played on twice from the same save ends in the same state (nothing the simulation does may depend on Math.random, the clock
 //   or the drawing);
-// - a tick touches no page (the panels follow the simulation once per picture, flushUI).
+// - a tick touches no page (the panels follow the simulation once per picture, flushUI);
+// - a place started after other levels were played in the same page comes out as in a fresh page.
 // Usage: NODE_PATH=$(npm root -g) node tests/determinism.js
 const { open, buildScene, finish }=require('./lib');
 (async()=>{
@@ -56,6 +57,21 @@ const { open, buildScene, finish }=require('./lib');
     return [...hits.entries()].map(([k,v])=>v+'x '+k);
   }, at);
   if(r3.length) r2.out.push('a tick touched the page: '+r3.slice(0,4).join(' | '));
+  // the same place after other levels in the same page comes out as in a fresh page: what ran before may not change a level. (Shuffling by
+  // sort(()=>rand()-0.5) once broke this: after the scenes of T0, T1 and T2, Chrome's optimising compiler let that sort compare a different number
+  // of times, and the place of T11 came out mirrored; shuffle() now.)
+  const placeOf=pg=>pg.evaluate(()=>{ newCampaign('T11'); setSpeed(0); startLevel(0); return saveSnapshot(); });
+  for(const s of [0,1,2]){
+    await p.evaluate(s=>{ newCampaign('T'+s); setSpeed(0); }, s);
+    await p.evaluate(buildScene);
+    await p.evaluate(()=>{ for(let i=0;i<800;i++){ gameTick(); if(state.war&&state.war.over) break; } });
+  }
+  const after=JSON.parse(await placeOf(p));
+  const fresh=await open(), freshPlace=JSON.parse(await placeOf(fresh.page)); await fresh.browser.close();
+  errs.push(...fresh.errs);
+  { const diff=(a,b,path)=>{ if(a===b) return null; if(!a||!b||typeof a!=='object'||typeof b!=='object') return path+': '+String(JSON.stringify(a)).slice(0,80)+' / '+String(JSON.stringify(b)).slice(0,80);
+      for(const k of new Set(Object.keys(a).concat(Object.keys(b)))){ const d=diff(a[k],b[k],path+'.'+k); if(d) return d; } return null; };
+    const d=diff(after.state,freshPlace.state,'place'); if(d) r2.out.push('a place after other levels differs from the same place in a fresh page: '+d); }
   console.log('  '+JSON.stringify({ ticks:r2.ticks }));
   finish('determinism: a place from its seed, a run from a save', errs, r.out.concat(r2.out).join('; '));
   await browser.close();

@@ -566,7 +566,7 @@ function feedHatcheryAt(key, boosted){
   if(feedRoom){
     h.feed=h.feed||[];
     const target=Math.max(1, Math.floor(feedRoom.tiles.length*(boosted?1.0:0.85)));
-    const shuffled=feedRoom.tiles.slice().sort(()=>rand()-0.5);
+    const shuffled=shuffle(feedRoom.tiles.slice());
     for(const t of shuffled){
       if(h.feed.length>=target) break;
       if(!h.feed.some(f=>f.x===t.x && f.y===t.y)) h.feed.push({x:t.x, y:t.y});

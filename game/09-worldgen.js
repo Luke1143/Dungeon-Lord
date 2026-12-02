@@ -188,7 +188,7 @@ function growLake(g,x,y,size){
   const cells=[[x,y]], seen=new Set([x+','+y]);
   for(let i=0;i<cells.length && cells.length<size;i++){
     const [cx,cy]=cells[i];
-    [[1,0],[-1,0],[0,1],[0,-1]].sort(()=>rand()-0.5).forEach(([dx,dy])=>{
+    shuffle([[1,0],[-1,0],[0,1],[0,-1]]).forEach(([dx,dy])=>{
       const nx=cx+dx, ny=cy+dy, k=nx+','+ny;
       if(cells.length<size && !seen.has(k) && nx>1 && ny>1 && nx<WORLD_COLS-2 && ny<WORLD_ROWS-2 && rand()<0.75){ seen.add(k); cells.push([nx,ny]); }
     });

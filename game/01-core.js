@@ -31,6 +31,14 @@ function mulberry32(a){
     return ((t^t>>>14)>>>0)/4294967296;
   };
 }
+// shuffles arr in place with rand() (Fisher-Yates) and returns it. Never shuffle with sort(()=>rand()-0.5): how often and in which order sort calls
+// its comparator is up to the browser (Firefox and Safari sort differently from Chrome, so the same seed made another map there), and Chrome's
+// optimising compiler (Maglev, Chrome 158) once let such a sort make a different number of comparisons depending on what had run before in the
+// page: the same place came out differently after other levels (December 2026)
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){ const j=Math.floor(rand()*(i+1)), t=arr[i]; arr[i]=arr[j]; arr[j]=t; }
+  return arr;
+}
 // runs fn with rand() drawing from rng (a function giving numbers in [0,1)), then puts the stream back
 function withRandom(rng,fn){ const keep=rngOverride; rngOverride=rng; try{ return fn(); } finally{ rngOverride=keep; } }
 let throneAt={ x:2, y:2 };   // centre of the throne room (top-left unless the level was mirrored, see mirrorLevel)

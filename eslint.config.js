@@ -15,6 +15,10 @@ for(const f of scripts){
   // window.X=... or globalThis.X=... anywhere (a module that hands its object out from inside its closure)
   for(const m of fs.readFileSync(path.join(__dirname,f),'utf8').matchAll(/\b(?:window|globalThis)\.([A-Za-z_$][\w$]*)\s*=(?!=)/g)) shared[m[1]]='writable';
 }
+// shuffling by sorting with a random comparator: the browser decides how often and in which order sort compares (Chrome's optimising compiler
+// once made the same place come out differently after other levels, December 2026), so the result is not the seed's alone; shuffle() instead
+const SHUFFLE_BY_SORT={ selector:"CallExpression[callee.property.name='sort'] > :function CallExpression:matches([callee.name='rand'], [callee.object.name='Math'][callee.property.name='random'])",
+  message:'Do not shuffle with sort(()=>rand()-0.5): use shuffle(arr) (game/01-core.js).' };
 module.exports=[
   { ignores:['lib/**','prototypes/**','node_modules/**','tests/out/**','docs/**'] },
   js.configs.recommended,
@@ -23,12 +27,13 @@ module.exports=[
     rules:{
       'no-redeclare':['error',{ builtinGlobals:false }],       // (every file's own top-level names are in `shared` too)
       'no-unused-vars':['error',{ vars:'local', args:'none', caughtErrors:'none' }],       // (a top-level name may be used by another file)
+      'no-restricted-syntax':['error',SHUFFLE_BY_SORT],
     } },
   // the simulation may write what is only for the look (a hit's time, the way a figure faces), but never read what the drawing sets: a decision
   // that hangs on it hangs on when the picture was drawn (strikeDir read _faceRight, December 2026)
   { files:['game/0*.js','game/1[0-7]-*.js','game/2[0-2]-*.js','creatures.js','keep.js','bosses.js','spells.js','gifts.js','terrain.js','places.js','objectives.js','weapons.js'],
     rules:{ 'no-restricted-syntax':['error',{ selector:"MemberExpression[property.name=/^(_faceRight|_sx|_sy|_moveAt|_turn|_view|_yaw8|renderX|renderY|faceYaw)$/]:not(AssignmentExpression > MemberExpression.left)",
-      message:'The simulation must not read what the drawing sets (see eslint.config.js).' }] } },
+      message:'The simulation must not read what the drawing sets (see eslint.config.js).' },SHUFFLE_BY_SORT] } },
   { files:['tests/**/*.js','tools/**/*.js','eslint.config.js'],
     languageOptions:{ ecmaVersion:'latest', sourceType:'commonjs', globals:{ ...globals.node, ...globals.browser, ...shared } },       // (tests run code in the page too)
     rules:{ 'no-unused-vars':['error',{ args:'none', caughtErrors:'none' }] } },
