@@ -1,5 +1,5 @@
 // Determinism (code review, December 2026): the simulation draws from its own stream (rand(), state.rng), a level is made from its place's seed.
-// - the same place, started twice, comes out the same (map, creatures, the simulation's stream);
+// - the same place, started again and again in one page with play between, comes out the same (map, creatures, the simulation's stream);
 // - a saved level played on twice from the same save ends in the same state (nothing the simulation does may depend on Math.random, the clock
 //   or the drawing);
 // - a tick touches no page (the panels follow the simulation once per picture, flushUI).
@@ -19,9 +19,11 @@ const { open, buildScene, finish }=require('./lib');
     setSpeed(0);
     const node=world.nodes.find(n=>n.col===0)||world.nodes[0];
     startLevel(node.id); const first=JSON.parse(saveSnapshot());
-    for(let i=0;i<30;i++) gameTick();       // (some play between, so the second start does not simply find the first one's state)
-    startLevel(node.id); const second=JSON.parse(saveSnapshot());
-    const d1=diff(first.state,second.state,'place'); if(d1) out.push('the same place came out differently: '+d1);
+    // started again and again in the same page, with some play between (it once came out differently after a few starts: a sort with a random
+    // comparator is asked a number of times that hangs on the page's history; shuffle() now)
+    for(let k=1;k<=8;k++){ for(let i=0;i<(k%3)*20;i++) gameTick();
+      startLevel(node.id); const again=JSON.parse(saveSnapshot());
+      const d1=diff(first.state,again.state,'place'); if(d1){ out.push('the same place came out differently at start '+(k+1)+': '+d1); break; } }
     return { out };
   });
   const at=await p.evaluate(buildScene);

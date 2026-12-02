@@ -104,7 +104,7 @@ function growVaults(g,count){
       if(!ok) continue;
       carveRect(g,x,y,x+w-1,y+h-1);
       const cells=[]; for(let yy=y;yy<y+h;yy++) for(let xx=x;xx<x+w;xx++) cells.push([xx,yy]);
-      cells.sort(()=>rand()-0.5).slice(0,Math.max(2,Math.floor(cells.length/3))).forEach(([xx,yy])=>{ g[yy][xx].goldPile=randInt(20,50); });
+      shuffle(cells).slice(0,Math.max(2,Math.floor(cells.length/3))).forEach(([xx,yy])=>{ g[yy][xx].goldPile=randInt(20,50); });
       break;
     }
   }
@@ -122,7 +122,7 @@ function blobCells(x,y,size){
   const cells=[[x,y]], seen=new Set([x+','+y]);
   for(let i=0;i<cells.length && cells.length<size;i++){
     const [cx,cy]=cells[i];
-    [[1,0],[-1,0],[0,1],[0,-1]].sort(()=>rand()-0.5).forEach(([dx,dy])=>{
+    shuffle([[1,0],[-1,0],[0,1],[0,-1]]).forEach(([dx,dy])=>{
       const nx=cx+dx, ny=cy+dy, k=nx+','+ny;
       if(cells.length<size && !seen.has(k) && terrainInZone(nx,ny) && rand()<0.8){ seen.add(k); cells.push([nx,ny]); }
     });
@@ -165,7 +165,7 @@ function growRuins(g,count){
         if((xx-x)%3===1 && (yy-y)%2===1 && xx>x && xx<x+w-1 && yy>y && yy<y+h-1){ t.type='bedrock'; t.natural=false; t.castle=true; }   // pillars
       }
       const free=[]; for(let yy=y;yy<y+h;yy++) for(let xx=x;xx<x+w;xx++) if(g[yy][xx].type==='floor') free.push([xx,yy]);
-      free.sort(()=>rand()-0.5);
+      shuffle(free);
       free.slice(0,3).forEach(([xx,yy])=>{ g[yy][xx].goldPile=randInt(20,45); });
       const [rx,ry]=free[3]; g[ry][rx].relic=true;
       break;

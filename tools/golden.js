@@ -3,8 +3,8 @@
 // very same state. For refactoring (the same rules in a new shape); a change of the rules changes the end state on purpose.
 //   node tools/golden.js record [dir]    plays the scenarios and writes their end states to dir (default tests/out/golden)
 //   node tools/golden.js compare [dir]   plays them again and names the first difference of each
-// A difference that does not come again on a second compare is not the change's: once a scenario (place-col4) ended differently about one run in
-// four, with no change at all, and it could not be caught (December 2026, see docs/code-review.md); tests/determinism.js guards the rest.
+// (A scenario once ended differently about one run in four with no change at all: sorts with a random comparator, see shuffle in game/01-core.js;
+// fixed in December 2026. A difference now is the change's.)
 const { open, buildScene }=require('../tests/lib'); const fs=require('fs'), path=require('path');
 const mode=process.argv[2]||'compare', dir=process.argv[3]||path.join(__dirname,'..','tests','out','golden');
 // in the page: a scenario played to its end, its state as plain data (the save, what a creature only has for the look left out)
