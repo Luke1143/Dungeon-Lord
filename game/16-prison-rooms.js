@@ -60,6 +60,7 @@ function carriable(c,cells,beds){
 function findPrisonerJob(imp){
   const cells=freePrisonSpots().size>0, beds=roomTiles('dormitory')>0;
   if(!cells && !beds) return null;
+  if(!state.creatures.some(c=>carriable(c,cells,beds))) return null;       // (nobody to carry anywhere: no search over the whole map)
   const res=bfsFind(imp.x,imp.y,(x,y)=>state.creatures.some(c=>carriable(c,cells,beds) && Math.round(c.x)===x && Math.round(c.y)===y));
   return res?{ path:res.path, target:res.target }:null;
 }

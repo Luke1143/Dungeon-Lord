@@ -3,6 +3,7 @@
 Newest version on top.
 
 ## December 2026 - Code review, stage 4 (begun): speed
+- The 3D view's collecting pass (`draw2d` with `capture`) no longer paints the ground onto a hidden canvas (the 3D view takes it from `tileInfo3d`): 4.8 ms -> 1 ms a frame, the same list of things. Job searches ask `anyTile` (or the list) first whether anything on the map could be their target: most of them found nothing and walked the whole map for every idle imp. The home-distance map is made at fixed points of the clock (`refreshHomeDistances` at the start of a tick, every 20 ticks and for a new map): before, the first one to ask made it, so a search less changed the game; with that, the shortcuts are the same bit for bit (golden).
 - `bfsFind` (game/10-map.js) searches with flat indices and typed arrays reused from call to call (a search inside a test gets its own), in the same order as before (golden: the same bit for bit). `walkableTile(t)` is the one rule for a walkable tile. A tick of the test scene: 44 ms when the review began, 11 ms now.
 
 ## December 2026 - Code review, stage 3: tables instead of branches

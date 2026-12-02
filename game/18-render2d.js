@@ -546,6 +546,10 @@ function draw2d(){
       const t=state.grid[y][x];
       const px=(x-camX)*TILE, py=(y-camY)*TILE;
 
+      // collecting for the 3D view: it takes the ground itself (tileInfo3d), so of a tile only what stands on it is collected (piles, beds,
+      // props); the painting below went onto a hidden canvas for nothing (code review, December 2026)
+      if(capture){ if(!fogSeen(t) || isHidden(x,y)) continue; }
+      else {
       if(!fogSeen(t)){ const fl=fogLook(t); if(fl.full){ ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(fullTileCanvas(fl.full,x,y),px,py,TILE,TILE); ctx.restore(); } else { ctx.fillStyle=fl.color; ctx.fillRect(px,py,TILE,TILE); } ctx.strokeStyle='rgba(0,0,0,0.4)'; ctx.strokeRect(px+0.5,py+0.5,TILE-1,TILE-1); if(t.marked||(t.fakeMarked&&disguised(x,y))){ ctx.strokeStyle=COLORS.mark; ctx.lineWidth=2; ctx.strokeRect(px+3,py+3,TILE-6,TILE-6); ctx.lineWidth=1; } continue; }
       if(isHidden(x,y)){
         ctx.fillStyle=COLORS.fog;
@@ -655,6 +659,7 @@ function draw2d(){
       if(reinforceTiles.has(key) && blinkOn(300)){ ctx.fillStyle='rgba(157,180,201,0.4)'; ctx.fillRect(px,py,TILE,TILE); }
       if(buildTiles.has(key) && blinkOn(300)){ ctx.fillStyle='rgba(92,74,46,0.55)'; ctx.fillRect(px,py,TILE,TILE); }
       if(claimTiles.has(key) && blinkOn(300)){ ctx.fillStyle='rgba(232,220,200,0.3)'; ctx.fillRect(px,py,TILE,TILE); }
+      }
       const pileIcons=tileSlotIcons(t, x, y);
       if(pileIcons.length) drawSlots(pileIcons, x, y, false);
       if(t.lairOwner!=null) drawEmoji('🛏️', x, y, false);

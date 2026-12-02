@@ -61,6 +61,10 @@ const hiddenCave=(x,y)=>inBounds(x,y)&&(state.grid[y][x].type==='floor'||state.g
 // The search for the nearest tile that passes a test, and the way there (breadth first, four neighbours in the order of neighbors(): right, left,
 // down, up). Flat indices and typed arrays reused from call to call instead of "x,y" strings, a Set and an object (code review, December 2026:
 // the search was a third of a tick); a search started inside a test gets buffers of its own. The same tiles in the same order as before.
+// whether any tile of the map passes a test: asked before a search whose target must pass it. When nothing on the whole map could be the target,
+// the search would walk every tile it can reach and find nothing, for every idle imp in every tick (most job searches ended so); a look over
+// the tiles costs a small part of that, and the answer is the same
+function anyTile(test){ for(const row of state.grid) for(const t of row) if(test(t)) return true; return false; }
 const BFS_BUF=[];
 let bfsDepth=0;
 function bfsFind(sx,sy,targetTest,opts){
@@ -280,6 +284,7 @@ function findOreHaulJob(imp){
   if(storageFreeSpace('ore')<=0){ warnStorageFull('ore'); return null; }
   clearStorageWarning('ore');
   if(!findStorageTile(imp,'ore')) return null;   // no reachable store: leave the ore lying
+  if(!anyTile(t=>t.orePile>0 && t.reserved===null)) return null;
   const test=(x,y)=>{ const t=state.grid[y][x]; return t.orePile>0 && t.reserved===null && fogSeen(t) && !enemyGround(t) && nearHome(x,y); };
   const res=bfsFind(imp.x,imp.y,test);
   if(!res) return null;
@@ -294,6 +299,7 @@ function findHaulJob(imp){
   if(computeStorageSlots('gold').length===0) return null;
   if(storageFreeSpace('gold')<=0) return null;
   if(!findStorageTile(imp,'gold')) return null;
+  if(!anyTile(t=>t.goldPile && t.reserved===null)) return null;
   const test=(x,y)=>{ const t=state.grid[y][x]; return t.goldPile && t.reserved===null && fogSeen(t) && !enemyGround(t) && nearHome(x,y); };       // only gold on own or neutral ground the player has seen, never on the enemy's (user, November 2026)
   const res=bfsFind(imp.x,imp.y,test);
   if(!res) return null;
@@ -348,6 +354,7 @@ function findClaimJob(imp){
   return bfsFind(imp.x,imp.y,test);
 }
 function findBuildJob(imp){
+  if(!anyTile(t=>t.queuedRoom && t.owned && !t.room && t.reserved===null)) return null;
   const test=(x,y)=>{
     const t=state.grid[y][x];
     return !!t.queuedRoom && t.owned && !t.room && t.reserved===null;
@@ -355,6 +362,7 @@ function findBuildJob(imp){
   return bfsFind(imp.x,imp.y,test);
 }
 function findBuildBridgeJob(imp){
+  if(!anyTile(t=>t.queuedRoom==='bridge' && t.type==='water' && t.reserved===null)) return null;
   const test=(x,y)=>{
     const t=state.grid[y][x];
     return t.queuedRoom==='bridge' && t.type==='water' && t.reserved===null;

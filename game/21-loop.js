@@ -27,11 +27,22 @@ const playerSees=c=>factionOf(c)==='evil'||!state.vis||!!state.vis[Math.round(c.
 // player's own tunnels are home at no distance (imps wade through water, and tunnels beyond it cannot be claimed: run 7 left its gold lying there);
 // caves and other open ground cost a tile each, up to HOME_REACH. A distance map over the walkable tiles, renewed every 20 ticks.
 const HOME_REACH=3;
-let homeDist=null, homeDistTick=-1, homeDistGrid=null;
+// The map is made anew at fixed points of the clock: at the start of the tick that begins each span of 20 ticks, and for a new map (gameTick,
+// refreshHomeDistances). Before, the first one to ask in a span made it, so when it was made, and so what the imps did, hung on who asked first:
+// a search less (a skipped search, a hover note) changed the game (code review, December 2026). Asked outside that plan, it is worked out and
+// not kept.
+let homeDist=null, homeDistSpan=-1, homeDistGrid=null;
+const HOME_SPAN=20;
 function homeDistances(){
-  const age=state.tickCount-homeDistTick;       // (the map of this level, made less than 20 ticks ago: after loading, the count of ticks goes back)
-  if(homeDist && homeDistGrid===state.grid && age>=0 && age<20 && homeDist.length===WORLD_ROWS*WORLD_COLS) return homeDist;
-  homeDistTick=state.tickCount; homeDistGrid=state.grid; homeDist=new Int16Array(WORLD_ROWS*WORLD_COLS).fill(99); const dq=[];
+  if(homeDist && homeDistGrid===state.grid && homeDistSpan===Math.floor(state.tickCount/HOME_SPAN) && homeDist.length===WORLD_ROWS*WORLD_COLS) return homeDist;
+  return computeHomeDist();
+}
+function refreshHomeDistances(){
+  if(homeDist && homeDistGrid===state.grid && homeDistSpan===Math.floor(state.tickCount/HOME_SPAN) && homeDist.length===WORLD_ROWS*WORLD_COLS) return;
+  homeDist=computeHomeDist(); homeDistSpan=Math.floor(state.tickCount/HOME_SPAN); homeDistGrid=state.grid;
+}
+function computeHomeDist(){
+  const homeDist=new Int16Array(WORLD_ROWS*WORLD_COLS).fill(99), dq=[];
   for(let yy=0;yy<WORLD_ROWS;yy++) for(let xx=0;xx<WORLD_COLS;xx++) if(state.grid[yy][xx].owned){ homeDist[yy*WORLD_COLS+xx]=0; dq.push([xx,yy]); }
   const free=t=>t.owned||t.dugBy==='evil'||(t.type==='water'&&!t.lava)||t.room==='bridge';
   while(dq.length){ const [qx,qy]=dq.shift(), d=homeDist[qy*WORLD_COLS+qx];
@@ -65,6 +76,7 @@ function gameTick(){
   if(state.arena){ arenaTick(); return; }       // arena.js: the creature arena has its own, lean tick
   if(state.war && state.war.over){ uiDirty.hud=true; return; }
   state.tickCount++;
+  refreshHomeDistances();       // (at a fixed point of the tick, see homeDistances)
   state.imps.slice().forEach(i=>guard('imp '+(i.state||''),tickImp,i));
   state.creatures.slice().forEach(c=>guard('creature '+(c.kind||'')+' '+(c.state||''),tickCreature,c));
   if(state.tickCount%5===0) guard('arrivals',noteArrivals);
