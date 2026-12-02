@@ -38,10 +38,10 @@ function createHero(kind, x, y, id){
 function tickHero(c){
   { const ft=state.grid[c.y][c.x]; if(ft.type==='floor' && !ft.owned && !ft.enemy && !ft.room) ft.enemy=true; }   // heroes take the ground they stand on
   if(c.path && c.path.length){ stepAlong(c); return; }
-  if(c.guardRoot){ if(keepGuardRoot(c)) return; }
-  if(c.post){ if(keepGarrison(c)) return; }
-  if(c.scout&&state.banners&&state.banners.good) c.scout=null;       // a banner is up: the scout joins the march
-  if(c.scout){ heroScout(c); return; }
+  decide(c,'hero');       // a root to guard, a post to keep, scouting, marching to the banner: the desires (game/13b-desires.js)
+}
+// a hero marches to its side's banner (the hero's last deed: it always does something)
+function heroMarch(c){
   // the good side knows only what it has seen (user, November 2026): a hero marches to its side's banner, not to a throne room it never saw
   const b=state.banners&&state.banners.good;
   if(!b){ if(state.keep){ const t=heroSpawnTiles()[0]; if(t) c.post={ x:t.x+randInt(-1,1), y:t.y+randInt(-1,1) }; } c.state='returning'; return; }       // no banner: back to the portal

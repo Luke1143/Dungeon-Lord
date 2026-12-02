@@ -31,18 +31,8 @@ function tickWarlock(w){
     return;
   }
 
-  if((w.owedWages||0)>0){
-    if(w.wageCheckCooldown>0){ w.wageCheckCooldown--; }
-    else {
-      const dest=findStorageWithGold(w);
-      if(dest){
-        w.state='collectingWage'; w.path=dest.path;
-        if(!w.path.length){ w.path=[]; }
-        return;
-      }
-      w.wageCheckCooldown=randInt(30,60);
-    }
-  }
+  if((w.owedWages||0)>0 && w.wageCheckCooldown>0) w.wageCheckCooldown--;       // (asked the till a while ago: waits before it asks again)
+  else if(decide(w,'wage')) return;       // owed wages: go and get them (the desires, game/13b-desires.js)
 
   if(tickLeisure(w, WARLOCK_SPEED)) return;
 

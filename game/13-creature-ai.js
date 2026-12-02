@@ -303,10 +303,11 @@ function tickAntics(c){
     c.anticTimer--; if(c.anticTimer<=0){ c.state='wandering'; c.anticIcon=null; }
     return true;
   }
-  if(c.state!=='wandering' || (c.path&&c.path.length) || c.fightTarget || rand()>ANTIC_CHANCE) return false;
-  const opts=ANTICS.filter(a=>!a.kinds||a.kinds.includes(c.kind));
-  let sum=0; opts.forEach(a=>sum+=a.weight); let r=rand()*sum, pick=opts[0];
-  for(const a of opts){ r-=a.weight; if(r<=0){ pick=a; break; } }
+  if(c.state!=='wandering' || (c.path&&c.path.length) || c.fightTarget) return false;
+  return !!decide(c,'antics');       // now and then one is drawn by lot (the desires, game/13b-desires.js: TUNING.measures.antics)
+}
+// begins an antic (a deed of the desires): true when it began
+function doAntic(c,pick){
   if(pick.follow){
     const fr=friendsOf(c).filter(o=>!o.held&&!o.unconscious&&Math.abs(o.x-c.x)+Math.abs(o.y-c.y)<=14&&(o.state==='wandering'||o.state==='antic'));
     if(!fr.length) return false;

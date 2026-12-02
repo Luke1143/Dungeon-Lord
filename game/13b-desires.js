@@ -16,12 +16,16 @@ const TUNING={
     sleep: { value:c=>c.energy/ENERGY_MAX, curve:[[0,1],[ENERGY_SEEK_THRESHOLD/ENERGY_MAX,1],[ENERGY_SEEK_THRESHOLD/ENERGY_MAX+DESIRE_STEP,0],[1,0]] },
     drive: { value:()=>1, curve:[[0,1],[1,1]] },       // what a creature does of its own accord when nothing presses (its work, its pastimes)
     lost:  { value:c=>isLost(c)?0:1, curve:[[0,1],[1,0]] },       // hungry or tired and knowing no room for it (the memory)
+    wage:  { value:c=>(c.owedWages||0)>0?0:1, curve:[[0,1],[1,0]] },       // wages owed to it
   },
   // the decision points and their deeds, best first (the order counts where scores are equal)
   points:{
     needs:['eat','sleep','explore'],                                                                  // a free, awake creature (tickCreatureNeeds)
     food:['meal','chicken','carrion'],                                                       // what a hungry one eats: what the rooms offer (ROOM_OFFERS), and corpses
     free:['idea','research','arena','gear','forge','smelter','drill','leisure'],          // the horde when nothing else holds it (tickWarlock)
+    wage:['wage'],                                                                  // the horde, owed wages (tickWarlock, before its free time)
+    hero:['guard','garrison','scout','march'],                                      // a hero with no way to walk (tickHero)
+    // antics: the small things a free creature does (ANTICS, game/13-creature-ai.js; they register below)
   },
   deeds:{
     eat:     { need:'hunger', weight:1 },
@@ -38,10 +42,16 @@ const TUNING={
     smelter: { need:'drive',  weight:50 },        // work at the smelter (likewise)
     drill:   { need:'drive',  weight:40 },        // training at a dummy, guarding a post
     leisure: { need:'drive',  weight:30 },        // a pastime
+    wage:    { need:'wage',   weight:1 },         // to the till for the wages owed
+    guard:   { need:'drive',  weight:4 },         // a hero bound to a root guards it (keepGuardRoot)
+    garrison:{ need:'drive',  weight:3 },         // a hero with a post keeps it (keepGarrison)
+    scout:   { need:'drive',  weight:2 },         // a scout looks about while no banner is up (heroScout)
+    march:   { need:'drive',  weight:1 },         // to its side's banner, or back to the portal (heroMarch)
   },
   // how a point weighs what it measures (mode 'best': every deed that finds a target is scored with its way and crowd, the best is done; without
   // a measure the deeds are tried by score and the first that can be done is done); the imps' work registers here (game/17-imps.js)
-  measures:{ food:{ mode:'best', dist:1, crowd:0 } },
+  // mode 'lottery': one deed is drawn, each with a chance as its score (and the draw happens at all with the chance `chance`)
+  measures:{ food:{ mode:'best', dist:1, crowd:0 }, antics:{ mode:'lottery', chance:ANTIC_CHANCE } },
   // what a creature of the horde knows: the rooms it has seen (within `radius` tiles, every `every` ticks) or been told of (`share`: when two
   // chat they tell each other). Food, beds and the deeds of rooms count only known rooms; who needs a room it knows of none goes exploring.
   // Imps know the whole dungeon (they work the player's marks), heroes have their own ways. on:false: everyone knows every room (as before).
@@ -68,6 +78,7 @@ function deedScore(c,id){
 function decide(c,pointId){
   const M=TUNING.measures[pointId];
   if(M && M.mode==='best') return decideBest(c,pointId,M);
+  if(M && M.mode==='lottery') return decideLottery(c,pointId,M);
   const ids=TUNING.points[pointId], scored=[];
   for(let i=0;i<ids.length;i++){ const s=deedScore(c,ids[i]); if(s>0) scored.push([ids[i],s,i]); }
   scored.sort((a,b)=>b[1]-a[1]||a[2]-b[2]);
@@ -106,6 +117,18 @@ function decideBest(c,pointId,M){
   if(M.job){ c.jobKind=best.id; c.jobAt={ x:best.at.x, y:best.at.y }; }       // (the imps: what they are at, for the crowd of others)
   c._why={ tick:state.tickCount, point:pointId, deed:best.id, tried };
   return best.id;
+}
+// a draw: with the chance M.chance at all, then one deed by lot, each as likely as its score (the antics: what a free creature does for a while)
+function decideLottery(c,pointId,M){
+  if(M.chance!==undefined && rand()>M.chance) return null;
+  const ids=TUNING.points[pointId], opts=[]; let sum=0;
+  for(const id of ids){ const s=deedScore(c,id); if(s>0){ opts.push([id,s]); sum+=s; } }
+  if(!opts.length) return null;
+  let r=rand()*sum, pick=opts[0];
+  for(const o of opts){ r-=o[1]; if(r<=0){ pick=o; break; } }
+  const done=DEEDS[pick[0]](c);
+  c._why={ tick:state.tickCount, point:pointId, deed:done?pick[0]:null, tried:[[pick[0],Math.round(100*pick[1]/sum)+' %',done?'done':'-']] };
+  return done ? pick[0] : null;
 }
 // What the rooms offer: the deeds a room of that kind makes possible (a new room that eases a need: an entry here and its deeds). The desires
 // read it for what a creature knows (game/13b, memory) and to tell which rooms a deed needs.
@@ -214,9 +237,21 @@ const DEEDS={
   },
   drill:c=> tryDrill(c),
   leisure:c=> tryLeisure(c, WARLOCK_SPEED),
+  wage:c=>{ const dest=findStorageWithGold(c); if(!dest){ c.wageCheckCooldown=randInt(30,60); return false; } c.state='collectingWage'; c.path=dest.path; return true; },
+  guard:c=> !!c.guardRoot && keepGuardRoot(c),
+  garrison:c=> !!c.post && keepGarrison(c),
+  scout:c=>{ if(c.scout && state.banners && state.banners.good) c.scout=null;       // a banner is up: the scout joins the march
+    if(!c.scout) return false; heroScout(c); return true; },
+  march:c=>{ heroMarch(c); return true; },
 };
+// the antics (ANTICS, game/13-creature-ai.js) are the deeds of the point 'antics', drawn by lot with their weights
+ANTICS.forEach(A=>{ if(TUNING.deeds[A.id]) throw new Error('antic '+A.id+': a deed of that name exists');
+  TUNING.deeds[A.id]=A.kinds ? { need:'drive', weight:A.weight, only:A.kinds } : { need:'drive', weight:A.weight }; DEEDS[A.id]=c=>doAntic(c,A); });
+TUNING.points.antics=ANTICS.map(A=>A.id);
 // the weighing as a line for the inspector: "Arena 80 · Freizeit 30 ✓"
-const DEED_LABELS={ explore:'Erkunden', meal:'Mahlzeit', chicken:'Huhn', carrion:'Aas', eat:'Essen', sleep:'Schlafen', idea:'Idee aufschreiben', research:'Forschen', arena:'Arena', gear:'Ausrüstung holen', forge:'Schmiede', smelter:'Schmelze', drill:'Üben und Wachen', leisure:'Freizeit',
+const DEED_LABELS={ wage:'Lohn holen', guard:'Wurzel bewachen', garrison:'Posten halten', scout:'Kundschaften', march:'Zum Banner',
+  look:'Umschauen', yawn:'Gähnen', ponder:'Grübeln', hum:'Summen', howl:'Heulen', sniff:'Schnüffeln', scuttle:'Huschen', polish:'Polieren', chat:'Plaudern',
+  quarrel:'Streiten', follow:'Folgen', flex:'Muskeln zeigen', snicker:'Kichern', rattle:'Klappern', explore:'Erkunden', meal:'Mahlzeit', chicken:'Huhn', carrion:'Aas', eat:'Essen', sleep:'Schlafen', idea:'Idee aufschreiben', research:'Forschen', arena:'Arena', gear:'Ausrüstung holen', forge:'Schmiede', smelter:'Schmelze', drill:'Üben und Wachen', leisure:'Freizeit',
   prisoner:'Gefangenen tragen', gold:'Gold holen', dig:'Graben', build:'Bauen', bridge:'Brücke bauen', ore:'Erz holen', iron:'Eisen holen', smelt:'Erz zur Schmelze', claim:'Erobern', corpse:'Leiche tragen', item:'Gegenstand holen', reinforce:'Verstärken', gem:'Diamanten graben' };
 // the lines with a line break before each, or nothing (for the inspector's texts): the weighing, and what it knows
 const whyPart=c=>{ const l=whyLine(c), m=memoryLine(c); return (l?'\n'+l:'')+(m?'\n'+m:''); };
