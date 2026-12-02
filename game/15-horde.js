@@ -46,74 +46,7 @@ function tickWarlock(w){
 
   if(tickLeisure(w, WARLOCK_SPEED)) return;
 
-  if(w.state==='wandering'){
-    // Idee im Kopf? Dann nichts wie zurueck an den Schreibtisch.
-    if(w.kind==='warlock' && w.pendingTopic && !(w.shelfWait>state.tickCount)){
-      const dest=findAnyLibraryTile(w);
-      if(dest){
-        w.state='headingToLibrary'; w.path=dest.path;
-        if(!w.path.length){ w.state='writing'; w.writeProgress=0; }
-      }
-      return;
-    }
-    // Is there anything left to research at all? Else the day is done.
-    if(w.kind==='warlock' && anyResearchLeft() && !w.pendingTopic){       // (an idea waiting for a shelf stays in his head: no new one over it)
-      const dest=findAnyLibraryTile(w);
-      if(dest){
-        w.state='headingToLibrary'; w.path=dest.path;
-        if(!w.path.length){ w.state='atLibrary'; w.lookTimer=randInt(LOOK_AROUND_TICKS_MIN,LOOK_AROUND_TICKS_MAX); }
-        return;
-      }
-    }
-    // Creatures fond of fighting step onto a pedestal of their own accord
-    if(creatureLovesCombat(w) && !w.arenaKey){
-      for(const room of activeArenas()){
-        const a=getArena(room);
-        if(a.fighters[0] && a.fighters[1]) continue;
-        const lay=arenaLayout(room);
-        const slot=a.fighters[0] ? 1 : 0;
-        const res=bfsFind(w.x, w.y, (x,y)=> x===lay.podiums[slot].x && y===lay.podiums[slot].y);
-        if(res){
-          w.path=res.path; w.state='goingToArena'; w.arenaTarget={room:arenaKey(room), slot};
-          return;
-        }
-      }
-    }
-    // Liegt brauchbare Ausruestung herum? Die nimmt er gerne mit.
-    const gear=findGearPickup(w);
-    if(gear){
-      const it=state.looseItems.find(i=>i.x===gear.target.x && i.y===gear.target.y && i.kind==='equipment');
-      if(it){
-        it.reservedBy=w.id;
-        w.state='fetchingGear'; w.path=gear.path; w.gearTile=gear.target;
-        return;
-      }
-    }
-    // Hated work is NOT taken on willingly: only by the pick-up spell
-    const forgeJob = willWorkVoluntarily(w,'forge') ? findForgeWork(w) : null;
-    if(forgeJob){
-      const f=getForge(forgeJob.room);
-      f.workers=f.workers||[];
-      f.workers.push({ id:w.id, station:forgeJob.station });
-      w.forgeKey=forgeJob.key; w.forgeStation=forgeJob.station; w.forgeType=forgeJob.type; w.forgeProgress=0;
-      w.path=forgeJob.path;
-      w.state = w.path.length ? 'goingToForge' : 'forgeWork';
-      return;
-    }
-    const work = willWorkVoluntarily(w,'smelter') ? findSmelterWork(w) : null;
-    if(work){
-      const s=getSmelter(work.room);
-      s.workers[work.station].push(w.id);
-      w.smelterKey=work.key; w.smelterStation=work.station;
-      w.path=work.path;
-      w.state = w.path.length ? 'goingToSmelter' : 'smelterWork';
-      return;
-    }
-    if(tryDrill(w)) return;
-    // Sonst: Freizeit
-    if(tryLeisure(w, WARLOCK_SPEED)) return;
-    return;
-  }
+  if(w.state==='wandering'){ decide(w,'free'); return; }       // what to do now: the desires (game/13b-desires.js, TUNING)
 
   if(w.state==='goingToArena'){
     stepAlong(w);

@@ -22,6 +22,7 @@ Browser game. `index.html` holds the page and loads the scripts in order; the le
 - New creatures through `createCreature` (game/08), how a kind thinks in `BRAINS` (game/13), what a tile offers and does in `RECIPES` (game/07), lasting effects in `TIMED_EFFECTS` (game/13). The simulation never reads what the drawing sets (ESLint checks).
 - A change that should not change the game (a refactor): `node tools/golden.js record` before, `compare` after.
 - Never sort with a random comparator (`sort(()=>rand()-0.5)`): use `shuffle()` (ESLint checks).
+- What a creature chooses to do goes through the desires (`decide`, `TUNING`, game/13b-desires.js; how to tune: `docs/desires.md`, measure with `tools/tune.js`). Behaviour is tuned there, by numbers, not by new branches.
 
 ## Roadmap
 Gesamtbild und Ausbaustufen stehen in `docs/design.md` (zuerst lesen). Kurzfassung:

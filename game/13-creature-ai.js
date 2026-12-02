@@ -248,12 +248,7 @@ function tickCreatureNeeds(c, speed){
 
   // Free and awake: needs come before its own business (except at the guard post with the "keep" switch)
   if(c.state==='guarding' && c.keptAtPost) return false;
-  if(c.needsFood && c.hunger<=HUNGER_SEEK_THRESHOLD){
-    if(nudgeEat(c)) return true;
-  }
-  if(c.energy<=ENERGY_SEEK_THRESHOLD){
-    if(nudgeSleep(c)) return true;
-  }
+  if(decide(c,'needs')) return true;       // eat, sleep: the desires (game/13b-desires.js, TUNING)
   return tickAntics(c);
 }
 

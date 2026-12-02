@@ -1,0 +1,125 @@
+// Dungeon Lord, the level game: desires, how a creature chooses what to do (a utility AI, code review stage 6, December 2026).
+// (A file of game/: the files load one after another and share their names.)
+//
+// A creature feels NEEDS: each turns one of its values into an urgency from 0 to 1 by a CURVE (points [value, urgency], straight lines between;
+// hunger: how full it is, 1 = full). It knows DEEDS: each eases one need and has a WEIGHT. At a decision point the deeds of that point get the
+// score weight x urgency of their need; the creature tries them from the best score down, and the first that can be done is done (a deed that
+// finds nothing to do, no food, no free pedestal, gives way to the next). A score of 0 is never tried.
+// Every number is in TUNING; a kind may have its own (TUNING.kinds[kind]: a factor on a deed's weight, a curve of its own for a need).
+// The defaults are the rules the game had before (thresholds and a fixed order: tools/golden.js found them the same bit for bit); turning a
+// number changes only what that number is about. tools/tune.js measures what a change does (how the creatures spend their time).
+// Why a creature did what it did is kept on it (c._why, not saved) and shown by the inspector.
+const DESIRE_STEP=1e-9;       // (a step in a curve: the urgency jumps between t and t+DESIRE_STEP, so a threshold acts as it did: value <= t)
+const TUNING={
+  needs:{
+    hunger:{ value:c=>c.needsFood ? c.hunger/HUNGER_MAX : NaN, curve:[[0,1],[HUNGER_SEEK_THRESHOLD/HUNGER_MAX,1],[HUNGER_SEEK_THRESHOLD/HUNGER_MAX+DESIRE_STEP,0],[1,0]] },
+    sleep: { value:c=>c.energy/ENERGY_MAX, curve:[[0,1],[ENERGY_SEEK_THRESHOLD/ENERGY_MAX,1],[ENERGY_SEEK_THRESHOLD/ENERGY_MAX+DESIRE_STEP,0],[1,0]] },
+    drive: { value:()=>1, curve:[[0,1],[1,1]] },       // what a creature does of its own accord when nothing presses (its work, its pastimes)
+  },
+  // the decision points and their deeds, best first (the order counts where scores are equal)
+  points:{
+    needs:['eat','sleep'],                                                                  // a free, awake creature (tickCreatureNeeds)
+    free:['idea','research','arena','gear','forge','smelter','drill','leisure'],          // the horde when nothing else holds it (tickWarlock)
+  },
+  deeds:{
+    eat:     { need:'hunger', weight:1 },
+    sleep:   { need:'sleep',  weight:1 },
+    idea:    { need:'drive',  weight:100, only:['warlock'] },       // a warlock with an idea goes to write it down (only: the kinds it is for)
+    research:{ need:'drive',  weight:90, only:['warlock'] },        // a warlock looks for something to study
+    arena:   { need:'drive',  weight:80 },        // who loves fighting steps onto a free pedestal
+    gear:    { need:'drive',  weight:70 },        // useful gear lying about is fetched
+    forge:   { need:'drive',  weight:60 },        // work at the forge (not if the creature hates it)
+    smelter: { need:'drive',  weight:50 },        // work at the smelter (likewise)
+    drill:   { need:'drive',  weight:40 },        // training at a dummy, guarding a post
+    leisure: { need:'drive',  weight:30 },        // a pastime
+  },
+  kinds:{},       // e.g. ork:{ deeds:{ arena:1.5 }, needs:{ hunger:{ curve:[...] } } }: a factor on a deed's weight, a curve of its own
+};
+// the urgency of a need for a creature: its value through the curve (no value, e.g. one who never eats: no urgency)
+function urgency(c,needId){
+  const N=TUNING.needs[needId]; if(!N) return 0;
+  const own=TUNING.kinds[c.kind] && TUNING.kinds[c.kind].needs && TUNING.kinds[c.kind].needs[needId];
+  const v=N.value(c), pts=(own&&own.curve)||N.curve;
+  if(!Number.isFinite(v)) return 0;
+  if(v<=pts[0][0]) return pts[0][1];
+  for(let i=1;i<pts.length;i++){ const [x1,y1]=pts[i], [x0,y0]=pts[i-1]; if(v<=x1) return x1===x0 ? y1 : y0+(y1-y0)*(v-x0)/(x1-x0); }
+  return pts[pts.length-1][1];
+}
+function deedScore(c,id){
+  const D=TUNING.deeds[id], k=TUNING.kinds[c.kind], f=k && k.deeds && k.deeds[id];
+  if(D.only && !D.only.includes(c.kind)) return 0;
+  return D.weight*(f===undefined?1:f)*urgency(c,D.need);
+}
+// a decision: the deeds of the point by score, the first that can be done is done. Returns the deed done (or 'held', a deed that holds the
+// creature without doing anything this tick), else null. The weighing is kept on the creature (c._why) for the inspector.
+function decide(c,pointId){
+  const ids=TUNING.points[pointId], scored=[];
+  for(let i=0;i<ids.length;i++){ const s=deedScore(c,ids[i]); if(s>0) scored.push([ids[i],s,i]); }
+  scored.sort((a,b)=>b[1]-a[1]||a[2]-b[2]);
+  const tried=[];
+  for(const [id,s] of scored){
+    const r=DEEDS[id](c);
+    tried.push([id,Math.round(s*100)/100,r?'done':'-']);
+    if(r){ c._why={ tick:state.tickCount, point:pointId, deed:id, tried }; return r===true?id:r; }
+  }
+  if(scored.length) c._why={ tick:state.tickCount, point:pointId, deed:null, tried };
+  return null;
+}
+// What each deed does: try it, and say whether it was done (true), holds the creature this tick ('held'), or found nothing (false).
+const DEEDS={
+  eat:c=> nudgeEat(c),
+  sleep:c=> nudgeSleep(c),
+  idea:c=>{       // an idea in its head: back to the desk (and nothing else this tick, even when no desk is reached)
+    if(c.kind!=='warlock' || !c.pendingTopic || c.shelfWait>state.tickCount) return false;
+    const dest=findAnyLibraryTile(c);
+    if(dest){ c.state='headingToLibrary'; c.path=dest.path; if(!c.path.length){ c.state='writing'; c.writeProgress=0; } }
+    return 'held';
+  },
+  research:c=>{       // anything left to research at all? (an idea waiting for a shelf stays in its head: no new one over it)
+    if(c.kind!=='warlock' || !anyResearchLeft() || c.pendingTopic) return false;
+    const dest=findAnyLibraryTile(c); if(!dest) return false;
+    c.state='headingToLibrary'; c.path=dest.path;
+    if(!c.path.length){ c.state='atLibrary'; c.lookTimer=randInt(LOOK_AROUND_TICKS_MIN,LOOK_AROUND_TICKS_MAX); }
+    return true;
+  },
+  arena:c=>{
+    if(!creatureLovesCombat(c) || c.arenaKey) return false;
+    for(const room of activeArenas()){
+      const a=getArena(room); if(a.fighters[0] && a.fighters[1]) continue;
+      const lay=arenaLayout(room), slot=a.fighters[0] ? 1 : 0;
+      const res=bfsFind(c.x, c.y, (x,y)=> x===lay.podiums[slot].x && y===lay.podiums[slot].y);
+      if(res){ c.path=res.path; c.state='goingToArena'; c.arenaTarget={ room:arenaKey(room), slot }; return true; }
+    }
+    return false;
+  },
+  gear:c=>{
+    const gear=findGearPickup(c); if(!gear) return false;
+    const it=state.looseItems.find(i=>i.x===gear.target.x && i.y===gear.target.y && i.kind==='equipment'); if(!it) return false;
+    it.reservedBy=c.id; c.state='fetchingGear'; c.path=gear.path; c.gearTile=gear.target;
+    return true;
+  },
+  forge:c=>{       // hated work is NOT taken on willingly: only by the pick-up spell
+    const job=willWorkVoluntarily(c,'forge') ? findForgeWork(c) : null; if(!job) return false;
+    const f=getForge(job.room); f.workers=f.workers||[]; f.workers.push({ id:c.id, station:job.station });
+    c.forgeKey=job.key; c.forgeStation=job.station; c.forgeType=job.type; c.forgeProgress=0;
+    c.path=job.path; c.state=c.path.length ? 'goingToForge' : 'forgeWork';
+    return true;
+  },
+  smelter:c=>{
+    const work=willWorkVoluntarily(c,'smelter') ? findSmelterWork(c) : null; if(!work) return false;
+    getSmelter(work.room).workers[work.station].push(c.id);
+    c.smelterKey=work.key; c.smelterStation=work.station;
+    c.path=work.path; c.state=c.path.length ? 'goingToSmelter' : 'smelterWork';
+    return true;
+  },
+  drill:c=> tryDrill(c),
+  leisure:c=> tryLeisure(c, WARLOCK_SPEED),
+};
+// the weighing as a line for the inspector: "Arena 80 · Freizeit 30 ✓"
+const DEED_LABELS={ eat:'Essen', sleep:'Schlafen', idea:'Idee aufschreiben', research:'Forschen', arena:'Arena', gear:'Ausrüstung holen', forge:'Schmiede', smelter:'Schmelze', drill:'Üben und Wachen', leisure:'Freizeit' };
+// the line with a line break before it, or nothing (for the inspector's texts)
+const whyPart=c=>{ const l=whyLine(c); return l?'\n'+l:''; };
+function whyLine(c){
+  const w=c._why; if(!w || state.tickCount-w.tick>200) return '';
+  return 'Abwägung: '+w.tried.map(([id,s,r])=>(DEED_LABELS[id]||id)+' '+s+(r==='done'?' ✓':'')).join(' · ');
+}

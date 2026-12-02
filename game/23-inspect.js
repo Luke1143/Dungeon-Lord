@@ -219,19 +219,19 @@ function selectCreature(sel){
     setInspect(`${imp.name} (Imp) — ${imp.flavor}\n${statBlock(imp)}${abilityLine}\n${impActivityLabel(imp)}`);
   } else if(sel.kind==='fly'){
     const fly=sel.obj;
-    setInspect(`Fliege — ernährt sich von Dreck und Unrat.\n${statBlock(fly)}\n${flyMoodLabel(fly)}\n${flyActivityLabel(fly)}`);
+    setInspect(`Fliege — ernährt sich von Dreck und Unrat.\n${statBlock(fly)}\n${flyMoodLabel(fly)}\n${flyActivityLabel(fly)}${whyPart(fly)}`);
   } else if(sel.kind==='beetle'){
     const b=sel.obj;
-    setInspect(`Käfer — dicke Chitinpanzerung, dafür langsam. Meidet Wasser.\n${statBlock(b)}\n${flyMoodLabel(b)}\n${flyActivityLabel(b)}`);
+    setInspect(`Käfer — dicke Chitinpanzerung, dafür langsam. Meidet Wasser.\n${statBlock(b)}\n${flyMoodLabel(b)}\n${flyActivityLabel(b)}${whyPart(b)}`);
   } else if(sel.kind==='hound'){
     const h=sel.obj;
-    setInspect(`Höllenhund — der beste aller guten Jungs. Schnell, aber zerbrechlich.\n${statBlock(h)}\n${flyMoodLabel(h)}\n${flyActivityLabel(h)}\nLenkt arbeitende Humanoide ab und will gekrault werden.`);
+    setInspect(`Höllenhund — der beste aller guten Jungs. Schnell, aber zerbrechlich.\n${statBlock(h)}\n${flyMoodLabel(h)}\n${flyActivityLabel(h)}\nLenkt arbeitende Humanoide ab und will gekrault werden.${whyPart(h)}`);
   } else if(sel.kind==='warlock'){
     const w=sel.obj;
     let wageLine='';
     if((w.owedWages||0)>0) wageLine=`\nAusstehender Lohn: ${gd(w.owedWages)} Gold (${w.lastPayslip||'—'}) — wartet ungeduldig darauf.`;
     else if(w.earnedWage) wageLine=`\nLohnzettel bisher: ${wageBreakdown(w)} = ${gd(creatureWage(w))} Gold`;
-    setInspect(`${w.name} (Warlock) — liebt Wissen und Magie, hasst Handwerksarbeit.\n${statBlock(w)}${wageLine}\n${flyMoodLabel(w)}\n${warlockActivityLabel(w)}`);
+    setInspect(`${w.name} (Warlock) — liebt Wissen und Magie, hasst Handwerksarbeit.\n${statBlock(w)}${wageLine}\n${flyMoodLabel(w)}\n${warlockActivityLabel(w)}${whyPart(w)}`);
   } else if(sel.kind==='corpse'){
     setInspect('Die Überreste einer verhungerten Kreatur — andere hungrige Bestien könnten sich hieran satt fressen.');
   } else if(sel.kind==='looseItem'){

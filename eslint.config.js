@@ -30,7 +30,7 @@ module.exports=[
     } },
   // the simulation may write what is only for the look (a hit's time, the way a figure faces), but never read what the drawing sets: a decision
   // that hangs on it hangs on when the picture was drawn (strikeDir read _faceRight, December 2026)
-  { files:['game/0*.js','game/1[0-7]-*.js','game/2[0-2]-*.js','creatures.js','keep.js','bosses.js','spells.js','gifts.js','terrain.js','places.js','objectives.js','weapons.js'],
+  { files:['game/0*.js','game/1[0-7]-*.js','game/13b-*.js','game/2[0-2]-*.js','creatures.js','keep.js','bosses.js','spells.js','gifts.js','terrain.js','places.js','objectives.js','weapons.js'],
     rules:{ 'no-restricted-syntax':['error',NO_RANDOM_SORT,{ selector:"MemberExpression[property.name=/^(_faceRight|_sx|_sy|_moveAt|_turn|_view|_yaw8|renderX|renderY|faceYaw)$/]:not(AssignmentExpression > MemberExpression.left)",
       message:'The simulation must not read what the drawing sets (see eslint.config.js).' }] } },
   { files:['tests/**/*.js','tools/**/*.js','eslint.config.js'],

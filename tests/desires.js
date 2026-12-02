@@ -1,0 +1,41 @@
+// Desires (game/13b-desires.js): the curves give the urgency they draw; a deed's weight and a kind's factor decide the order the deeds are tried in;
+// a deed that finds nothing gives way to the next; the weighing is kept (c._why) and shown by the inspector. (That the defaults are the old
+// rules was checked once with tools/golden.js; tests/determinism.js keeps the rest from drifting.)
+// Usage: NODE_PATH=$(npm root -g) node tests/desires.js
+const { open, buildScene, finish }=require('./lib');
+(async()=>{
+  const { browser, page:p, errs }=await open();
+  await p.click('#menuNew'); await p.waitForTimeout(400);
+  await p.evaluate(buildScene);
+  const r=await p.evaluate(()=>{
+    setSpeed(0); const bad=[], keep=JSON.stringify({ deeds:TUNING.deeds, kinds:TUNING.kinds });
+    const ork=state.creatures.find(c=>c.kind==='ork');
+    // the hunger curve: a step at the threshold (eat at or below it, not above)
+    ork.hunger=HUNGER_SEEK_THRESHOLD; if(urgency(ork,'hunger')!==1) bad.push('hunger at the threshold: urgency '+urgency(ork,'hunger'));
+    ork.hunger=HUNGER_SEEK_THRESHOLD+1; if(urgency(ork,'hunger')!==0) bad.push('hunger above the threshold: urgency '+urgency(ork,'hunger'));
+    // a curve of the ork's own, straight between its points
+    TUNING.kinds.ork={ needs:{ hunger:{ curve:[[0,1],[1,0]] } } }; ork.hunger=HUNGER_MAX/4;
+    if(Math.abs(urgency(ork,'hunger')-0.75)>1e-9) bad.push('own curve: urgency '+urgency(ork,'hunger')+' instead of 0.75');
+    // the order: by weight; a kind's factor puts leisure before the arena for the ork
+    TUNING.kinds={}; const tried=[]; const real=Object.assign({},DEEDS);
+    for(const id of TUNING.points.free) DEEDS[id]=c=>{ tried.push(id); return id==='drill'; };       // (stand-ins: only drill can be done)
+    ork.state='wandering'; decide(ork,'free');
+    if(tried.join()!=='arena,gear,forge,smelter,drill') bad.push('order by weight (idea and research are for warlocks only): '+tried.join());
+    if(!ork._why||ork._why.deed!=='drill') bad.push('the deed done is not kept: '+JSON.stringify(ork._why));
+    tried.length=0; TUNING.kinds.ork={ deeds:{ leisure:4 } }; decide(ork,'free');
+    if(tried[0]!=='leisure') bad.push('a kind\'s factor did not put leisure first: '+tried.join());
+    Object.assign(DEEDS,real);
+    // the inspector shows the weighing
+    TUNING.kinds={}; Object.assign(TUNING,JSON.parse(keep));
+    ork.state='wandering'; ork.hunger=HUNGER_MAX; ork.energy=ENERGY_MAX; decide(ork,'free');
+    const line=whyLine(ork); if(!/^Abwägung: /.test(line)) bad.push('no weighing for the inspector: '+line);
+    selectCreature({ kind:'warlock', obj:ork });
+    return { bad, line };
+  });
+  await p.waitForTimeout(300);
+  const shown=await p.evaluate(()=>document.body.innerText.includes(Tr('Abwägung'))||document.body.innerText.includes('Weighing'));
+  if(!shown) r.bad.push('the inspector does not show the weighing');
+  console.log('  '+r.line);
+  finish('desires: curves, weights, kinds, the weighing shown', errs, r.bad.join('; '));
+  await browser.close();
+})();
