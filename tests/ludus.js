@@ -108,7 +108,7 @@ const { open, finish }=require('./lib');
         arenaBetray(side(0),side(1)); if(!areHostile(side(0),side(1))||!(st2.arena.betrayals||[]).length) bad('betrayal did not break the pact');
         st2.creatures.filter(c=>arenaTeamOf(c)>1).forEach(c=>{ c.unconscious=true; }); st2.arena.pacts=[[0,1]]; if(!areHostile(side(0),side(1))) bad('allies alone did not fight it out'); }); }
       o.members=[ludus.team[0].id]; ludus.arenaOffers=null;
-      const keep=ludus.team.map(m=>JSON.stringify(m)); out.ffa=fight(o); out.ffaText=ludusResultText; revive(); }
+       out.ffa=fight(o); out.ffaText=ludusResultText; revive(); }
     // a second gladiator, so that line-ups matter
     ludus.gold+=500; const guest=ludusTavernGuests()[0]; if(guest){ ludusRecruit(guest.id); } if(ludus.team.length<2) ludus.team.push({ id:'mY', name:'Secundus', kind:'goblin', level:2, xp:xpForLevel(2), inventory:[], learned:[], gifts:[], seed:2, honor:0 });       // nobody in the tavern: a second one all the same out.team=ludus.team.map(m=>m.name+' L'+m.level).join(', ');
     // three teams of two: two of the own against two teams of the region; friends team up first, a whole team can be an ally
@@ -174,7 +174,7 @@ const { open, finish }=require('./lib');
     ludus.team[0].job='work'; if(ludus.team[1]) ludus.team[1].job='train';
     { const g=ludus.gold, xp=ludus.team[1]?ludus.team[1].xp||0:0, d=ludus.day; ludusEndDay(); out.dayNote=ludusDayNote;
       if(ludus.day!==d+1) bad('end of day did not pass a day');
-      const exp=ludusWage(ludusRegionNode().col)-ludusRent()-(ludus.team[1]?ludusTrainCost(ludus.team[1]):0);
+      
       if(ludus.team[1]&&(ludus.team[1].xp||0)<=xp) bad('training gave no experience'); out.dayGold=ludus.gold-g; }
     ludus.team.forEach(m=>{ m.job='fight'; });
     // board and lodging not paid -> the next morning a bout for nothing
@@ -224,7 +224,7 @@ const { open, finish }=require('./lib');
         if(n.status!=='active'){ n.status='active'; ludusMeta.rivals=(ludusMeta.rivals||[]).concat([ne]); n.avenged=false; }       // he fell in the stage bout: back for the rest of the test
         // the hunt: from elsewhere he comes one region nearer every 4 days
         const far=ludusMapWorld().nodes.filter(x=>ludusIsRegion(x)&&x.col===2)[0], home=ludus.map.region; n.region=far.id; ludus.map.region=home; ludus.day=8; ludus.tourney=null;
-        const d0=ludusRivalStep(far.id,home); ludusRivalHunt(); out.hunt=far.col+'->'+ludusMapWorld().nodes[n.region].col; if(n.region===far.id||ludusMapWorld().nodes[n.region].col>=far.col) bad('the rival did not hunt: '+out.hunt);
+        ludusRivalStep(far.id,home); ludusRivalHunt(); out.hunt=far.col+'->'+ludusMapWorld().nodes[n.region].col; if(n.region===far.id||ludusMapWorld().nodes[n.region].col>=far.col) bad('the rival did not hunt: '+out.hunt);
         // his rank grows with his victims
         ludusRivalMark(n,[{ name:'A', kind:'ork' },{ name:'B', kind:'ork' }],'kill'); if(ludusRivalRank(ludusRivalOf(n))!=='Erzrivale') bad('no rank: '+ludusRivalRank(ludusRivalOf(n)));
         // revenge: his friends bear the school a grudge, but none of them takes his place

@@ -17,7 +17,7 @@ async function saveCampaign(){
   try{
     if(campaign) await window.storage.set(CAMPAIGN_KEY, JSON.stringify(campaign), false);
     else await window.storage.delete(CAMPAIGN_KEY, false);
-  }catch(e){}
+  }catch(e){ console.error('Kampagne nicht gespeichert', e); }
 }
 async function loadCampaign(){
   try{
@@ -26,7 +26,7 @@ async function loadCampaign(){
       const c=JSON.parse(res.value);
       if(c && c.seed!==undefined) return OW.initCampaign(c);
     }
-  }catch(e){}
+  }catch(e){ console.error('Kampagne konnte nicht geladen werden', e); }
   return null;
 }
 
@@ -207,8 +207,8 @@ function setupCamelot(){
 // Out: at the start of a new world the player picks what to take; gear goes to the Dungeon Lord, creatures appear at the entrance of the first level.
 const VAULT_KEY='dungeon-lord-vault-v1';
 let vault=[];
-async function saveVault(){ try{ await window.storage.set(VAULT_KEY, JSON.stringify(vault), false); }catch(e){} }
-async function loadVault(){ try{ const res=await window.storage.get(VAULT_KEY, false); if(res&&res.value){ const v=JSON.parse(res.value); if(Array.isArray(v)) return v; } }catch(e){} return []; }
+async function saveVault(){ try{ await window.storage.set(VAULT_KEY, JSON.stringify(vault), false); }catch(e){ console.error('Stase nicht gespeichert', e); } }
+async function loadVault(){ try{ const res=await window.storage.get(VAULT_KEY, false); if(res&&res.value){ const v=JSON.parse(res.value); if(Array.isArray(v)) return v; } }catch(e){ console.error('Stase konnte nicht geladen werden', e); } return []; }
 function vaultLabel(e){
   if(e.k==='item') return instLabel(e.inst);
   return `${e.name} (${(SPECIES[e.species]||{label:e.species}).label}, Stufe ${e.level||1})`;
@@ -255,7 +255,7 @@ function tryOffer(x,y){
 function tryStasis(x,y){
   const seal=sealAt(x,y); if(!seal || !heldEntity) return false;
   const h=heldEntity, o=h.obj;
-  let entry=null;
+  let entry;
   if(h.kind==='equipment'){
     if(o.itemId==='seal_stasis'){ setInspect('Das Siegel braucht etwas anderes, das es verschlingen kann.'); return true; }
     entry={ k:'item', inst:{ id:o.itemId, q:o.q||1, s:o.s, pp:o.pp } };
@@ -391,7 +391,7 @@ function finishLevel(){
   } else {
     // permadeath: the run ends
     campaign=null; saveCampaign();
-    try{ window.storage.delete(STORAGE_KEY,false); }catch(e){}
+    try{ window.storage.delete(STORAGE_KEY,false); }catch(e){ /* nothing to delete */ }
     showScreen('menu');
   }
 }

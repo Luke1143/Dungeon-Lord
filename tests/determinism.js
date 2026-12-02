@@ -48,7 +48,7 @@ const { open, buildScene, finish }=require('./lib');
     const hits=new Map(); let inTick=false;
     const note=what=>{ if(!inTick) return; const f=(new Error().stack.split('\n')[3]||'').trim(); hits.set(what+' '+f,(hits.get(what+' '+f)||0)+1); };
     const wrapM=(obj,name)=>{ const o=obj[name]; obj[name]=function(...a){ note(name); return o.apply(this,a); }; return ()=>{ obj[name]=o; }; };
-    const wrapS=(proto,prop)=>{ const d=Object.getOwnPropertyDescriptor(proto,prop); Object.defineProperty(proto,prop,{ configurable:true, get:d.get, set(v){ note('set '+prop); return d.set.call(this,v); } }); return ()=>Object.defineProperty(proto,prop,d); };
+    const wrapS=(proto,prop)=>{ const d=Object.getOwnPropertyDescriptor(proto,prop); Object.defineProperty(proto,prop,{ configurable:true, get:d.get, set(v){ note('set '+prop); d.set.call(this,v); } }); return ()=>Object.defineProperty(proto,prop,d); };
     const undo=[wrapM(Document.prototype,'getElementById'),wrapM(Document.prototype,'querySelector'),wrapM(Document.prototype,'querySelectorAll'),wrapM(Document.prototype,'createElement'),
       wrapM(Element.prototype,'querySelector'),wrapM(Element.prototype,'querySelectorAll'),wrapM(Node.prototype,'appendChild'),wrapS(Node.prototype,'textContent'),wrapS(Element.prototype,'innerHTML')];
     state.creatures.push(createHero('knight', at.x+6, at.y), createHero('wizard', at.x+7, at.y));

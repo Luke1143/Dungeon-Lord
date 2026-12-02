@@ -65,7 +65,7 @@ const { open, buildScene, finish }=require('./lib');
     Object.values(state.hatcheries).forEach(h=>{ h.chickens=[]; for(let i=0;i<12;i++) h.chickens.push({ id:700+i, stage:'adult', meals:9, mealCooldown:0 }); h.feedTimer=1e9; });
     let maxMeals=0, cooked=false; for(let i=0;i<500;i++){ gameTick(); state.war.over=null; state.creatures.filter(c=>c.kind==='ork').forEach(c=>{ c.hunger=HUNGER_MAX; });
       const m=Object.values(state.taverns||{}).reduce((a,t)=>a+Object.keys(t.meals).length,0); maxMeals=Math.max(maxMeals,m); if(state.imps.some(i=>i.state==='cooking')) cooked=true; }
-    const ork=state.creatures.find(c=>c.kind==='ork'); const before=maxMeals; ork.hunger=HUNGER_SEEK_THRESHOLD-1; const h0=ork.happiness;
+    const ork=state.creatures.find(c=>c.kind==='ork'); const before=maxMeals; ork.hunger=HUNGER_SEEK_THRESHOLD-1; 
     let ate=false; for(let i=0;i<300&&!ate;i++){ gameTick(); state.war.over=null; if(ork.foodKind==='meal'&&ork.state==='eating') ate='eating'; }
     for(let i=0;i<40;i++){ gameTick(); state.war.over=null; }
     return { rooms:tavernRooms().length, cooked, maxMeals:before, ate, hunger:Math.round(ork.hunger), st:ork.state, fk:ork.foodKind, leis:ork.leisureId, meals:Object.values(state.taverns||{}).reduce((a,t)=>a+Object.keys(t.meals).length,0) }; });

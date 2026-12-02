@@ -501,14 +501,14 @@ function makeView3D(){
     if(it.wx!==undefined){ const t2=takeSprite(); t2.material.map=tex; t2.material.opacity=1; t2.material.rotation=0; t2.center.set(0.5,0.5); const sz=0.9*(it.scale||1); t2.scale.set(sz,sz,1); t2.position.set(it.wx,it.wy,it.wz); return; }
     const s=takeSprite(); s.material.map=tex; s.material.opacity=alpha; s.material.rotation=it.kind==='creature'?(it.rotation||0):0; s.material.needsUpdate=true;
     if(it.kind==='creature') s.layers.set(FIGURE_LAYER);
-    let size, base, anchorY=0, py=0;
+    let size, py=0;
     if(it.kind==='creature'){ size=0.88*(it.scale||1); if(it.canvas&&it.canvas._svg&&shadows&&!(it.lift>0.3)&&!it.rotation) castShadow(it,tex,size);
       if(shadows){ const d=takeDecal(), w=0.62*(it.scale||1)/(it.cells||1); d.material.map=blobTex(); d.material.opacity=alpha; d.material.needsUpdate=true; d.scale.set(w,1,w*0.7); d.position.set(it.x+0.5,0.025,it.y+0.5); d.rotation.y=0; } }       // a soft shadow on the floor: the figure stands instead of floating
     else if(it.kind==='prop'){ size=0.78*(it.scale||1); }
     else { size=0.5*(it.scale||1)*1.25; }
     if(it.kind==='emoji'){ s.layers.set(OVERLAY_LAYER); overlayUsed++; }       // thoughts and markers above the head are drawn after the picture filter, sharp and readable
-    if(it.kind==='emoji' && oy<0){ anchorY=0.5; py=0.62+(-oy)*0.9; }       // thoughts and markers hover above the head
-    else if(it.kind==='emoji'){ anchorY=0.5; py=0.28+size/2; }
+    if(it.kind==='emoji' && oy<0){ py=0.62+(-oy)*0.9; }       // thoughts and markers hover above the head
+    else if(it.kind==='emoji'){ py=0.28+size/2; }
     s.center.set(0.5,it.kind==='emoji'?0.5:0);
     if(it.flash>0 && it.flashCanvas){ const f=takeSprite(); f.material.map=figSmooth?texOfSmooth(it.flashCanvas):texOfCanvas(it.flashCanvas); f.material.opacity=Math.min(1,it.flash)*0.9; f.material.rotation=s.material.rotation; f.center.set(0.5,0); f.userData.flashOf=s; f.layers.mask=s.layers.mask; pendingFlash.push({ f, s }); }
     s.scale.set(size,size,1);
@@ -657,7 +657,7 @@ function makeView3D(){
     for(let i=torchUsed;i<torchPool.length;i++) torchPool[i].visible=false;
     Object.keys(modelPool).forEach(k=>{ for(let i=modelUsed[k]||0;i<modelPool[k].length;i++) modelPool[k][i].visible=false; });
     for(let i=wallUsed;i<wallPool.length;i++) wallPool[i].visible=false;
-    { const cr=camRight(); pendingFlash.forEach(({f,s})=>{ f.position.set(s.position.x+Math.sin(yaw)*0.02, s.position.y, s.position.z+Math.cos(yaw)*0.02); f.scale.copy(s.scale); f.renderOrder=3; }); }
+    {  pendingFlash.forEach(({f,s})=>{ f.position.set(s.position.x+Math.sin(yaw)*0.02, s.position.y, s.position.z+Math.cos(yaw)*0.02); f.scale.copy(s.scale); f.renderOrder=3; }); }
     for(let i=poolUsed;i<pool.length;i++) pool[i].visible=false;
     gates.forEach(g=>{ if(g.seen!==gateFrame) g.group.visible=false; });
     for(let i=ringUsed;i<ringPool.length;i++) ringPool[i].visible=false;

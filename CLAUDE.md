@@ -28,7 +28,7 @@ Gesamtbild und Ausbaustufen stehen in `docs/design.md` (zuerst lesen). Kurzfassu
 4. Spaeter: Dungeon Lord als Figur, Tutorial, Ton, Module (`import`/`export`) statt geteilter Namen (`index.html` ist seit Dezember 2026 in `game/` aufgeteilt).
 
 ## Tests
-Browser tests in `tests/` (Playwright): `tests/run.sh` after every change to game code, `tests/run.sh shots` for screenshots into `tests/out/`. New checks go there, not into throwaway scripts (see `tests/README.md`).
+Browser tests in `tests/` (Playwright) and ESLint: `tests/run.sh` after every change to game code (it runs `npm ci` first in a fresh checkout), `tests/run.sh shots` for screenshots into `tests/out/`. New checks go there, not into throwaway scripts (see `tests/README.md`).
 
 ## Git
 Develop on the branch given by the session; push when done so the user can `git pull`.

@@ -102,7 +102,7 @@ function genGift(r,rarity,c,avoid){
   };
   power+=addBoon(main);
   let guard=0; while(power<total*0.8 && guard++<4){ const k=pickWeighted(r,boonKeys.filter(x=>!used.has(x)),c); if(!k) break; power+=addBoon(k); }
-  const boons=fx.filter(f=>f.role==='boon'), first=boons[0];
+  const boons=fx.filter(f=>f.role==='boon');
   const adj=k=>(GIFT_MUL[k]||GIFT_FLAG[k]).name;
   const g={ id:'g'+Math.floor(r()*1e9), rarity, power:+(power-baneCost*0.9).toFixed(1), fx };
   g.name=`${GIFT_NOUN[rarity]}: ${boons.slice(0,2).map(f=>adj(f.k)).join(' & ')}`; g.adj=boons.slice(0,2).map(f=>adj(f.k));

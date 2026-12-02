@@ -33,7 +33,7 @@ function setZoom(z, px, py){
   updateViewTiles();
   camX=clampCam(wx-px/(TILE*zoom), VIEW_COLS, WORLD_COLS);
   camY=clampCam(wy-py/(TILE*zoom), VIEW_ROWS, WORLD_ROWS);
-  try{ localStorage.setItem('dungeon-lord-zoom', String(zoom)); }catch(e){}
+  try{ localStorage.setItem('dungeon-lord-zoom', String(zoom)); }catch(e){ /* storage blocked (a private window): the default stays */ }
 }
 function jumpToThrone(){
   const t=tilesOfRoom('throne');
@@ -57,7 +57,7 @@ async function setView3d(on){
   canvas.style.position = on ? 'relative' : '';
   applyLook();
   if(!on){ realCtx.setTransform(1,0,0,1,0,0); }
-  try{ localStorage.setItem('dungeon-lord-3d', on?'1':'0'); }catch(e){}
+  try{ localStorage.setItem('dungeon-lord-3d', on?'1':'0'); }catch(e){ /* storage blocked (a private window): the default stays */ }
 }
 function setMinimap(on){
   minimapOn=on;
@@ -67,7 +67,7 @@ function setMinimap(on){
 
 if(window.ResizeObserver) new ResizeObserver(resizeBoard).observe(viewportEl);
 window.addEventListener('resize', resizeBoard);
-try{ const z=parseFloat(localStorage.getItem('dungeon-lord-zoom')); if(z>=ZOOM_MIN && z<=ZOOM_MAX) zoom=z; }catch(e){}
+try{ const z=parseFloat(localStorage.getItem('dungeon-lord-zoom')); if(z>=ZOOM_MIN && z<=ZOOM_MAX) zoom=z; }catch(e){ /* storage blocked (a private window): the default stays */ }
 
 canvas.addEventListener('wheel', e=>{
   e.preventDefault();
@@ -99,11 +99,11 @@ document.getElementById('zoomOut').addEventListener('click', ()=> setZoom(zoom/1
 document.getElementById('zoomReset').addEventListener('click', ()=> setZoom(1));
 document.getElementById('homeBtn').addEventListener('click', jumpToThrone);
 document.getElementById('mapToggle').addEventListener('click', ()=> setMinimap(!minimapOn));
-function setPostLevel(n){ n=((n%6)+6)%6; View3D.setPost(n); try{ localStorage.setItem('dungeon-lord-post',String(n)); }catch(e){} if(typeof optionsRender==='function') optionsRender(); }
-{ let n=1; try{ const s=localStorage.getItem('dungeon-lord-post'); if(s!==null) n=+s; }catch(e){} View3D.setPost(n); }
+function setPostLevel(n){ n=((n%6)+6)%6; View3D.setPost(n); try{ localStorage.setItem('dungeon-lord-post',String(n)); }catch(e){ /* storage blocked (a private window): the default stays */ } if(typeof optionsRender==='function') optionsRender(); }
+{ let n=1; try{ const s=localStorage.getItem('dungeon-lord-post'); if(s!==null) n=+s; }catch(e){ /* storage blocked (a private window): the default stays */ } View3D.setPost(n); }
 // what the options say reaches the 3D view (mood light, shadows) and the rim darkening over it
 function applyLook(){ View3D.setMood(OPTIONS.mood); View3D.setShadows(OPTIONS.shadows); View3D.setRelief(OPTIONS.relief); View3D.setFigLook(OPTIONS.figLook,OPTIONS.outline,OPTIONS.figSmooth); if(typeof LudusHub!=='undefined') LudusHub.setLook({ relief:OPTIONS.relief, mood:OPTIONS.mood, shadows:OPTIONS.shadows, figLook:OPTIONS.figLook, outline:OPTIONS.outline, figSmooth:OPTIONS.figSmooth }); const v=document.getElementById('vignette'); if(v) v.classList.toggle('on',!!(view3dOn&&OPTIONS.mood)); }
-function setOption(key,val){ OPTIONS[key]=val; try{ localStorage.setItem('dungeon-lord-options',JSON.stringify(OPTIONS)); }catch(e){} if(key==='depth'){ Object.keys(SPRITE_CACHE).forEach(k=>delete SPRITE_CACHE[k]); ICON_CACHE.clear(); } applyLook(); if(screen==='level') draw(); }
+function setOption(key,val){ OPTIONS[key]=val; try{ localStorage.setItem('dungeon-lord-options',JSON.stringify(OPTIONS)); }catch(e){ /* storage blocked (a private window): the default stays */ } if(key==='depth'){ Object.keys(SPRITE_CACHE).forEach(k=>delete SPRITE_CACHE[k]); ICON_CACHE.clear(); } applyLook(); if(screen==='level') draw(); }
 View3D.onLost=()=>{ reportError('3D', new Error('Die Grafikkarte hat den 3D-Kontext verloren, ich wechsle zur 2D-Ansicht')); if(possessed) endPossession(); setView3d(false); };
 function toggleMusic(){ SFX.ensure(); SFX.setMusic(!SFX.music); document.getElementById('musicBtn').style.opacity=SFX.music?1:0.45; }
 document.getElementById('musicBtn').addEventListener('click', toggleMusic);
@@ -211,7 +211,7 @@ async function init(){
   drawMaterialPreview();
   showScreen('menu');
   setSpeed(1); setMinimap(true);
-  { let on=true; try{ on=localStorage.getItem('dungeon-lord-3d')!=='0'; }catch(e){} if(on) setView3d(true); else applyLook(); }       // 3D is the default view; 2D stays a choice in the options
+  { let on=true; try{ on=localStorage.getItem('dungeon-lord-3d')!=='0'; }catch(e){ /* storage blocked (a private window): the default stays */ } if(on) setView3d(true); else applyLook(); }       // 3D is the default view; 2D stays a choice in the options
   tickLoop();
   setInterval(()=>{ if(dirty && screen==='level'){ dirty=false; save(); } }, 2000);
 }

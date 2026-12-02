@@ -144,7 +144,7 @@ function startPossession(c){
 
 function endPossession(){
   fpHeld=false;
-  try{ if(document.pointerLockElement) document.exitPointerLock(); }catch(e){}
+  try{ if(document.pointerLockElement) document.exitPointerLock(); }catch(e){ /* no pointer lock to give back */ }
   if(possessed){
     possessed.possessed=false;
     logEvent(`Ihr verlasst ${actorLabel(possessed)}.`, possessed.x, possessed.y);

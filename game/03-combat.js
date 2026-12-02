@@ -515,7 +515,7 @@ const offLeash=(c,o)=>{ const L=leashOf(c); return L>0 && Math.abs(o.x-c.home.x)
 function pickFightTarget(c){
   let foes=state.creatures.concat(state.imps)
     .filter(o=> !o.held && (!o.unconscious || o.kind==='dungeonlord') && areHostile(c,o) && !laborerAvoids(c,o) && !offLeash(c,o));
-  if(state.arena){}
+  if(state.arena){ /* in the arena everyone sees every foe */ }
   else if(c.category==='hero') foes=foes.filter(o=> Math.abs(o.x-c.x)+Math.abs(o.y-c.y)<=HERO_AGGRO_RADIUS);
   else if(c.category==='boss') foes=foes.filter(o=> Math.abs(o.x-c.x)+Math.abs(o.y-c.y)<=(c.alert?80:7));
   else foes=foes.filter(o=> noticesFoe(c,o));

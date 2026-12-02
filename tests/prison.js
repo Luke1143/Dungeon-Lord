@@ -12,7 +12,7 @@ const { open, buildScene, finish }=require('./lib');
     setSpeed(0);
     state.creatures=state.creatures.filter(c=>c.kind==='dungeonlord'); while(state.imps.length<3) state.imps.push(createImp(state.imps[0].x,state.imps[0].y));       // nobody else, no recruits: the scene is about the prison
     const cells=state.grid.flatMap((row,y)=>row.map((t,x)=>({ t, x, y }))).filter(o=>o.t.room==='storage'); cells.forEach(o=>{ o.t.room='prison'; });
-    const hk=Object.keys(state.hatcheries); state.hatcheries={}; for(let i=0;i<3;i++) gameTick();
+     state.hatcheries={}; for(let i=0;i<3;i++) gameTick();
     Object.values(state.hatcheries).forEach(h=>{ h.chickens=[]; if(feed) for(let i=0;i<20;i++) h.chickens.push({ id:500+i, stage:'adult', meals:9, mealCooldown:0 }); h.feedTimer=1e9; });
     const ps=[]; for(let i=0;i<n;i++){ const h=createHero('barbarian',cells[0].x,cells[0].y); h.hp=0; h.unconscious=true; const imp=state.imps[0]; imp.carryingPrisoner=h;
       const spot=[...freePrisonSpots()][0].split(',').map(Number); CARGO.prisoner.drop(imp,spot[0],spot[1]); ps.push(h.id); }

@@ -318,7 +318,7 @@ function tickAntics(c){
   }
   if(pick.social){
     const near=state.creatures.filter(o=>o!==c && !o.held && !o.unconscious && o.faction===c.faction && o.state==='wandering' && !(o.path&&o.path.length) && Math.abs(o.x-c.x)+Math.abs(o.y-c.y)<=7);
-    let mates=near;
+    let mates;
     if(pick.quarrel){ mates=near.filter(o=>bondOf(c,o)<=10 && (dislikes(c,o) || bondOf(c,o)<0 || (c.happiness!==undefined && c.happiness<45))); }
     else { mates=near.filter(o=>bondOf(c,o)>BOND_RIVAL); }
     if(!mates.length) return false;

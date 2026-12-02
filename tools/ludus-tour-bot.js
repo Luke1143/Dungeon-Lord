@@ -14,7 +14,7 @@ const KINDS=(process.argv[2]||'ork').split(','), MAXDAY=+process.argv[3]||150, R
     await p.goto('file://'+GAME+'/index.html'); await p.waitForTimeout(400);
     await p.evaluate(()=>{ window.storage.set=async()=>{}; showScreen('ludus'); }); }
     const res=await p.evaluate(async([kind,MAXDAY,ARENA_MIN])=>{
-      const sleep=ms=>new Promise(r=>setTimeout(r,ms)), log=[], tourneys=[]; let tStart=null; const _x=[], stats={ pit:[0,0], arena:[0,0], rent:[0,0], tourney:[0,0], rentPaid:0, regions:[] };
+      const sleep=ms=>new Promise(r=>setTimeout(r,ms)), log=[], tourneys=[]; let tStart=null; const  stats={ pit:[0,0], arena:[0,0], rent:[0,0], tourney:[0,0], rentPaid:0, regions:[] };
       const fight=(o,tag)=>{ const w0=ludus.wins; ludusFight(o); const st=state; let n=0; while(arenaStep(st)&&n<8000) n++; ludusResolve(st); ludusLeaveMatch(); const won=ludus.wins>w0; stats[tag][won?0:1]++; return won; };
       const has=(m,type)=>(m.inventory||[]).filter(i=>instDef(i)&&instDef(i).type===type);
       const shop=()=>{ if(!ludusRoomTier('forge')) return; const stock=ludusStock();
@@ -66,7 +66,7 @@ const KINDS=(process.argv[2]||'ork').split(','), MAXDAY=+process.argv[3]||150, R
       const w=ludusMapWorld(), cols={}; (ludus.world||[]).filter(n=>n.status==='active').forEach(n=>{ const c=w.nodes[n.region].col; const e=cols[c]=cols[c]||{ n:0, lv:0, max:0 }; e.n++; e.lv+=n.level; e.max=Math.max(e.max,n.level); });
       const world=Object.keys(cols).sort((a,c)=>a-c).map(c=>`c${c}:${cols[c].n}x L${(cols[c].lv/cols[c].n).toFixed(1)}/${cols[c].max}`).join(' ');
       const chron=(ludus.chronicle||[]), count=re=>chron.filter(e=>re.test(e.t)).length;
-      const deadNpc=(ludus.world||[]).filter(n=>n.status==='dead').length, execs=(ludus.world||[]).reduce((t,n)=>t+(n.execs||0),0), topFame=(ludus.world||[]).filter(n=>n.status==='active').map(n=>n.fame||0).sort((a,b)=>b-a).slice(0,3);
+      const  execs=(ludus.world||[]).reduce((t,n)=>t+(n.execs||0),0), topFame=(ludus.world||[]).filter(n=>n.status==='active').map(n=>n.fame||0).sort((a,b)=>b-a).slice(0,3);
       const nem=(ludusMeta.rivals||[]).map(e=>`${e.name}:${e.kind}${e.level}:${e.victims.length}v:${ludusRivalRank(e)}`).join(' ');
       const sizes={}; Object.values(ludus.teams||{}).forEach(t=>{ const k=ludusTeamMembers(t.id).length; sizes[k]=(sizes[k]||0)+1; }); const richest=Object.values(ludus.teams||{}).sort((a,b)=>b.gold-a.gold)[0];
       const teams={ n:Object.keys(ludus.teams||{}).length, sizes, richest:richest&&richest.name+':'+richest.gold+':'+ludusTeamMembers(richest.id).length };

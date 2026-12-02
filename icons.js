@@ -180,7 +180,7 @@ function emojiIconCanvas(ch,scale){
 let EMOJI_ITEMS=null;
 function emojiItemOf(k){
   if(typeof ITEMS==='undefined'||typeof itemIconCanvas!=='function') return undefined;
-  if(!EMOJI_ITEMS){ EMOJI_ITEMS={}; Object.keys(ITEMS).forEach(id=>{ const d=ITEMS[id], e=d&&d.icon&&emojiKey(d.icon); if(e&&!(e in EMOJI_ITEMS)&&['weapon','armor','shield'].includes(d.type)){ let ok=false; try{ ok=!!itemIconCanvas(id,14); }catch(err){} if(ok) EMOJI_ITEMS[e]=id; } }); }
+  if(!EMOJI_ITEMS){ EMOJI_ITEMS={}; Object.keys(ITEMS).forEach(id=>{ const d=ITEMS[id], e=d&&d.icon&&emojiKey(d.icon); if(e&&!(e in EMOJI_ITEMS)&&['weapon','armor','shield'].includes(d.type)){ let ok=false; try{ ok=!!itemIconCanvas(id,14); }catch(err){ /* no picture: the emoji stays */ } if(ok) EMOJI_ITEMS[e]=id; } }); }
   return EMOJI_ITEMS[k]||null;
 }
 const EMOJI_URL={};
@@ -215,7 +215,7 @@ function emojiDomSwap(root){
   nodes.forEach(n=>{
     const par=n.parentNode, t=n.nodeValue; if(!par||!t||EMOJI_SKIP.has(par.nodeName)||par.isContentEditable) return;
     const RE=emojiDomRe(); RE.lastIndex=0; if(!RE.test(t)) return;
-    let fs=14; try{ fs=parseFloat(getComputedStyle(par).fontSize)||14; }catch(e){}
+    let fs=14; try{ fs=parseFloat(getComputedStyle(par).fontSize)||14; }catch(e){ /* the default size */ }
     const sc=fs>=21?2:1, frag=document.createDocumentFragment(); let last=0;
     t.replace(RE,(m,ch,i)=>{
       const url=emojiIconURL(ch,sc); if(!url) return m;

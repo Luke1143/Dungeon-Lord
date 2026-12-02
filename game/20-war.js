@@ -311,7 +311,7 @@ function tickWar(){
 // What the win pays: a gate gives its trophy (frontal) or its legendary (cunning); an ordinary level pays an artifact if its side goal was reached.
 function planReward(w){
   if(!campaign||!world) return null;
-  const n=world.nodes[campaign.levelNode], rt=LOCATION_TYPES[n.type];
+  const n=world.nodes[campaign.levelNode];
   if(w.goals && GATE_REWARDS[n.type]) return GATE_REWARDS[n.type][w.wonBy==='cunning'?'cunning':'frontal'];
   if(!w.sideDone) return null;
   const rng=mulberry32(hashSeed(campaign.seed+'|reward|'+n.id+'|'+campaign.round));

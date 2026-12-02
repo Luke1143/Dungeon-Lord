@@ -36,8 +36,8 @@ const DEV=/[?&]dev\b/.test(location.search);
 if(!window.storage){
   window.storage={
     async get(k){ try{ const v=localStorage.getItem(k); return v===null ? null : { value:v }; }catch(e){ return null; } },
-    async set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} return { value:v }; },
-    async delete(k){ try{ localStorage.removeItem(k); }catch(e){} return {}; }
+    async set(k,v){ try{ localStorage.setItem(k,v); }catch(e){ /* storage blocked: nothing is kept */ } return { value:v }; },
+    async delete(k){ try{ localStorage.removeItem(k); }catch(e){ /* storage blocked: nothing is kept */ } return {}; }
   };
 }
 const SPEED_FACTOR=5;
@@ -89,7 +89,7 @@ const RESEARCH_TOPICS=[
   { id:'tavern', label:'Taverne', unlocksRoom:'tavern', parts:[
     { id:'unhappy', label:'unzufriedene Kreatur', n:1, trigger:(x,y)=>keyOfCreatureAt(x,y,c=>c.faction==='evil' && c.category==='humanoid' && c.happiness!==undefined && c.happiness<45) },
     { id:'chicken', label:'Huhn', n:1, trigger:(x,y)=>keyOfChickenAt(x,y) } ] },
-  { id:'training', label:'Trainingskammer', unlocksRoom:'training', parts:[ { id:'warrior', label:'Krieger', n:2, trigger:(x,y)=>keyOfCreatureAt(x,y,c=>c.faction==='evil' && WARRIOR_KINDS.has(c.kind)) } ] },
+  { id:'training', label:'Trainingskammer', unlocksRoom:'training', parts:[ { id:'warrior', label:'Krieger der Horde', n:2, trigger:(x,y)=>keyOfCreatureAt(x,y,c=>c.faction==='evil' && WARRIOR_KINDS.has(c.kind)) } ] },
   { id:'arena', label:'Arena', unlocksRoom:'arena', parts:[ { id:'infight', label:'von Verbündeten Erschlagene', n:1, trigger:(x,y)=>keyOfCorpseAt(x,y,c=>c.byAlly) } ] },
   { id:'temple', label:'Tempel', unlocksRoom:'temple', trigger:(x,y)=> state.creatures.some(c=>c.faction==='evil' && c.loyalty!==undefined && c.loyalty<55 && Math.round(c.x)===x && Math.round(c.y)===y) },
   { id:'bathhouse', label:'Badehaus', unlocksRoom:'bathhouse', parts:[

@@ -83,5 +83,5 @@ function i18nTranslateStatic(root){
   (root||document.body).querySelectorAll('[title],[placeholder]').forEach(e=>{ ['title','placeholder'].forEach(k=>{ const v=e.getAttribute(k); if(v){ const r=Tr(v); if(r!==v) e.setAttribute(k,r); } }); });
   document.title=Tr(document.title);
 }
-function setLanguage(l){ try{ localStorage.setItem('dl-lang',l); }catch(e){} location.reload(); }
+function setLanguage(l){ try{ localStorage.setItem('dl-lang',l); }catch(e){ /* storage blocked: the choice holds until the page closes */ } location.reload(); }
 document.documentElement.lang=LANG;

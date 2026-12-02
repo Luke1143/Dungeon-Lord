@@ -34,8 +34,8 @@ function arenaBetray(a,b){
   (st.arena.betrayals=st.arena.betrayals||[]).push([ta,tb]); logEvent(`${actorLabel(a)} bricht das Bündnis.`,a.x,a.y);
 }
 const arenaTeamOf=c=>{ if(c.faction==='evil') return 0; if(c.faction==='good') return 1; const m=/^ffa(\d+)$/.exec(c.faction||''); return m?+m[1]:1; };
-async function arenaSaveSetup(){ try{ await window.storage.set(ARENA_STORE, JSON.stringify(arenaSetup), false); }catch(e){} }
-async function arenaLoadSetup(){ try{ const r=await window.storage.get(ARENA_STORE,false); if(r&&r.value){ const s=JSON.parse(r.value); if(s&&s.teams&&s.teams.length===2&&s.map) arenaSetup=arenaExpand(Object.assign(arenaDefaultSetup(),s)); } }catch(e){} }
+async function arenaSaveSetup(){ try{ await window.storage.set(ARENA_STORE, JSON.stringify(arenaSetup), false); }catch(e){ console.error('Arena-Einstellungen nicht gespeichert', e); } }
+async function arenaLoadSetup(){ try{ const r=await window.storage.get(ARENA_STORE,false); if(r&&r.value){ const s=JSON.parse(r.value); if(s&&s.teams&&s.teams.length===2&&s.map) arenaSetup=arenaExpand(Object.assign(arenaDefaultSetup(),s)); } }catch(e){ console.error('Arena-Einstellungen nicht geladen', e); } }
 
 // ---- building a match ----
 function arenaHash(s){ let h=2166136261; for(const ch of String(s)){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; }
@@ -233,7 +233,7 @@ function arenaSimulate(setup,n,onProgress){
   try{
     for(let i=0;i<n;i++){
       const st=arenaBuild(setup,setup.fixedMap?'':'#'+i); state=st; screen='level';
-      while(arenaStep(st)){}
+      while(arenaStep(st)){ /* the match plays to its end */ }
       if(st.arena.winner<0) res.draws++; else res.wins[st.arena.winner]++;
       res.ticks+=st.tickCount; res.left[0]+=arenaAlive(st,0).length; res.left[1]+=arenaAlive(st,1).length;
       if(onProgress) onProgress(i+1);
@@ -284,7 +284,7 @@ function arenaLeave(){
   document.body.classList.remove('arenaMode','ludusMode'); debugNoFog=false; possessed=null; fpRestoreOnLeave();
   state=makeDefaultState(); showScreen('arena');
 }
-function fpRestoreOnLeave(){ try{ if(typeof endPossession==='function') endPossession(); }catch(e){} }
+function fpRestoreOnLeave(){ try{ if(typeof endPossession==='function') endPossession(); }catch(e){ /* nothing was possessed */ } }
 // ---- god spells for the arena (the player's hand: heal, wake, curse, speed, fire, lightning, paralyse, summon) ----
 const ARENA_SPELLS=[ { id:'heal', icon:'💚', name:'Heilen' }, { id:'revive', icon:'🦄', name:'Wecken' }, { id:'curse', icon:'🥶', name:'Fluch' }, { id:'haste', icon:'💨', name:'Eile' },
   { id:'fireball', icon:'🔥', name:'Feuerball' }, { id:'bolt', icon:'⚡', name:'Blitz' }, { id:'paralyze', icon:'😱', name:'Lähmen' }, { id:'summon', icon:'➕', name:'Herbeirufen' },

@@ -2,9 +2,9 @@
 // New sound = new entry in RECIPES. Cosmetic only: it has its own random numbers and never touches the game state.
 // SFX.play(name, { x, y, delay }) is positional: volume falls with the distance to the listener (the camera, or the possessed body).
 const SFX=(()=>{
-  let ac=null, master=null, noiseBuf=null, muted=false, vol=0.55, lx=0, ly=0, voices=0, dripTimer=null;
+  let ac=null, master=null, noiseBuf=null, muted=false, vol=0.55, lx=0, ly=0, voices=0;
   const last={};
-  try{ muted=localStorage.getItem('dl_muted')==='1'; }catch(e){}
+  try{ muted=localStorage.getItem('dl_muted')==='1'; }catch(e){ /* storage blocked (a private window): the default stays */ }
   let seed=4242; const rnd=()=>{ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; };
   const between=(a,b)=>a+(b-a)*rnd();
 
@@ -71,14 +71,14 @@ const SFX=(()=>{
   }
   // ---- atmosphere: now and then a drip ----
   function startAmbient(){
-    const drip=()=>{ if(!muted && ac && ac.state==='running') play('drip',{ x:lx+between(-8,8), y:ly+between(-8,8) }); dripTimer=setTimeout(drip, between(3500,11000)); };
-    dripTimer=setTimeout(drip, 4000);
+    const drip=()=>{ if(!muted && ac && ac.state==='running') play('drip',{ x:lx+between(-8,8), y:ly+between(-8,8) }); setTimeout(drip, between(3500,11000)); };
+    setTimeout(drip, 4000);
     startMusic();
   }
   // ---- procedural music (dark ambient with a pulse): a pad on a slow minor/phrygian progression, a bass line, sparse echoing lead notes, and drums that come in with the danger ----
   // intensity 0 = quiet (building), 1 = heroes in the dungeon, 2 = fighting. Everything is generated, nothing is recorded.
-  let musicOn=true, musicGain=null, wet=null, delay=null, intensity=0, intensityTarget=0, step=0, nextT=0, musicTimer=null, bar=0, leadIdx=7, padNodes=[];
-  try{ musicOn=localStorage.getItem('dl_music')!=='0'; }catch(e){}
+  let musicOn=true, musicGain=null, wet=null, delay=null, intensity=0, intensityTarget=0, step=0, nextT=0, leadIdx=7;
+  try{ musicOn=localStorage.getItem('dl_music')!=='0'; }catch(e){ /* storage blocked (a private window): the default stays */ }
   const BPM=84, STEP=60/BPM/4;
   const SCALE=[0,1,3,5,7,8,10], ROOT=45;                        // A phrygian
   const PROG=[{r:0,t:[0,3,7]},{r:1,t:[0,4,7]},{r:0,t:[0,3,7]},{r:-2,t:[0,4,7]}];
@@ -89,7 +89,7 @@ const SFX=(()=>{
     musicGain=ac.createGain(); musicGain.gain.value=musicOn?0.5:0; musicGain.connect(master);
     const conv=ac.createConvolver(); conv.buffer=impulse(); wet=ac.createGain(); wet.gain.value=0.45; wet.connect(conv); conv.connect(musicGain);
     delay=ac.createDelay(1); delay.delayTime.value=STEP*3; const fb=ac.createGain(); fb.gain.value=0.42; delay.connect(fb); fb.connect(delay); delay.connect(wet);
-    nextT=ac.currentTime+0.3; musicTimer=setInterval(scheduleMusic, 120);
+    nextT=ac.currentTime+0.3; setInterval(scheduleMusic, 120);
   }
   function voice(type,f,t,dur,gain,{ cutoff=1200, att=0.01, rel=0.2, send=0, detune=0 }={}){
     const o=ac.createOscillator(); o.type=type; o.frequency.value=f; o.detune.value=detune;
@@ -124,7 +124,7 @@ const SFX=(()=>{
     }
   }
   function setIntensity(i){ intensityTarget=i; }
-  function setMusic(on){ musicOn=on; try{ localStorage.setItem('dl_music', on?'1':'0'); }catch(e){} if(musicGain) musicGain.gain.value=on?0.5:0; }
-  function setMuted(m){ muted=m; try{ localStorage.setItem('dl_muted', m?'1':'0'); }catch(e){} if(master) master.gain.value=m?0:vol; }
+  function setMusic(on){ musicOn=on; try{ localStorage.setItem('dl_music', on?'1':'0'); }catch(e){ /* storage blocked (a private window): the default stays */ } if(musicGain) musicGain.gain.value=on?0.5:0; }
+  function setMuted(m){ muted=m; try{ localStorage.setItem('dl_muted', m?'1':'0'); }catch(e){ /* storage blocked (a private window): the default stays */ } if(master) master.gain.value=m?0:vol; }
   return { ensure, play, listener, setMuted, setIntensity, setMusic, get music(){ return musicOn; }, get muted(){ return muted; }, RECIPES };
 })();

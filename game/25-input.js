@@ -160,7 +160,7 @@ function handlePickClick(x,y){
 
   if(heldEntity.kind==='equipment'){
     const item=heldEntity.obj;
-    const d=itemDef(item.itemId);
+    
     const creature=state.creatures.find(cc=>cc.x===x && cc.y===y);
     if(creature){
       if(!usesEquipment(creature)){
@@ -444,7 +444,7 @@ canvas.addEventListener('contextmenu', e=>{
 });
 
 canvas.addEventListener('mousedown', e=>{
-  if(fpActive()){ if(e.button===0){ fpHeld=true; try{ if(!document.pointerLockElement) canvas.requestPointerLock(); }catch(_){} } return; }   // first person: hold to hit or dig ahead
+  if(fpActive()){ if(e.button===0){ fpHeld=true; try{ if(!document.pointerLockElement) canvas.requestPointerLock(); }catch(_){ /* the browser refused the pointer lock */ } } return; }   // first person: hold to hit or dig ahead
   if(e.button!==0) return; // nur linke Maustaste loest Aktionen aus
   const {x,y}=tileFromEvent(e);
   if(!inBounds(x,y)) return;
@@ -483,7 +483,7 @@ function hoverLines(x,y){
     const side=c.captive?' · gefangen':c.imprisoned?' · Gefangener':factionOf(c)==='good'?' · Gegner':factionOf(c)==='neutral'?' · neutral':'';
     L.push(`${actorLabel(c)}${side}`);
     L.push(`Stufe ${c.level||1} · Leben ${Math.max(0,Math.round(c.hp))}/${statMaxHp(c)}`);
-    if(factionOf(c)==='evil'){ let a=''; try{ a=c.kind==='imp'?impActivityLabel(c):(['fly','beetle','hound'].includes(c.kind)?flyActivityLabel(c):warlockActivityLabel(c)); }catch(e){} if(a) L.push(a); }
+    if(factionOf(c)==='evil'){ let a=''; try{ a=c.kind==='imp'?impActivityLabel(c):(['fly','beetle','hound'].includes(c.kind)?flyActivityLabel(c):warlockActivityLabel(c)); }catch(e){ /* no label for this one */ } if(a) L.push(a); }
   });
   const co=state.corpses.find(c=>c.x===x&&c.y===y); if(co) L.push(`Leiche: ${(SPECIES[co.kind]||{}).label||co.kind}`);
   const it=state.looseItems.find(i=>i.x===x&&i.y===y);
@@ -650,7 +650,7 @@ window.addEventListener('mouseup', e=>{
 document.querySelectorAll('.menuBtn').forEach(btn=>{
   btn.addEventListener('click', ()=>{
     const menu=btn.dataset.menu;
-    const panel=document.getElementById('menu-'+menu);
+    
     uiTab(menu);
   });
 });

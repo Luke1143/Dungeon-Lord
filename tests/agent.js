@@ -1,6 +1,6 @@
 // The agent mode (agent.js): a program plays the way a player does, through window.DLAgent. Menu, world map, a level: marks dug by a drag, a room built,
 // time stepped; the text it sees holds the map and the creatures, and a run written down with history() plays again to the same state with replay().
-const { chromium }=require('playwright'); const path=require('path');
+const { chromium }=require('playwright'); 
 const { GAME, finish }=require('./lib');
 (async()=>{
   const browser=await chromium.launch(), errs=[];

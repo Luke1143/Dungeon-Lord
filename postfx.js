@@ -63,7 +63,7 @@ function reliefApply(m,level){
 function bumpTextureOf(T,canvas,repeat){ const t=new T.CanvasTexture(canvas); t.magFilter=T.LinearFilter; t.minFilter=T.LinearFilter;       /* slopes, not lines */ t.generateMipmaps=false; if(repeat) t.wrapS=t.wrapT=T.RepeatWrapping; return t; }
 function createPostFX(T){
   let rt, rtFig, postScene, postCam, postMat, crtMat, smoothMat, paintMat, postMesh, level=1, applied=-1, w=0, h=0, dprNow=1;
-  let rtF, figScene, figMat, figLook=0, outline=0, texel=4;       // the figures' own look (see FIG_LOOKS)
+  let rtF, figScene, figMat, figLook=0, outline=0;       // the figures' own look (see FIG_LOOKS)
   const PASS={ blur:0, bloom:0, vig:0, scale:1 };       // no world filter, while the figures have their own look
   const POST_LEVELS=[null,{ blur:1.0, bloom:0.12, vig:0.16, scale:1 },
     { crt:true, scale:0.5,  smear:1.0, scan:0.4,  mask:0.12, curve:0, vig:0.3,  bloom:0.35, quant:0 },
@@ -225,8 +225,7 @@ function createPostFX(T){
           #include <colorspace_fragment>
         }` });
   }
-  let rtScale=1;
-  function sizePost(){ if(!w) return; const p=POST_LEVELS[level]||(figLook?PASS:POST_LEVELS[1]), pr=Math.min(2,dprNow||1); rtScale=p.scale; const rtW=Math.max(2,Math.round(w*pr*p.scale)), rtH=Math.max(2,Math.round(h*pr*p.scale)); rt.setSize(rtW,rtH); rtFig.setSize(rtW,rtH); { const fw=Math.max(2,Math.round(w*pr)), fh=Math.max(2,Math.round(h*pr)); rtF.setSize(fw,fh); figMat.uniforms.size.value.set(fw,fh); figMat.uniforms.ow.value=Math.max(1,Math.round(pr)); } postMat.uniforms.px.value.set(1/rtW,1/rtH); crtMat.uniforms.texSize.value.set(rtW,rtH); smoothMat.uniforms.texSize.value.set(rtW,rtH); paintMat.uniforms.px.value.set(1/rtW,1/rtH); }
+  function sizePost(){ if(!w) return; const p=POST_LEVELS[level]||(figLook?PASS:POST_LEVELS[1]), pr=Math.min(2,dprNow||1); const rtW=Math.max(2,Math.round(w*pr*p.scale)), rtH=Math.max(2,Math.round(h*pr*p.scale)); rt.setSize(rtW,rtH); rtFig.setSize(rtW,rtH); { const fw=Math.max(2,Math.round(w*pr)), fh=Math.max(2,Math.round(h*pr)); rtF.setSize(fw,fh); figMat.uniforms.size.value.set(fw,fh); figMat.uniforms.ow.value=Math.max(1,Math.round(pr)); } postMat.uniforms.px.value.set(1/rtW,1/rtH); crtMat.uniforms.texSize.value.set(rtW,rtH); smoothMat.uniforms.texSize.value.set(rtW,rtH); paintMat.uniforms.px.value.set(1/rtW,1/rtH); }
   function applyPost(){
     const p=POST_LEVELS[level]||(figLook?PASS:null); if(!p) return;
     figMat.uniforms.mode.value=figLook; figMat.uniforms.outline.value=outline; figMat.uniforms.vig.value=p.vig||0;
@@ -241,7 +240,7 @@ function createPostFX(T){
     get level(){ return level; }, setLevel(n){ level=Math.max(0,Math.min(POST_LEVELS.length-1,n|0)); applied=-1; },
     get figLook(){ return figLook; }, setFigLook(n,line){ figLook=Math.max(0,Math.min(FIG_LOOKS.length-1,n|0)); outline=line?1:0; applied=-1; },
     // how big one pixel of a figure's sprite is on the screen (in pixels of the picture), so that soft, coarse and tube follow the zoom
-    setTexel(v){ texel=v; if(figMat) figMat.uniforms.spx0.value=Math.max(1,v); },
+    setTexel(v){ if(figMat) figMat.uniforms.spx0.value=Math.max(1,v); },
     resize(cssW,cssH,dpr){ w=cssW; h=cssH; dprNow=dpr||1; sizePost(); },
     // true when it drew the picture (the caller draws it plain otherwise)
     render(renderer,scene,camera){

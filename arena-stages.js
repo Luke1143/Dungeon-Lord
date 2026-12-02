@@ -13,7 +13,7 @@ function arenaStageBuild(g,kind,dims){
   const bridge=(x,y)=>{ if(!inside(x,y)) return; const t=g[y][x]; t.type='floor'; reset(t); t.lava=true; t.room='bridge'; t.owned=true; t.natural=false; };
   const rect=(fn,xa,ya,xb,yb)=>{ for(let y=ya;y<=yb;y++) for(let x=xa;x<=xb;x++) fn(x,y); };
   rect(floor,x0,y0,x0+w-1,y0+h-1);
-  const cx=x0+(w>>1), cy=y0+(h>>1), L=x0+2, R=x0+w-3, T=y0+1, Bt=y0+h-2;
+  const cx=x0+(w>>1), cy=y0+(h>>1), L=x0+2, R=x0+w-3;
   let A=[L,cy], B=[R,cy];
   if(kind==='choke'){
     // a wall across the middle with one narrow gap, and a few pillars on each side

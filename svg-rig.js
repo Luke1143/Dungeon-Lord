@@ -267,9 +267,9 @@ const SvgRig=(()=>{
   const EXTRAS={
     // hair: long (down over the shoulders, a parting, locks beside the face) or slicked back (a widow's peak); hairBack lies behind the head (from behind: over it)
     hair(A,style,back){
-      const { hPts, top, h, aw, cy, chinY, u }=A, hc=top+h/2, sc=k=>([x,y])=>[x*k,hc+(y-hc)*k];
+      const { hPts, top, h, aw, cy, chinY }=A, hc=top+h/2, sc=k=>([x,y])=>[x*k,hc+(y-hc)*k];
       if(style==='long'){
-        const cap=above(hPts,top+0.34*h).map(sc(1.07)), L=cap[0], R=cap[cap.length-1];
+        const cap=above(hPts,top+0.34*h).map(sc(1.07));
         const front=[[-aw*1.05,cy+0.28*h]].concat(cap,[[aw*1.05,cy+0.28*h],[aw*0.72,top+0.38*h],[aw*0.12,top+0.2*h],[-aw*0.72,top+0.38*h]]);
         const backP=above(hPts,cy).map(sc(1.1)).concat([[aw*1.2,chinY+0.45*h],[aw*0.4,chinY+0.55*h],[-aw*0.4,chinY+0.55*h],[-aw*1.2,chinY+0.45*h]]);
         return { hair:back?[]:[[ptsPath(front),'hair',A.sw*0.8],[`M${f2(aw*0.12)} ${f2(top+0.2*h)} L${f2(aw*0.05)} ${f2(top+0.02*h)}`,null,0.7,'hairDark']], hairBack:[[ptsPath(backP),'hair',A.sw*0.8],[ptsPath(backP.slice(Math.floor(backP.length*0.55))),'hairDark',0]] };
@@ -296,7 +296,7 @@ const SvgRig=(()=>{
     robe(A){ const { hipY, wHip, sw, u }=A, y0=hipY-2*u, pts=[[-wHip*1.05,y0],[wHip*1.05,y0],[wHip*1.65,0],[wHip*0.8,0.6],[0,0.2],[-wHip*0.8,0.6],[-wHip*1.65,0]];
       return [[ptsPath(pts),'tunic',sw],[formShade(pts,0),'shade',0],[`M${f2(-wHip*1.6)} ${f2(-1.6*u)} Q0 ${f2(-0.9*u)} ${f2(wHip*1.6)} ${f2(-1.6*u)}`,null,1.4*u,'trim'],[`M0 ${f2(y0+1)} L0 ${f2(-2.4*u)}`,null,0.8,'tunicDark']]; },
     // a crest of stone spikes over the skull (the troll)
-    crest(A){ const { hPts, top, h, aw, u }=A; return [-1,0,1].map(i=>{ const x=i*aw*0.42, y=top+Math.abs(i)*0.1*h+0.08*h, b=1.4*u;
+    crest(A){ const {  top, h, aw, u }=A; return [-1,0,1].map(i=>{ const x=i*aw*0.42, y=top+Math.abs(i)*0.1*h+0.08*h, b=1.4*u;
       return [`M${f2(x-b)} ${f2(y+0.6)} L${f2(x+i*0.6)} ${f2(y-3.6*u)} L${f2(x+b)} ${f2(y+0.6)}z`,'dark',A.sw*0.8]; }); },
     // a body of bones: collarbone, ribs, spine, pelvis (the outline stays: the gear is fitted to it); legs of two bones each with a knee
     bones(A){ const { topY, hipY, wSh, wHip, bodyH, bPts, u }=A, bone=(d,w)=>[[d,null,w+1.2,'line'],[d,null,w,'skin']], out=[[ptsPath(bPts),null,0]];
@@ -650,7 +650,7 @@ const SvgRig=(()=>{
     // the skeleton of the trunk: the neck's vertebrae, the spine behind, the shoulder blades behind the ribs, the collarbones, the breastbone, twelve pairs of ribs
     // (seven to the breastbone through their cartilage, three joining the cartilage above in the arch, two floating), the lumbar spine, the pelvis
     bonesReal(A,back){
-      const { topY, hipY, wSh, wHip, bodyH, bPts, chinY, top, h, u }=A, wC=widthAt(bPts,topY+bodyH*0.42)*0.96, out=[[ptsPath(bPts),null,0]];
+      const { topY, hipY, wSh, wHip, bodyH, bPts, top, h, u }=A, wC=widthAt(bPts,topY+bodyH*0.42)*0.96, out=[[ptsPath(bPts),null,0]];
       const vert=(y,hw,hh,wing)=>{ const d=`M${f2(-hw)} ${f2(y)} L${f2(hw)} ${f2(y)} L${f2(hw*0.92)} ${f2(y+hh)} L${f2(-hw*0.92)} ${f2(y+hh)}z`;
         out.push([d,'skin',BL*0.6,'line']); if(wing) out.push([`M${f2(-hw)} ${f2(y+hh*0.35)} L${f2(-hw-wing)} ${f2(y+hh*0.2)} L${f2(-hw-wing)} ${f2(y+hh*0.6)} L${f2(-hw)} ${f2(y+hh*0.7)}z M${f2(hw)} ${f2(y+hh*0.35)} L${f2(hw+wing)} ${f2(y+hh*0.2)} L${f2(hw+wing)} ${f2(y+hh*0.6)} L${f2(hw)} ${f2(y+hh*0.7)}z`,'skin',BL*0.6,'line']); };
       // the neck: seven vertebrae from under the skull down to the shoulders (the upper ones hidden by the jaw)
@@ -691,7 +691,7 @@ const SvgRig=(()=>{
     // a leg of bones: the thigh bone (its head in the hip's socket, the neck, the big knob outside, the shaft leaning in, the two knobs at the knee),
     // the kneecap, the shin bone (wide at the top, the inner ankle at the bottom) and the thin calf bone outside it (the outer ankle), the foot
     boneLegReal(A){
-      const { hipY, wHip, u, legs:{ xk, xa, kneeY, ankY } }=A, s=-1, hx=-wHip*0.62, hy=hipY-3*u;
+      const { hipY, wHip, u, legs:{ xk, xa, kneeY, ankY } }=A, hx=-wHip*0.62, hy=hipY-3*u;
       const shaft=boneAlong([hx-0.95*u,hipY-1.9*u],[xk,kneeY-0.9*u],0.78*u,0.58*u,1.25*u);
       const thigh=[...boneShape(shaft,1),
         [sp([[hx+0.2*u,hy-0.4*u],[hx-1.25*u,hipY-2.9*u],[hx-1.5*u,hipY-1.7*u],[hx-0.5*u,hipY-1.4*u],[hx+0.3*u,hy+0.5*u]],2),'skin',BL,'line'],       // the neck
@@ -1216,7 +1216,7 @@ const SvgRig=(()=>{
         [ell(f2(Kn[0]+0.5*u),f2(Kn[1]),f2(1.4*u),f2(1.3*u)),'iron',ww*0.85],[`M${f2(Kn[0]+1.6*u)} ${f2(Kn[1]-0.5*u)} L${f2(Kn[0]+3.2*u)} ${f2(Kn[1])} L${f2(Kn[0]+1.6*u)} ${f2(Kn[1]+0.5*u)}z`,'ironDark',ww*0.6]);
       foot.push([sp([[-1.8*u,-1.8*u],[0.6*u,ankY-0.2*u],[1.6*u,ankY+0.6*u],[4.9*u,-0.8*u],[5.1*u,0.15],[-2.0*u,0.15]],2),'iron',ww*0.85],[`M${f2(1.4*u)} ${f2(ankY+1.6*u)} L${f2(2.6*u)} ${f2(-1.4*u)} M${f2(2.6*u)} ${f2(ankY+2.2*u)} L${f2(3.8*u)} ${f2(-1.0*u)}`,null,ww*0.55,'ironDark']);
     }
-    const handAt=[f2(1.0*u),f2(hipY+0.3*u)], hr=S0.handR||2.3;
+    const handAt=[f2(1.0*u),f2(hipY+0.3*u)];
     const S=Object.assign({},S0,{ side:true, skull, nose:[], eye:[], pupil:[], lid:[], brow:[], mouth:[], jaw, jawAt:[f2(X(-0.08)),f2(Y(0.7))], eyeAt:[0,f2(Y(0.48))], browAt:[0,f2(Y(0.4))],
       body, belly:[], leg, shin, foot, hip:[f2(H[0]),f2(H[1])], knee:[f2(Kn[0]),f2(Kn[1])], ankle:[f2(Ak[0]),f2(Ak[1])], handAt, fist:boneFistF(+handAt[0],+handAt[1],S0.hr||2.3),
       shoulderAt:[0,topY+0.9*u], shield:G&&G.shield?GEAR.shield(Object.assign({},A,{ sideOn:true }),G.shield,[+handAt[0],+handAt[1]],false,false):null,
@@ -1318,7 +1318,7 @@ const SvgRig=(()=>{
     s.turn+=((s.walking?s.dir:0)-s.turn)*Math.min(1,dt*4);
     s.nextBlink-=dt; if(s.nextBlink<=0){ s.blink=0.16; s.nextBlink=s.twice?0.28:2+Math.random()*3.5; s.twice=!s.twice&&Math.random()<0.25; }       // now and then, sometimes twice
     s.blink=Math.max(0,s.blink-dt);
-    let lx=0, ly=0;       // where the eyes go: the mouse, the way it walks, or a look around while it stands
+    let lx, ly=0;       // where the eyes go: the mouse, the way it walks, or a look around while it stands
     if(o.mouse){ const dx=o.mouse[0]-s.x, dy=o.mouse[1]+40, d=Math.hypot(dx,dy)||1; lx=dx/d; ly=dy/d; }
     else if(s.walking){ lx=s.dir*0.8; } else { lx=Math.sin(s.t*1.3)*0.9; ly=Math.sin(s.t*0.7)*0.3; }
     s.look[0]+=(lx-s.look[0])*Math.min(1,dt*9); s.look[1]+=(ly-s.look[1])*Math.min(1,dt*9);
@@ -1372,7 +1372,7 @@ const SvgRig=(()=>{
     if(s.explode>0.001) Object.keys(EXPLODE).forEach(id=>{ if(P[id]){ P[id].x+=EXPLODE[id][0]*s.explode; P[id].y+=EXPLODE[id][1]*s.explode; } });
     return P;
   }
-  const tf=(p,v)=>`translate(${v.x} ${v.y}) translate(${p[0]} ${p[1]}) rotate(${v.r}) scale(${v.sx} ${v.sy}) translate(${-p[0]} ${-p[1]})`;
+  
   // ---- what lies in front of what: one rule for every creature (user, November 2026) ----
   // The tree of parts decides how they move (a fist moves with its hand, the eyes with the head); the order they are drawn in comes from this table,
   // per view, from the back to the front. A part's name without L/R; a part not in the table is drawn with the one it hangs on.
@@ -1533,7 +1533,7 @@ const Rig3D=(()=>{
   // the 2D tools for the weapon and the fist (drawn flat at the hand)
   function flatShapes(F,shapes,at,grip,rot,k,flip,dep){
     const c=Math.cos(rot), s=Math.sin(rot);
-    shapes.forEach(([d,fill,sw,stroke])=>{ const q=[]; let tr=d.replace(/(-?\d*\.?\d+)\s+(-?\d*\.?\d+)/g,(m,x,y)=>{ let X=(+x-grip[0])*k, Y=(+y-grip[1])*k; if(flip) X=-X; const xx=X*c-Y*s, yy=X*s+Y*c; return (at[0]+xx).toFixed(2)+' '+(at[1]+yy).toFixed(2); });
+    shapes.forEach(([d,fill,sw,stroke])=>{  let tr=d.replace(/(-?\d*\.?\d+)\s+(-?\d*\.?\d+)/g,(m,x,y)=>{ let X=(+x-grip[0])*k, Y=(+y-grip[1])*k; if(flip) X=-X; const xx=X*c-Y*s, yy=X*s+Y*c; return (at[0]+xx).toFixed(2)+' '+(at[1]+yy).toFixed(2); });
       F.items.push({ d:tr, dep, fill, sw:sw*k, stroke:stroke||'line' }); });
   }
   // ---- bodies of flesh in space: a kit of parts on the skeleton's joints (user, November 2026: every creature put together from the kit, none built from scratch) ----
@@ -1584,14 +1584,14 @@ const Rig3D=(()=>{
   }
   // the cape from the shoulders to the calves behind (swinging a little as it walks), its lining red; the high collar behind the neck
   function fleshCape(F,c){
-    const { A, K, G, u, Y0, by, aw, legs, walkK, w }=c, { topY, wSh }=A, sway=Math.sin(w*2)*0.8*u*walkK, bz=Math.min(legs.R.Ak[2],legs.L.Ak[2])-3.5*u;
+    const { A, K, G, u, by, aw, legs, walkK, w }=c, { topY, wSh }=A, sway=Math.sin(w*2)*0.8*u*walkK, bz=Math.min(legs.R.Ak[2],legs.L.Ak[2])-3.5*u;
     if(K.cape){ const q=[by([-wSh*0.8,topY+0.3*u,-2.2*u]),by([wSh*0.8,topY+0.3*u,-2.2*u]),[wSh*1.3,-3*u,bz+sway],[0,-2.4*u,bz-1*u+sway],[-wSh*1.3,-3*u,bz+sway]];
       F.plate(q,F.faces([0,0,1])>0?'capeIn':'cape',{ bias:-0.5*u }); }
     if(K.collar&&!G.helmet) [-1,1].forEach(s=>F.plate([by([s*aw*0.4,topY-0.6*u,-1.8*u]),by([s*aw*1.5,topY-0.2*u,-1.2*u]),by([s*aw*1.7,topY-4.6*u,-1.6*u]),by([s*aw*0.5,topY-3.8*u,-2.4*u])],F.faces([0,0,1])>0?'capeIn':'cape',{ bias:-0.2*u }));
   }
   // wings on the back (the succubus', the demon's): from the shoulder blade an arm up and out to the wrist, three long fingers down, the skin between them
   function wings3d(F,c){
-    const { A, K, u, Y0, by, t }=c, { topY, wSh }=A, k=K.wings, fl=Math.sin(t*1.6)*0.06;
+    const { A, K, u, by, t }=c, { topY, wSh }=A, k=K.wings, fl=Math.sin(t*1.6)*0.06;
     [-1,1].forEach(s=>{ const B=by([s*wSh*0.3,topY+2*u,-2.8*u]), W=by([s*wSh*(0.9+1.0*k),topY-(4+5*k)*u,-(4+2*k)*u-fl*20]);
       const T=[by([s*wSh*(1.3+1.4*k),topY+(2+4*k)*u,-(5+2*k)*u]),by([s*wSh*(1.0+1.0*k),topY+(6+6*k)*u,-(4.6+1.6*k)*u]),by([s*wSh*(0.6+0.5*k),topY+(8+6*k)*u,-(3.8+1*k)*u])], L=by([s*wSh*0.3,topY+(7+3*k)*u,-3*u]);
       F.plate([B,W,T[0],T[1],T[2],L],'wing',{ bias:-1.5*u });
@@ -1599,7 +1599,7 @@ const Rig3D=(()=>{
   }
   // a tail from the base of the spine, down and back, swinging as it walks: a spade at its end, or a brush of fur
   function tail3d(F,c){
-    const { A, K, u, Y0, by, w, walkK }=c, { hipY }=A, n=7, sway=Math.sin(w)*walkK, fur=K.tail==='fur', pts=[];
+    const { A, K, u, by, w, walkK }=c, { hipY }=A, n=7, sway=Math.sin(w)*walkK, fur=K.tail==='fur', pts=[];
     for(let i=0;i<=n;i++){ const t=i/n; pts.push(by([Math.sin(t*2.2+sway)*3*u*t,hipY-3*u+t*t*(-hipY*0.85),-2.5*u-t*(10+4*t)*u])); }
     for(let i=0;i<n;i++){ const r0=(fur?1.4:0.7)*u*(1-i/n*0.6), r1=(fur?1.4:0.7)*u*(1-(i+1)/n*0.6); F.tube(pts[i],pts[i+1],r0,(r0+r1)/2,r1,fur?'hair':'skin',{ bias:-0.5*u }); }
     if(!fur){ const e=pts[n], d=norm(sub(pts[n],pts[n-1])), sd=norm(cross(d,[0,1,0])); F.plate([add(e,mulv(d,-0.3*u)),add(e,add(mulv(sd,1.4*u),mulv(d,0.8*u))),add(e,mulv(d,2.4*u)),add(e,add(mulv(sd,-1.4*u),mulv(d,0.8*u)))],'skin',{ bias:-0.4*u }); }
@@ -1612,7 +1612,7 @@ const Rig3D=(()=>{
   }
   // horns from the brow: thin and curling back (the succubus'), or thick, out and up (the demon's)
   function horns3d(F,c){
-    const { K, X, Yh, Z, h, hc }=c, big=K.horns3d==='big';
+    const { K, X, Yh, Z, h }=c, big=K.horns3d==='big';
     [-1,1].forEach(s=>{ const p0=[s*X(0.5),Yh(0.16),Z(0.3)];
       const pts=big?[p0,[s*X(1.1),Yh(-0.05),Z(0.35)],[s*X(1.45),Yh(-0.35),Z(0.3)],[s*X(1.4),Yh(-0.6),Z(0.15)]]:[p0,[s*X(0.62),Yh(-0.12),Z(0.05)],[s*X(0.7),Yh(-0.2),Z(-0.45)],[s*X(0.72),Yh(0.1),Z(-0.8)]];
       const r=big?[0.13,0.1,0.06,0.01]:[0.06,0.05,0.035,0.008]; for(let i=0;i<3;i++) F.tube(pts[i],pts[i+1],r[i]*h,(r[i]+r[i+1])/2*h,r[i+1]*h,'bone',{ bias:0.1 }); });
@@ -1658,13 +1658,13 @@ const Rig3D=(()=>{
       heavy(F,c){ const { X, Yh, Z, h, tb }=c; [-1,1].forEach(s=>{ const b0=[s*X(0.78),Yh(0.4),Z(0.3)], b1=[s*X(0.08),Yh(0.44),Z(0.5)]; F.tube(b0,b1,0.06*h,0.07*h,0.05*h,'skin',{ bias:tb(b0,b1,0.09) }); }); } },
     nose:{ human(F,c){ const { X, Yh, Z, h, tb, on }=c, a=[0,Yh(0.46),Z(0.57)], b=[0,Yh(0.64),Z(0.66)]; F.tube(a,b,0.035*h,0.05*h,0.065*h,'skin',{ bias:tb(a,b,0.08) }); F.patch([0,Yh(0.66),Z(0.6)],norm([0,0.6,0.8]),X(0.14),0.025*h,'dark',{ bias:on([0,Yh(0.66),Z(0.6)],0.085), sw:0 }); },
       // the gnome's: a short bridge and a big round bulb at its end
-      bulb(F,c){ const { X, Yh, Z, h, tb, on }=c, a=[0,Yh(0.46),Z(0.56)], b=[0,Yh(0.6),Z(0.7)]; F.tube(a,b,0.04*h,0.055*h,0.06*h,'skin',{ bias:tb(a,b,0.08) });
+      bulb(F,c){ const {  Yh, Z, h, tb, on }=c, a=[0,Yh(0.46),Z(0.56)], b=[0,Yh(0.6),Z(0.7)]; F.tube(a,b,0.04*h,0.055*h,0.06*h,'skin',{ bias:tb(a,b,0.08) });
         F.ball([0,Yh(0.63),Z(0.76)],0.125*h,'skin',{ bias:on([0,Yh(0.63),Z(0.76)],0.12), sw:0.6 }); },
       flat(F,c){ const { X, Yh, Z, h, on }=c; F.patch([0,Yh(0.62),Z(0.52)],norm([0,0.25,1]),X(0.2),0.05*h,'dark',{ bias:on([0,Yh(0.62),Z(0.52)],0.05), sw:0.4 }); },
       // the wolf's: a black nose at the snout's tip
       snout(F,c){ const { X, Yh, Z, h, on }=c, q=[0,Yh(0.62),Z(1.24)]; F.patch(q,norm([0,-0.1,1]),X(0.2),0.05*h,'void',{ bias:on(q,0.06), sw:0.4 }); },
       // a long hooked nose: out from the brow, down at the tip
-      hook(F,c){ const { X, Yh, Z, h, tb }=c, a=[0,Yh(0.46),Z(0.5)], b=[0,Yh(0.62),Z(0.82)], d=[0,Yh(0.72),Z(0.74)]; F.tube(a,b,0.04*h,0.06*h,0.06*h,'skin',{ bias:tb(a,b,0.09) }); F.tube(b,d,0.06*h,0.045*h,0.02*h,'skin',{ bias:tb(a,b,0.095) }); } },
+      hook(F,c){ const {  Yh, Z, h, tb }=c, a=[0,Yh(0.46),Z(0.5)], b=[0,Yh(0.62),Z(0.82)], d=[0,Yh(0.72),Z(0.74)]; F.tube(a,b,0.04*h,0.06*h,0.06*h,'skin',{ bias:tb(a,b,0.09) }); F.tube(b,d,0.06*h,0.045*h,0.02*h,'skin',{ bias:tb(a,b,0.095) }); } },
     mouth:{ lips(F,c){ const { X, Yh, Z, h, on, jr, roar }=c, A=[-0.4,-0.2,0,0.2,0.4], P=A.map(a=>jr([Math.sin(a)*X(0.6),Yh(0.79),Math.cos(a)*Z(0.52)])); F.thin(P,A.map(a=>norm([Math.sin(a),0,Math.cos(a)])),roar?0.07*h*roar+0.5:0.6,roar?'mouth':'lip',on(P[2],0.06)); },
       wide(F,c){ const { X, Yh, Z, h, on, jr, roar }=c, A=[-0.5,-0.25,0,0.25,0.5], P=A.map(a=>jr([Math.sin(a)*X(0.62),Yh(0.77),Math.cos(a)*Z(0.5)])); F.thin(P,A.map(a=>norm([Math.sin(a),0,Math.cos(a)])),roar?0.09*h*roar+0.5:0.55,roar?'mouth':'faceLine',on(P[2],0.06)); },
       // the wolf's: the lips along the snout, the fangs at its front
@@ -1677,7 +1677,7 @@ const Rig3D=(()=>{
     // the fangs: two long eye teeth down over the lower lip
     fangs(F,c){ const { X, Yh, Z, h, jr, on }=c; if(F.faces([0,0,1])<-0.1) return; [-1,1].forEach(s=>{ const a=[s*X(0.2),Yh(0.775),Z(0.51)], b=jr([s*X(0.21),Yh(0.86),Z(0.5)]); F.tube(a,b,0.022*h,0.016*h,0.004*h,'bone',{ bias:on(a,0.07)-(F.P(b)[2]-F.P(a)[2])/2 }); }); },
     // the hood over the head and onto the shoulders, the face in its shadow, only the eyes glowing out of it
-    hood(F,c){ const { A, u, Y0, by, X, Yh, Z, h, hc, sk }=c;
+    hood(F,c){ const { A, u, by, X, Yh, Z, h, hc, sk }=c;
       const ctr=[hc[0],hc[1]-0.04*h,hc[2]-0.03*h]; F.solid([[ctr,[X(1.3),0.56*h,Z(0.64)-hc[2]]],[by([0,A.topY+0.4*u,-0.6*u]),[A.wSh*0.58,1.8*u,3.2*u],[A.topY-4*u,A.topY+2.4*u]]],'tunic',{ bias:sk+0.03-F.P(ctr)[2], sw:0.9 });       // (over the head from every side)
       const f=[0,Yh(0.56),Z(0.6)]; F.patch(f,[0,0.08,1],X(0.82),0.32*h,'void',{ bias:sk+0.04-F.P(f)[2], sw:0.6, shape:Array.from({ length:14 },(_,i)=>{ const a=i/14*Math.PI*2; return [Math.cos(a),Math.sin(a)*(Math.sin(a)<0?1.2:0.9)]; }) });
       [-1,1].forEach(s=>{ const e=[s*X(0.34),Yh(0.5),Z(0.58)]; F.patch(e,[0,0,1],X(0.2),0.045*h,'glow',{ bias:sk+0.05-F.P(e)[2], sw:0 }); F.patch(e,[0,0,1],X(0.1),0.026*h,'eye',{ bias:sk+0.055-F.P(e)[2], sw:0 }); }); },
@@ -1694,25 +1694,25 @@ const Rig3D=(()=>{
           :[[x(0.9),Yh(0.36),Z(0.05)],[x(1.45),Yh(0.3),Z(-0.05)],[x(1.8),Yh(0.16),Z(-0.12)],[x(1.62),Yh(0.42),Z(-0.12)],[x(0.95),Yh(0.64),Z(-0.02)]];
           F.plate(q,'skin',{ bias:0 }); F.plate([q[0],q[1],q[3],q[4]].map(p=>[p[0]*0.97,p[1]+0.01*h,p[2]]),'dark',{ bias:0.01, sw:0 }); }); },
       // the wolf's: pointed, upright on the top of the head
-      wolf(F,c){ const { X, Yh, Z, h }=c; [-1,1].forEach(s=>{ F.plate([[s*X(0.35),Yh(0.12),Z(0.0)],[s*X(0.85),Yh(-0.38),Z(-0.15)],[s*X(0.95),Yh(0.22),Z(-0.2)]],'skin',{ bias:0 });
+      wolf(F,c){ const { X, Yh, Z }=c; [-1,1].forEach(s=>{ F.plate([[s*X(0.35),Yh(0.12),Z(0.0)],[s*X(0.85),Yh(-0.38),Z(-0.15)],[s*X(0.95),Yh(0.22),Z(-0.2)]],'skin',{ bias:0 });
         F.plate([[s*X(0.48),Yh(0.1),Z(0.02)],[s*X(0.82),Yh(-0.26),Z(-0.12)],[s*X(0.86),Yh(0.16),Z(-0.15)]],'dark',{ bias:0.01, sw:0 }); }); },
       // the elf's: long, narrow, up and back
-      elf(F,c){ const { X, Yh, Z, h }=c; [-1,1].forEach(s=>F.plate([[s*X(0.9),Yh(0.36),Z(0.0)],[s*X(1.25),Yh(0.22),Z(-0.2)],[s*X(1.65),Yh(-0.08),Z(-0.45)],[s*X(1.2),Yh(0.4),Z(-0.25)],[s*X(0.92),Yh(0.6),Z(-0.08)]],'skin',{ bias:0 })); },
+      elf(F,c){ const { X, Yh, Z }=c; [-1,1].forEach(s=>F.plate([[s*X(0.9),Yh(0.36),Z(0.0)],[s*X(1.25),Yh(0.22),Z(-0.2)],[s*X(1.65),Yh(-0.08),Z(-0.45)],[s*X(1.2),Yh(0.4),Z(-0.25)],[s*X(0.92),Yh(0.6),Z(-0.08)]],'skin',{ bias:0 })); },
       // the goblin's: big, out to the side and a little up, the inside dark
-      goblin(F,c){ const { X, Yh, Z, h }=c; [-1,1].forEach(s=>{ F.plate([[s*X(0.9),Yh(0.36),Z(0.0)],[s*X(1.6),Yh(0.26),Z(-0.12)],[s*X(2.35),Yh(0.18),Z(-0.3)],[s*X(1.6),Yh(0.52),Z(-0.2)],[s*X(0.92),Yh(0.62),Z(-0.1)]],'skin',{ bias:0 });
+      goblin(F,c){ const { X, Yh, Z }=c; [-1,1].forEach(s=>{ F.plate([[s*X(0.9),Yh(0.36),Z(0.0)],[s*X(1.6),Yh(0.26),Z(-0.12)],[s*X(2.35),Yh(0.18),Z(-0.3)],[s*X(1.6),Yh(0.52),Z(-0.2)],[s*X(0.92),Yh(0.62),Z(-0.1)]],'skin',{ bias:0 });
         F.plate([[s*X(1.0),Yh(0.42),Z(0.0)],[s*X(1.6),Yh(0.33),Z(-0.12)],[s*X(2.05),Yh(0.26),Z(-0.24)],[s*X(1.55),Yh(0.47),Z(-0.17)]],'dark',{ bias:0.01, sw:0 }); }); },
-      human(F,c){ const { X, Yh, Z, h }=c; [-1,1].forEach(s=>F.plate([[s*X(0.95),Yh(0.4),Z(0.02)],[s*X(1.12),Yh(0.38),Z(-0.12)],[s*X(1.1),Yh(0.62),Z(-0.14)],[s*X(0.95),Yh(0.64),Z(-0.04)]],'skin',{ bias:0 })); },
+      human(F,c){ const { X, Yh, Z }=c; [-1,1].forEach(s=>F.plate([[s*X(0.95),Yh(0.4),Z(0.02)],[s*X(1.12),Yh(0.38),Z(-0.12)],[s*X(1.1),Yh(0.62),Z(-0.14)],[s*X(0.95),Yh(0.64),Z(-0.04)]],'skin',{ bias:0 })); },
       feral(F,c){ const { X, Yh, Z, h }=c; [-1,1].forEach(s=>{ F.plate([[s*X(0.88),Yh(0.33),Z(-0.02)],[s*X(1.3),Yh(0.22),Z(-0.3)],[s*X(1.8),Yh(0.06),Z(-0.55)],[s*X(1.35),Yh(0.4),Z(-0.38)],[s*X(0.9),Yh(0.62),Z(-0.15)]],'skin',{ bias:0 });
         if(s>0) F.ball([X(1.25),Yh(0.47),Z(-0.36)],0.035*h,'ironDark',{ bias:0.05 }); }); } },       // (a ring in the left one)
     hair:{ // long hair: the cap, a fall down the back to the shoulder blades, a lock at each side
-      long(F,c){ const { A, G, u, Y0, X, Yh, Z, h, hc, sk }=c; if(!G.helmet) PART3D.hair.short(F,c);
+      long(F,c){ const { A, G, u, Y0, X, Yh, Z, h }=c; if(!G.helmet) PART3D.hair.short(F,c);
         F.plate([[-X(1.0),Yh(0.4),Z(-0.35)],[X(1.0),Yh(0.4),Z(-0.35)],[A.wSh*0.5,A.topY+6*u+Y0,-3.2*u],[0,A.topY+6.6*u+Y0,-3.4*u],[-A.wSh*0.5,A.topY+6*u+Y0,-3.2*u]],'hair',{ bias:-0.3 });
         [-1,1].forEach(s=>F.tube([s*X(0.92),Yh(0.32),Z(0.12)],[s*X(1.15),A.topY+1.5*u+Y0,0.6*u],0.07*h,0.08*h,0.05*h,'hair',{ bias:-0.05 })); },
       // slicked back: a close cap with a widow's peak
       slick(F,c){ const { G, X, Yh, Z, h, hc, on }=c; if(G.helmet) return; const ctr=[hc[0],hc[1]-0.02*h,hc[2]-0.04*h]; F.solid([[ctr,[X(1.03),0.45*h,Z(0.57)-hc[2]],[Yh(-0.1),Yh(0.38)]]],'hair',{ bias:on(ctr,0.03), sw:0.8 });
         const p=[0,Yh(0.3),Z(0.54)]; F.patch(p,norm([0,-0.3,1]),X(0.25),0.07*h,'hair',{ bias:on(p,0.06), sw:0, shape:[[-1,-1],[1,-1],[0,1]] }); },
       // a mane of coarse hair along the top of the head down the neck (the troll's)
-      mane(F,c){ const { X, Yh, Z, h, hc }=c; F.ring([0,0,hc[2]],0.001,Z(0.5)-hc[2],0,0.2*h,'hair',0.04,-1.1,2.6,a=>Yh(0.42)-Math.cos(a)*0.4*h); },
+      mane(F,c){ const {  Yh, Z, h, hc }=c; F.ring([0,0,hc[2]],0.001,Z(0.5)-hc[2],0,0.2*h,'hair',0.04,-1.1,2.6,a=>Yh(0.42)-Math.cos(a)*0.4*h); },
       // a tonsure: a ring of hair round the head, the crown bare (the monk's)
       tonsure(F,c){ const { G, X, Yh, Z, h, hc, sk }=c; if(G.helmet) return; F.ring([hc[0],0,hc[2]],X(1.04),(Z(0.56)-hc[2])*1.04,Yh(0.34),0.12*h,'hair',0.08);
         F.patch([0,Yh(0.52),Z(-0.54)],[0,0,-1],X(0.85),0.16*h,'hair',{ bias:sk+0.03-F.P([0,Yh(0.52),Z(-0.54)])[2], sw:0.5 }); },
@@ -1734,7 +1734,7 @@ const Rig3D=(()=>{
       const bc=jr([0,Yh(0.9)+0.03*h*k,Z(0.32)]), long=K.beardLong?[[[0,A.topY+K.beardLong*u+Y0,4.0*u],[X(0.62),2.2*u,1.4*u]]]:[];       // a long beard down onto the chest (the wizard's, the dwarf's)
       F.solid([[bc,[X(0.8),(0.07+0.1*k)*h,Z(0.32)-c.hc[2]],[Yh(0.74),Yh(1.3)]]].concat(long),'hair',{ bias:sk+0.055-F.P(bc)[2], sw:0.75 }); },
     // an open hood: round the head and onto the shoulders, the face showing in front (the thief's, the archer's)
-    cowl(F,c){ const { A, u, Y0, by, X, Yh, Z, h, hc, sk }=c, ctr=[hc[0],hc[1]-0.03*h,hc[2]-0.03*h];
+    cowl(F,c){ const { A, u, by, X, Yh, Z, h, hc, sk }=c, ctr=[hc[0],hc[1]-0.03*h,hc[2]-0.03*h];
       F.solid([[ctr,[X(1.25),0.54*h,Z(0.6)-hc[2]]],[by([0,A.topY+0.4*u,-0.6*u]),[A.wSh*0.55,1.8*u,3.1*u],[A.topY-4*u,A.topY+2.2*u]]],'hood',{ bias:sk+0.03-F.P(ctr)[2], sw:0.9 });
       const f=[0,Yh(0.62),Z(0.52)]; F.patch(f,[0,0.05,1],X(0.84),0.33*h,'skin',{ bias:sk+0.04-F.P(f)[2], sw:0.6 }); },
     // a tall pointed hat with a wide brim (the wizard's), its tip bent back
@@ -1743,7 +1743,7 @@ const Rig3D=(()=>{
       F.ring([hc[0],0,hc[2]-0.02*h],X(1.02),(Z(0.5)-hc[2])*1.02,Yh(0.13),0.07*h,'trim',0.15); },       // (its band)
   };
   function fleshHead(F,c){
-    const { A, K, G, u, h, Y0, by, X, Yh, Z, hc, cv }=c, { topY, aw }=A, fc=FACE3D[K.face]||FACE3D.human, nk=K.neckW||1;
+    const { A, K, G, u, h, by, X, Yh, Z, hc, cv }=c, { topY, aw }=A, fc=FACE3D[K.face]||FACE3D.human, nk=K.neckW||1;
     F.tube(by([0,topY-0.6*u,-0.7*u]),[0,Yh(0.88),Z(-0.15)],aw*0.8*nk,aw*0.78*nk,aw*0.75*nk,'skin',{ bias:-0.3 });       // the neck
     F.solid(HEAD3D[fc.head](X,Yh,Z,h,hc),'skin',{ sw:0.9 });
     const sk=F.items[F.items.length-1].dep, jd=c.roar*0.3;
@@ -1781,7 +1781,7 @@ const Rig3D=(()=>{
   // the breastplate a shell round the trunk (cut straight at the neck, a point at the bottom, the lames), the shoulder plates domes with a spike,
   // the belt a band round the waist, the tabard two panels, the greaves the thigh, the knee with its spike, the shin and the iron shoe
   function armour(F,c){
-    const { A, K, G, u, h, Y0, by, sk, X, Yh, Z, hc, wC, zS, zF, legs }=c, { topY, hipY, bodyH, wSh, wHip, aw }=A, L=A.legs;
+    const { A, K, G, u, h, Y0, by, sk, X, Yh, Z, hc, wC, zF, legs }=c, { topY, hipY, bodyH, wSh, wHip, aw }=A, L=A.legs;
     if(G.helmet){
       const style=G.helmStyle||K.helm, visor=style==='visor', rimY=visor?Yh(0.96):Yh(0.36), cr=[X(1.0)*1.12,0.43*h*1.1,(Z(0.48)-hc[2])*1.12], cc=add(hc,[0,-0.02*h,-0.03*h]);
       F.solid([[cc,cr,[cc[1]-cr[1]-1,rimY]]].concat(visor?[[[0,Yh(0.74),Z(0.2)],[X(0.86),0.24*h,Z(0.47)-hc[2]],[Yh(0.5),rimY]]]:[]),'iron',{ bias:sk+0.12-F.P(cc)[2], sw:0.9 });       // (sorted over the head: its centre lies a little behind the head's)       // (the closed helm: down over the face to the chin)
@@ -1791,7 +1791,7 @@ const Rig3D=(()=>{
         F.patch(e,[0,0,1],cr[0]*0.72,0.032*h,'void',{ bias:b(0.13), sw:0, shape:[[-1,-1],[1,-1],[1,1],[-1,1]] });
         [-1,1].forEach(s=>{ const q=[s*X(0.36),Yh(0.47),fz(Yh(0.47))]; F.patch(q,[0,0,1],X(0.11),0.022*h,'glow',{ bias:b(0.135), sw:0 }); });
         [-0.3,-0.1,0.1].forEach(x=>{ const q=[X(0.35)+x*X(1),Yh(0.68),fz(Yh(0.6))+0.04*h]; F.patch(q,[0,0,1],0.012*h,0.012*h,'void',{ bias:b(0.13), sw:0 }); }); }
-      const ridge=[], rn=[]; for(let i=1;i<12;i++){ const a=-Math.PI/2+i/12*Math.PI, y=cc[1]-cr[1]*Math.sin(a+Math.PI/2)*1.0; const zz=Math.cos(a+Math.PI/2); ridge.push([0,cc[1]-cr[1]*1.01*Math.cos(a)*1,cc[2]+cr[2]*1.01*Math.sin(a)]); rn.push(norm([0,-Math.cos(a)/cr[1],Math.sin(a)/cr[2]])); }
+      const ridge=[], rn=[]; for(let i=1;i<12;i++){ const a=-Math.PI/2+i/12*Math.PI;  ridge.push([0,cc[1]-cr[1]*1.01*Math.cos(a)*1,cc[2]+cr[2]*1.01*Math.sin(a)]); rn.push(norm([0,-Math.cos(a)/cr[1],Math.sin(a)/cr[2]])); }
       F.seen(ridge.filter(p=>p[1]<rimY-u),rn.filter((n,i)=>ridge[i][1]<rimY-u),0.6*u,'ironDark',0.15);       // the ridge over the top
       if(!visor&&F.faces([0,0,1])>0.05) F.tube([0,rimY-0.4*u,Z(0.5)*1.06],[0,Yh(0.62),Z(0.52)*1.04],0.55*u,0.5*u,0.4*u,'ironDark',{ bias:sk-F.P([0,rimY,Z(0.5)])[2]+0.16 });       // the nose guard
       if(style==='horns') [-1,1].forEach(s=>{ const b0=[s*cr[0]*0.92,Yh(0.2),cc[2]+0.05*h], b1=[s*cr[0]*1.55,Yh(0.08),cc[2]+0.12*h], b2=[s*cr[0]*1.85,Yh(-0.38),cc[2]+0.22*h];
@@ -1886,7 +1886,7 @@ const Rig3D=(()=>{
   // ---- the fantasy skeleton in space, from the body plan of the 2D rig (the human's measures) ----
   function skeleton(F,pl,st){
     const A=pl.A, { topY, hipY, bodyH, u, h, top, aw, wSh, wHip }=A, L=A.legs, hd=h*0.82, K=pl.K, G=pl.G;
-    const w=st.phase||0, walkK=st.walking?1:0, roar=st.roar>0?Math.min(1,st.roar*3,(1.2-st.roar)*6):0, sw=st.swing||0, bob=-1.1*Math.abs(Math.sin(w))*walkK, breath=Math.sin((st.t||0)*2.1);
+    const w=st.phase||0, walkK=st.walking?1:0, roar=st.roar>0?Math.min(1,st.roar*3,(1.2-st.roar)*6):0, sw=st.swing||0, bob=-1.1*Math.abs(Math.sin(w))*walkK;
     const Y0=bob-(K.hover?K.hover*u+Math.sin((st.t||0)*1.4)*0.5*u:0);       // the body bobs while it walks (a spirit floats above the floor)
     const cv={ chest:!!G.chest, coif:!!(G.helmet&&K.coif), greaves:!!G.greaves };       // what the armour covers is not drawn
     const flesh=!!K.flesh3d, gn=pl.genes||{}, wAt=y=>{ const pts=A.bPts; let m=0; for(let i=0;i<pts.length;i++){ const a=pts[i], b=pts[(i+1)%pts.length]; if((a[1]-y)*(b[1]-y)<=0&&a[1]!==b[1]) m=Math.max(m,Math.abs(a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]))); } return m; };       // a body of flesh (the ork) instead of bones
@@ -1916,7 +1916,7 @@ const Rig3D=(()=>{
       F.patch(by([s*wHip*0.42,hipY-1.6*u,1.1*u]),norm([s*0.5,0,0.85]),wHip*0.15,0.8*u,'socket',{ bias:0.05 }); F.patch(by([s*wHip*0.42,hipY-1.6*u,0.9*u]),norm([-s*0.5,0,-0.85]),wHip*0.15,0.8*u,'socket',{ bias:0.05 }); });
     if(!cv.chest&&!flesh&&!robed) F.plate([[-2.2*u,hipY-6.6*u,-2.0*u],[2.2*u,hipY-6.6*u,-2.0*u],[0.9*u,hipY-2.8*u,-2.2*u],[0,hipY-2.1*u,-2.0*u],[-0.9*u,hipY-2.8*u,-2.2*u]].map(by),'skin',{ bias:-0.1 });
     // the skull: a hull of the vault and the face, the sockets, the nose's hole, the cheekbones, the teeth, the crack; the jaw a band below (it drops when it roars)
-    const zH=(K.headFwd||0)*u, yS=(K.headSink||0)*u, hc=[0,top+0.45*h+Y0+yS,zH], X=x=>x*aw, Yh=y=>top+y*h+Y0+yS, Z=z=>z*hd+zH, hy=Math.sin(w+0.6)*0.8*walkK;
+    const zH=(K.headFwd||0)*u, yS=(K.headSink||0)*u, hc=[0,top+0.45*h+Y0+yS,zH], X=x=>x*aw, Yh=y=>top+y*h+Y0+yS, Z=z=>z*hd+zH;
     let sk;
     if(flesh) sk=fleshHead(F,{ A, K, G, u, h, Y0, by, X, Yh, Z, hc, gn, wild:(pl.t&&pl.t.wild)||0.5, roar, cv, lvl:(pl.spec&&pl.spec.level)||1 });
     else {
@@ -2018,7 +2018,7 @@ const Rig3D=(()=>{
       else if(front) F.patch(add(c,mulv(n,0.1)),n,0.3*r,0.3*r,'iron',{ bias:0.03 });
       else if(unit.length<=6) [-0.3,0.2].forEach(yy=>F.line([add(add(c,mulv(t2,yy*r)),add(mulv(t1,-0.8*r),mulv(n,-0.95*u))),add(add(c,mulv(t2,yy*r)),add(mulv(t1,0.8*r),mulv(n,-0.95*u)))],0.6*u,'leather',d0+0.06)); }       // from behind: the straps
     // the shadow on the floor
-    const sh=F.P([0,0,0]); F.items.push({ d:path(Array.from({ length:20 },(_,i)=>{ const a=i/20*Math.PI*2; const k=K.hover?0.6:1, p=F.P([Math.cos(a)*6*u*k,0,Math.sin(a)*5*u*k]); return [p[0],p[1]]; })), dep:-1e9, fill:'shadowC', sw:0 });       // (smaller under a floating one)
+     F.items.push({ d:path(Array.from({ length:20 },(_,i)=>{ const a=i/20*Math.PI*2; const k=K.hover?0.6:1, p=F.P([Math.cos(a)*6*u*k,0,Math.sin(a)*5*u*k]); return [p[0],p[1]]; })), dep:-1e9, fill:'shadowC', sw:0 });       // (smaller under a floating one)
   }
   // ---- the beasts in space (user, November 2026: go on with the beasts): a second body plan of the kit for animals on four, six or eight legs, with wings or none.
   // A beast faces forward (+Z); its body is hulls of ellipsoids along its spine, its legs two bones each (solved like the arms) walking in a gait (the table's
@@ -2079,7 +2079,7 @@ const Rig3D=(()=>{
         if(W.kind==='bat'){ F.tube(b,wr,W.span*0.05,W.span*0.04,W.span*0.035,'wingBone',{ bias:-0.45 }); tips.forEach(q=>F.tube(wr,q,W.span*0.03,W.span*0.02,W.span*0.008,'wingBone',{ bias:-0.45 })); }
         else tips.forEach((q,i)=>F.plate([add(q,[0,-W.span*0.06,0]),add(q,[s*W.span*0.06,W.span*0.04,0]),add(wr,mulv(sub(q,wr),0.5))],i%2?'wingBone':'wing',{ bias:-0.44, sw:0.4 })); }); }
     if(B.glow){ const g=by(B.glow.at), r=B.glow.r*(1+Math.sin(t*3)*0.06); F.ball(g,r*1.5,'glowOuter',{ bias:0.5 }); F.ball(g,r,'glow',{ bias:0.55 }); F.ball(g,r*0.55,'eye',{ bias:0.6 }); }       // the wisp's light
-    const sh=F.P([0,0,0]); F.items.push({ d:path(Array.from({ length:20 },(_,i)=>{ const a=i/20*Math.PI*2, p=F.P([Math.cos(a)*B.shadow[0]*(B.hover?0.6:1),0,(B.shadow[2]||0)+Math.sin(a)*B.shadow[1]*(B.hover?0.6:1)]); return [p[0],p[1]]; })), dep:-1e9, fill:'shadowC', sw:0 });
+     F.items.push({ d:path(Array.from({ length:20 },(_,i)=>{ const a=i/20*Math.PI*2, p=F.P([Math.cos(a)*B.shadow[0]*(B.hover?0.6:1),0,(B.shadow[2]||0)+Math.sin(a)*B.shadow[1]*(B.hover?0.6:1)]); return [p[0],p[1]]; })), dep:-1e9, fill:'shadowC', sw:0 });
   }
   // the canvas: everything sorted by depth, k pixels to a unit, the feet at (ox, oy)
   function canvas(g,pl,st,yaw,pitch,k,ox,oy){

@@ -286,8 +286,6 @@ function tickImpOnce(imp){
 
   if(imp.state==='digging'){
     const tx=imp.digTile.x, ty=imp.digTile.y;
-    const before=state.grid[ty][tx];
-    const wasGold=before.gold || before.gem;
     const res=interact(imp, tx, ty);
 
     if(res===null){ resetImp(imp); return; } // Wand weg oder Markierung aufgehoben

@@ -306,7 +306,7 @@ function ludusLifeTourneys(){
   const r=ludusRng('lt'+ludus.day);
   Object.keys(ludus.regions||{}).forEach(k=>{
     const id=+k; if(id===ludus.map.region) return;
-    const champ=ludusChamp(id), l=ludusRegionNpcs(id).filter(n=>!n.maimed);
+    const champ=ludusChamp(id);
     const seeds=ludusTeamTable(id).filter(x=>x.t==='team'&&ludusTeamMembers(x.id).some(n=>!n.maimed)).slice(0,8);       // the champion team first, then the table
     const power=x=>ludusEntryLineup({ t:'team', id:x.id }).reduce((s,n)=>s+Math.pow(ludusGladWorth(n),1.5),0);
     let round=seeds; while(round.length>1){ const next=[]; for(let i=0;i<round.length;i+=2){ const a=round[i], b=round[i+1]; if(!b){ next.push(a); continue; } const pa=power(a), pb=power(b); next.push(r()<pa/Math.max(1e-6,pa+pb)?a:b); } round=next; }

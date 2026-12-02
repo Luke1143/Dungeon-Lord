@@ -6,7 +6,7 @@
 // Regale gibt es erst auf Stufe 3 - je Station eines fuer jede Ausruestungsart
 function forgeShelfSpots(room){
   if(roomTier(room)!==3) return [];
-  const inRoom=new Set(room.tiles.map(t=>t.x+','+t.y));
+  
   const stations=forgeStations(room);
   const taken=new Set();
   stations.forEach(st=>{
@@ -162,7 +162,7 @@ function arenaLayout(room){
   const edge=Math.min(w,h);
   if(edge<ARENA_MIN_EDGE) return null;
 
-  const inRoom=new Set(room.tiles.map(t=>t.x+','+t.y));
+  
   const pit=[], seats=[];
   room.tiles.forEach(t=>{
     const onRim = t.x===minX || t.x===maxX || t.y===minY || t.y===maxY;
@@ -273,7 +273,7 @@ function tickArenas(){
 
 function finishArena(room, winner, loser){
   const a=getArena(room);
-  const lay=arenaLayout(room);
+  
   a.cheer=ARENA_CHEER_TICKS;
   a.announced=false;
   if(winner){

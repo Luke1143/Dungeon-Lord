@@ -89,7 +89,7 @@ function buildWorld(seed){
   // Nodes: one column per turn, left to right.
   const nodes=[];
   const marginX=6, usableW=OW_COLS-2*marginX;
-  const used=new Set();
+  
   for(let c=0;c<OW_TURNS;c++){
     const count = c===0||c===OW_TURNS-1||isGateCol(c) ? 1 : rInt(2,3);
     const bandH=(OW_ROWS-8)/count;
@@ -223,7 +223,7 @@ function owRenderTerrain(){
 const OW_STAT_COLORS={ food:'#8fd05a', iron:'#c4cad1', training:'#e05a4a', magic:'#6ab4ff', fort:'#e8a23c' };
 function owGlyph(g,type,px,py,dim){
   const R=(x,y,w,h,c)=>{ g.fillStyle=c; g.fillRect(px+x,py+y,w,h); };
-  const k=dim?0.55:1; const col=c=>dim?'#6a6258':c;
+   const col=c=>dim?'#6a6258':c;
   switch(type){
     case 'farmland': R(-6,0,12,5,col('#d8b04a')); R(-4,-3,8,4,col('#e8c860')); R(-1,-6,2,3,col('#a07a30')); break;
     case 'village': case 'river_village': R(-6,-1,6,6,col('#e6d9bd')); R(1,0,5,5,col('#d0c3a6')); R(-7,-4,8,3,col('#7a3b1e')); R(0,-3,7,3,col('#8a4a28')); if(type==='river_village') R(-6,5,12,2,col('#4a7fb0')); break;

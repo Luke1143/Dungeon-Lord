@@ -30,7 +30,7 @@ const FigureLab=(()=>{
   const tex=(cv,smooth)=>{ const t=new T.CanvasTexture(cv); t.magFilter=smooth?T.LinearFilter:T.NearestFilter; t.minFilter=smooth?T.LinearMipmapLinearFilter:T.NearestFilter; t.generateMipmaps=!!smooth; t.colorSpace=T.SRGBColorSpace; return t; };
   // the ork's sprite frame: a 16 x 16 grid of palette letters, with the part each pixel belongs to (H head, T torso, L legs)
   function orkFrame(t,moving){
-    const z=ZOO.ork, f=z.frame(t,false,moving,null), N=f.g.length;
+    const z=ZOO.ork, f=z.frame(t,false,moving,null);
     const tag=f.tag||f.g.map((r,y)=>r.map(()=>y<5?'H':(y<11?'T':'L')));       // without part tags: head, torso, legs by rows
     return { g:f.g.map(r=>r.slice().reverse()), tag:tag.map(r=>r.slice().reverse()), pal:z.pal };       // looking right
   }
@@ -107,7 +107,7 @@ const FigureLab=(()=>{
   }
   function frame(now){
     if(!running) return; requestAnimationFrame(frame);
-    const t=(now-t0)/1000, k=Math.floor(t*6.5)%4;
+    const t=(now-t0)/1000;
     // the camera swings slowly in front of the four (drag turns it); the sprites (billboards) always face it, the 3D figures do not
     const th=theta+Math.sin(t*0.25)*0.6, ph=0.32; camera.position.set(Math.sin(th)*6.6*Math.cos(ph),Math.sin(ph)*6.6+0.4,Math.cos(th)*6.6*Math.cos(ph)); camera.lookAt(0,0.55,0);
     // walking in place: the pixel sprite and the voxel ork keep still (one frame), the blocks walk

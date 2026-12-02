@@ -2,6 +2,10 @@
 
 Newest version on top.
 
+## December 2026 - Code review, stage 2: the split and ESLint
+- `index.html` (11,199 lines) is the page (278 lines), `style.css` its look, and its inline script is `game/01-core.js` ... `game/30-view.js`, cut at its own sections, in order and unchanged. The files share their names as before; a function is known only once its file has loaded (`tests/load-order.js`).
+- ESLint (`eslint.config.js`, `npx eslint .`, run by `tests/run.sh`): every name a script declares at its top level or hands out as `window.X`/`globalThis.X` is a global for all (collected from the scripts). Found and fixed: `ludusPopulate` no longer existed (an old Ludus save without `world` did not load, the error was swallowed), "Krieger" was "warriors" everywhere in English (a duplicate dictionary key; the research part is now "Krieger der Horde"), 8 duplicate Ludus dictionary keys, 75 unused locals and one function never called (`itemRow`); empty `catch` blocks when loading or saving a game now report the error, the others say why they may stay empty.
+
 ## December 2026 - Code review, stage 1: the foundation of the simulation
 - **Random streams**: the simulation draws from `rand()` (`state.rng`, saved), a level is made from its place's seed (`withRandom` in `startLevel`), `Math.random` is left to the look; arena matches and their previews no longer override `Math.random` (only the agent mode seeds the page, for its replays).
 - **Determinism test** (`tests/determinism.js`): the same place twice, two runs from one save, a tick touches no page. It found: imp and creature ids counted on across levels; the ids of events, chickens and corpses reset after the level was made; the home-distance map of before a load; clock times of the look in the save (`SAVE_LOOK_FIELDS`, now with `faceYaw`).

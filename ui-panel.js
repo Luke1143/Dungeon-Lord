@@ -105,7 +105,7 @@ function uiPortrait(kind,size,sample){
   if(sample&&typeof SvgFigures!=='undefined'&&SvgFigures.active(kind)){
     try{ const extra=kind==='imp'?null:(typeof ZOO!=='undefined'&&ZOO[kind]&&ZOO[kind].humanoid?equipLook(sample):undefined), key=kind+'|'+(sample.id||0)+'|'+JSON.stringify(extra||null)+'|'+size;
       let src=UI_PORTRAITS.get(key); if(!src){ src=SvgFigures.iconCanvas(sample,extra,size*2); UI_PORTRAITS.set(key,src); if(UI_PORTRAITS.size>200) UI_PORTRAITS.delete(UI_PORTRAITS.keys().next().value); }
-      const g=c.getContext('2d'); g.imageSmoothingEnabled=true; g.drawImage(src,0,0,size,size); return c; }catch(e){}
+      const g=c.getContext('2d'); g.imageSmoothingEnabled=true; g.drawImage(src,0,0,size,size); return c; }catch(e){ /* no picture: the fallback below */ }
   }
   try{ const cv=spriteCell(spriteCanvas(kind,0,true,true)); const g=c.getContext('2d'); g.imageSmoothingEnabled=false; const s=Math.min(size/cv.width,size/cv.height); g.drawImage(cv,(size-cv.width*s)/2,(size-cv.height*s)/2,cv.width*s,cv.height*s); }catch(e){ const g=c.getContext('2d'); g.font=(size*0.7)+'px serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText((SPECIES[kind]||{}).icon||'❔',size/2,size/2); }
   return c;
@@ -150,7 +150,7 @@ function itemIconCanvas(v,px){
 function itemIconURL(v,px){
   const inst=asInstance(v), key=inst.id+'|'+inst.s+'|'+(inst.pp?JSON.stringify(inst.pp):'')+'|'+px;
   if(ITEM_ICON_CACHE.has(key)) return ITEM_ICON_CACHE.get(key);
-  let url=''; try{ const cv=itemIconCanvas(inst,px); url=cv?cv.toDataURL():''; }catch(e){}
+  let url=''; try{ const cv=itemIconCanvas(inst,px); url=cv?cv.toDataURL():''; }catch(e){ /* no picture: the fallback */ }
   ITEM_ICON_CACHE.set(key,url); return url;
 }
 const itemTierColor=v=>ITEM_TIER_COLOR[(instDef(v)||{}).tier]||ITEM_TIER_COLOR.plain;

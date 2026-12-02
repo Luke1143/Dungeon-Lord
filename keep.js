@@ -123,7 +123,7 @@ function keepGoldRun(c){
 
 // choose a site for the next room next to the keep (rock only, never against the player's dungeon); the workers carve and build it
 function keepPlanRoom(){
-  const k=state.keep, prof=k.profile;
+  const k=state.keep;
   if(k.roomsBuilt>=k.plan.length) return false;
   const type=k.plan[k.roomsBuilt];
   const [w,h]= (type==='storage'||type==='dormitory') ? [3,2] : [2,2];
@@ -407,8 +407,8 @@ function keepGarrison(c){
 }
 
 function tickKeep(){
-  const k=state.keep, w=state.war; if(!k) return;
-  const prof=k.profile, mods=waveMods(w), rooms=keepRoomCounts();
+  const k=state.keep; if(!k) return;
+  const prof=k.profile, rooms=keepRoomCounts();
   k.rooms=rooms;
   // economy: a trickle plus the farms; the keep is only as strong as what is still standing
   k.food=Math.min(KEEP_FOOD_CAP, k.food+(0.004+0.012*(rooms.hatchery||0))*prof.speed*k.boost);

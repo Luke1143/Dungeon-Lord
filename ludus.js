@@ -43,9 +43,9 @@ const ludusChickenCost=()=>[6,5,4][ludusInnTier()-1], ludusChickenHeal=()=>[0.4,
 const ludusHallMult=()=>[1,1.25,1.5][ludusRoomTier('hall')]||1;       // the hall raises the prizes of the arena and the tournament
 let ludusSel=-1, ludusActive=false, ludusResolved=false, ludusResultText='', ludusTab='inn', ludusBusy=false, ludusNote='';
 // ---- persistence ----
-async function ludusSave(){ try{ await window.storage.set(LUDUS_STORE, JSON.stringify({ run:ludus, meta:ludusMeta }), false); }catch(e){} }
+async function ludusSave(){ try{ await window.storage.set(LUDUS_STORE, JSON.stringify({ run:ludus, meta:ludusMeta }), false); }catch(e){ console.error('Ludus nicht gespeichert', e); } }
 async function ludusLoad(){
-  try{ const r=await window.storage.get(LUDUS_STORE,false); if(r&&r.value){ const d=JSON.parse(r.value); ludus=d.run&&!d.run.over?d.run:(d.run||null); if(ludus&&!ludus.over&&ludus.mode!=='tour'){ ludus.over=true; ludus.cause='Ein Spielstand von vor der Tournee: bitte neu beginnen.'; } ludusMeta=Object.assign(ludusMeta,d.meta||{}); ['renown','rooms','cats'].forEach(k=>delete ludusMeta[k]); ludusRivalMigrate(); ludusLegacyMigrate(); ludusTeamsTidy(); if(ludus){ ludusLink(ludus); } if(ludus&&!ludus.over){ ludus.rooms=ludus.rooms||{ inn:1, pit:1 }; ludus.renown=ludus.renown||0; ludus.cats=ludus.cats||{}; if(!ludus.world) ludusPopulate(); if(ludus.event&&!ludus.event.cast) ludus.event=null; if(ludus.forced&&ludus.forced.type==='tour') ludus.forced={ type:'week' }; } } }catch(e){}
+  try{ const r=await window.storage.get(LUDUS_STORE,false); if(r&&r.value){ const d=JSON.parse(r.value); ludus=d.run&&!d.run.over?d.run:(d.run||null); if(ludus&&!ludus.over&&ludus.mode!=='tour'){ ludus.over=true; ludus.cause='Ein Spielstand von vor der Tournee: bitte neu beginnen.'; } ludusMeta=Object.assign(ludusMeta,d.meta||{}); ['renown','rooms','cats'].forEach(k=>delete ludusMeta[k]); ludusRivalMigrate(); ludusLegacyMigrate(); ludusTeamsTidy(); if(ludus){ ludusLink(ludus); } if(ludus&&!ludus.over){ ludus.rooms=ludus.rooms||{ inn:1, pit:1 }; ludus.renown=ludus.renown||0; ludus.cats=ludus.cats||{}; if(!ludus.world) ludus.world=[]; if(ludus.event&&!ludus.event.cast) ludus.event=null; if(ludus.forced&&ludus.forced.type==='tour') ludus.forced={ type:'week' }; } } }catch(e){ console.error('Ludus-Spielstand konnte nicht geladen werden', e); }
 }
 const ludusRng=(salt)=>seededRng(arenaHash((ludus?ludus.seed:'x')+':'+salt));
 function ludusKinds(){ const all=arenaKinds(); return ludusMeta.unlockAll?all:all.filter(ludusKnownKind); }       // the starters and what the schools have learnt (ludus-legacy.js)
@@ -228,7 +228,7 @@ const ludusFitLevel=(...a)=>ludusDrain(ludusFitLevelG(...a));
 // a quick, single bout of about the wanted difficulty (for forced fights, which cannot wait for the pit's scouting)
 function ludusQuickBout(diff,rewardMult){
   const r=seededRng(arenaHash(ludus.seed+':q'+ludus.day)), tier=ludusAverageTier(), kinds=ludusFoeKinds(), level=ludusLevel(); let best=null;
-  for(let i=0;i<4;i++){ const o=ludusCandidate(r,kinds,level,tier,0); o.items=null; let rate=0.5; try{ rate=arenaSimulate(ludusMatchSetup(o,'quick'),2,null).wins[0]/2; }catch(e){} const sc=Math.abs(rate-LUDUS_DIFF[diff].target)+r()*0.05; if(!best||sc<best.sc) best={ sc, o }; }
+  for(let i=0;i<4;i++){ const o=ludusCandidate(r,kinds,level,tier,0); o.items=null; let rate=0.5; try{ rate=arenaSimulate(ludusMatchSetup(o,'quick'),2,null).wins[0]/2; }catch(e){ /* the test fights failed: an even chance */ } const sc=Math.abs(rate-LUDUS_DIFF[diff].target)+r()*0.05; if(!best||sc<best.sc) best={ sc, o }; }
   return Object.assign(best.o,{ diff, reward:Math.round((12+6*ludusLevel())*LUDUS_DIFF[diff].mult*(rewardMult||1)) });
 }
 
@@ -357,7 +357,7 @@ function ludusResolve(st){
     { const pt=ludusPactsAfter(o,st,alive[0]&&alive[0].m); if(pt) text+=' · '+pt; }
     if(fell) text+=` ${fell} ${fallen.length>1?'sind':'ist'} gefallen.`;
     if(revenge.length) text+=' · '+revenge.join(' · ');
-    if(ludus.over){}
+    if(ludus.over){ /* the run is over: nothing more to add */ }
     else if(o.tourney&&ludus.tourney){
       const r0=ludus.tourney.round, tr=(ludusTourneyResult(o,won)||'').trim(); if(tr) text+=' · '+tr;
       if(!ludus.tourney||ludus.tourney.round!==r0) ludusAdvanceDay(team);       // the round is over: tomorrow the next one
@@ -440,7 +440,7 @@ function ludusStock(){
 }
 // the character sheet: every number of the selected member and what its abilities and gifts do
 function ludusSheetHTML(m){
-  const c=ludusMemberCreature(m), pct=v=>Math.round(v*100), w=weaponInstOf(c), tk=takenVs(c), spec=strikeSpec(c);
+  const c=ludusMemberCreature(m), w=weaponInstOf(c), tk=takenVs(c), spec=strikeSpec(c);
   const row=(k,v,tip)=>`<div class="luRow"${tip?` title="${ludusEsc(tip)}"`:''}><span>${k}</span><b>${v}</b></div>`;
   const abil=knownAbilities(c).filter(id=>ABILITIES[id]);
   const stats=[
@@ -481,11 +481,10 @@ function ludusRender(){
   const tabsAll=live?LUDUS_TABS:[['start',ludus&&ludus.over?'Der Lauf':'Neue Schule',null]];
   if(!tabsAll.some(t=>t[0]===ludusTab)) ludusTab=live?'inn':'start';
   const roomId=ludusRoomOfTab(ludusTab)||'inn', tier=ludusRoomTier(roomId), room=LUDUS_ROOMS[roomId];
-  let f=null, c=null, wornIdx=new Set(), left='';
+  let f=null, c, left='';
   if(live){
     f=ludus.fighter; c=ludusCreature();
     const pct=ludusHealPct(c,f), nextXp=xpForLevel(f.level+1), curXp=xpForLevel(f.level), xpPct=Math.max(0,Math.min(100,Math.round(100*((f.xp||0)-curXp)/Math.max(1,nextXp-curXp))));
-    wornIdx=new Set(wornItems(c).map(w=>c.inventory.indexOf(w)));
     const abil=knownAbilities(c).filter(id=>ABILITIES[id]);
     const jobOpts=m=>LUDUS_JOBS.map(([k,l])=>`<option value="${k}"${ludusJob(m)===k?' selected':''}${k==='train'&&!ludusRoomTier('training')||k==='bath'&&!ludusRoomTier('bath')?' disabled':''}>${l}</option>`).join('');
     const strip=`<div class="luTeam">${ludus.team.map((m,i)=>{ const mc=ludusMemberCreature(m); return `<span class="luMem"><button data-member="${i}" class="${i===ludus.sel?'on':''}">${ludusEsc(m.name)}<small>${ludusHealPct(mc,m)} %${ludusMood(m)===null?'':' · '+(ludusMood(m)<LUDUS_MOOD.leave+5?'⚠ ':'')+'Laune '+ludusMood(m)}</small></button><select data-job="${m.id}" title="Was ${ludusEsc(m.name)} heute tut">${jobOpts(m)}</select></span>`; }).join('')}${Array.from({length:Math.max(0,ludusSlotsFree())},()=>'<span class="luSlot" title="Freier Platz: in der Taverne kann man jemanden anheuern">+</span>').join('')}</div>`;
@@ -494,7 +493,6 @@ function ludusRender(){
       ${abil.length?`<div class="luAbil">${abil.map(id=>ABILITIES[id].icon+' '+ABILITIES[id].name).join(' · ')}</div>`:''}
       ${ludusSlotsHTML(f)}${ludusEveningHTML()}<button id="luEndDay" class="menuMain" ${ludus.forced||ludus.event||ludus.giftChoice||ludus.verdict?'disabled':''} title="Der Tag vergeht ohne Kampf: jeder tut seine Aufgabe">Tag beenden</button></div>`;
   }
-  const itemRow=(inst,i)=>`<div class="luItem${wornIdx.has(i)?' worn':''}${ludusSel===i?' sel':''}" data-pick="${i}"><span>${ludusEsc(instLabel(inst))}${wornIdx.has(i)?' ✓':''}</span></div>`;
   let main='', override='';
   if(live && ludus.verdict){
     const v=ludus.verdict, w=ludusMember(v.w)||ludus.fighter;
@@ -656,7 +654,7 @@ function ludusOnPick(id){
 // the card of a gladiator of the region: who he is, what he does today, how he stands to the school, what one can do with him
 function ludusPickHTML(){
   const n=ludusNpc(ludusPicked); if(!n||n.status!=='active'){ ludusPicked=null; return ''; }
-  const id=ludus.map.region, champ=ludusIsChamp(id,'npc',n.id), rank=ludusRankOf(id,'npc',n.id), plan=ludusPlanOf(n.id), c=ludusFoeCreature(ludusNpcFoe(n));
+  const id=ludus.map.region, champ=ludusIsChamp(id,'npc',n.id), rank=ludusRankOf(id,'npc',n.id), plan=ludusPlanOf(n.id);
   const gear=(n.inventory||[]).map(i=>ludusEsc(instLabel(i))).join(', ')||'keine', story=ludusNpcStory(n);
   const solo=ludusTeamSize(n)<=1, canJoin=!champ&&!n.boss&&solo&&ludusSlotsFree()>0&&(n.bond||0)>-2, price=ludusRecruitPrice(n), name=ludusEsc(n.name);
   // everything one can do with him, in one row; below it, one short line each on what follows

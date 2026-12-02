@@ -28,7 +28,7 @@ function updateFog(){
   // player unit or owned floor right next to one, reveals that cave (the whole connected cave, as when you dig into it).
   const near=[]; state.imps.forEach(i=>near.push([Math.round(i.x),Math.round(i.y)])); state.creatures.forEach(c=>{ if(factionOf(c)==='evil') near.push([Math.round(c.x),Math.round(c.y)]); });
   for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){ const t=g[y][x]; if(t.type==='floor'&&t.owned) near.push([x,y]); }
-  const reveal=(x,y)=>{ if(x<0||y<0||x>=WORLD_COLS||y>=WORLD_ROWS) return; const t=g[y][x]; if(hiddenCave(x,y)) markCaveDiscovered(x,y); };
+  const reveal=(x,y)=>{ if(x<0||y<0||x>=WORLD_COLS||y>=WORLD_ROWS) return;  if(hiddenCave(x,y)) markCaveDiscovered(x,y); };
   near.forEach(([x,y])=>{ reveal(x,y); reveal(x+1,y); reveal(x-1,y); reveal(x,y+1); reveal(x,y-1); });
   state.creatures.forEach(c=>{ if(c.faction==='good' && vis[Math.round(c.y)*WORLD_COLS+Math.round(c.x)]) reveal(Math.round(c.x),Math.round(c.y)); });
 }

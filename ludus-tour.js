@@ -85,7 +85,7 @@ const ludusMember=id=>ludus.team.find(m=>m.id===id)||null;
 
 // ---- the ladder of a region: its champion first, then everyone by honour ----
 function ludusBoard(id){
-  const champ=ludusChamp(id), rows=[];
+  const  rows=[];
   ludusRegionNpcs(id).forEach(n=>rows.push({ t:'npc', id:n.id, name:n.name, kind:n.kind, level:n.level, honor:n.honor||0, maimed:!!n.maimed, ghost:!!n.ghost, rival:ludusRivalOf(n)?ludusRivalRank(ludusRivalOf(n)):'', boss:!!n.boss, plan:id===ludus.map.region?ludusPlanOf(n.id):undefined, wins:n.wins||0, kills:n.kills||0, fame:n.fame||0 }));
   if(id===ludus.map.region) ludus.team.forEach(m=>rows.push({ t:'own', id:m.id, name:m.name, kind:m.kind, level:m.level, honor:m.honor||0, fame:m.fame||0 }));
   rows.forEach(x=>{ x.champ=ludusIsChamp(id,x.t,x.id); });

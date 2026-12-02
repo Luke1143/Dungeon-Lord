@@ -184,7 +184,7 @@
     settle();
     return done+' Ticks gespielt (jetzt Tick '+state.tickCount+')'+(state.war&&state.war.over?' · das Level ist zu Ende':'');
   }
-  function settle(){ try{ if(typeof state!=='undefined'&&state&&screen==='level'){ if(typeof flushUI==='function') flushUI(); updateUI(); } }catch(e){} }       // the page follows the simulation (flushUI)
+  function settle(){ try{ if(typeof state!=='undefined'&&state&&screen==='level'){ if(typeof flushUI==='function') flushUI(); updateUI(); } }catch(e){ /* a page half built: the next settle catches up */ } }       // the page follows the simulation (flushUI)
   // one picture, drawn now (for a screenshot by the browser around it)
   let drawing=false;
   function draw(){ const was=noDraw; noDraw=false; drawing=true; try{ if(typeof renderFrame==='function') renderFrame(performance.now()); } finally{ noDraw=was; drawing=false; } return 'gezeichnet'; }

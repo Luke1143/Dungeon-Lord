@@ -208,7 +208,7 @@ function grantXp(actor, amount){
     spawnEffect('levelup', actor.x, actor.y);
     if(actor.category==='humanoid') logWork(actor, 'Stufenaufstieg'); // Aufstieg ist eine Leistung
     const gained=ABILITY_LEVELS.indexOf(actor.level)>=0 ? (SPECIES_ABILITIES[actor.kind]||[])[ABILITY_LEVELS.indexOf(actor.level)] : null;
-    if(!playerSees(actor)){}       // the enemy's growth out of sight is not told (playtests: messages from far beyond the player's sight)
+    if(!playerSees(actor)){ /* not told */ }       // the enemy's growth out of sight is not told (playtests: messages from far beyond the player's sight)
     else if(gained && ABILITIES[gained]) logEvent(`${actorLabel(actor)} beherrscht nun "${ABILITIES[gained].name}"!`, actor.x, actor.y);
     else logEvent(`${actorLabel(actor)} ist auf Stufe ${actor.level} aufgestiegen!`, actor.x, actor.y);
   }

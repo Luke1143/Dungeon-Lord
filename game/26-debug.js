@@ -157,7 +157,7 @@ resetBtn.addEventListener('click', async ()=>{
   clearTimeout(resetArmTimer);
   resetArmed=false;
   resetBtn.textContent='Level neu starten';
-  try{ await window.storage.delete(STORAGE_KEY, false); }catch(e){}
+  try{ await window.storage.delete(STORAGE_KEY, false); }catch(e){ /* nothing to delete */ }
   startLevel(campaign.levelNode);
 });
 

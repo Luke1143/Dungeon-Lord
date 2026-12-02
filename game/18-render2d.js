@@ -381,7 +381,7 @@ function showCombatText(att,def,kind,val,crit){
     const el=document.createElement('div'); el.className='cText '+kind+(crit?' crit':'')+((att&&att.faction==='good')?' foe':' own');
     el.textContent=kind==='miss'?'daneben':String(Math.round(val)); el.style.left=(p.x+(Math.random()*14-7))+'px'; el.style.top=p.y+'px';
     vp.appendChild(el); setTimeout(()=>el.remove(),950);
-  }catch(e){}
+  }catch(e){ /* a number that cannot be placed is left out */ }
 }
 function fpMarker(kind,val,crit){
   const el=document.getElementById('fpHit'); if(!el) return;
@@ -1009,7 +1009,7 @@ function portalArt(fire,frame){
   const N=32, cv=document.createElement('canvas'); cv.width=cv.height=N; const g=cv.getContext('2d');
   for(let y=0;y<N;y++) for(let x=0;x<N;x++){
     const dx=x+0.5-N/2, dy=y+0.5-N/2, r=Math.hypot(dx,dy), a=Math.atan2(dy,dx);
-    let col=null;
+    let col;
     if(!fire){
       if(r>15) continue;
       const arm=Math.sin(3*a+r*0.55);                       // three arms winding inwards

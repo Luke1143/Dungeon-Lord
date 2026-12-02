@@ -85,7 +85,7 @@ const CREATURES={
   } }; } }
 };
 
-  const doc=null;
+  
   // ---- equipment: rules on tagged pixels (head 'H', torso 'T', legs 'L'), no per-creature armour art ----
   // equip = { mat:'leder'|'bronze'|'eisen'|'stahl', helm:0-3, chest:0-3, legs:0-2, weapon:name, shield:'buckler'|'kite'|'tower' }
   const MATS={
@@ -253,7 +253,7 @@ const CREATURES={
 const N=16;
 const mk=(w,h)=>({w,h,g:Array.from({length:h},()=>Array(w).fill('.'))});
 const put=(p,x,y,c)=>{ if(x>=0&&y>=0&&x<p.w&&y<p.h) p.g[y][x]=c; };
-function ell(p,cx,cy,rx,ry,c){ for(let y=0;y<p.h;y++) for(let x=0;x<p.w;x++){ const dx=(x+.5-cx)/rx, dy=(y+.5-cy)/ry; if(dx*dx+dy*dy<=1) put(p,x,y,c); } }
+
 function shade(p,base,light,dark){ const at=(x,y)=>(x<0||y<0||x>=p.w||y>=p.h)?'.':p.g[y][x], o=p.g.map(r=>r.slice());
   for(let y=0;y<p.h;y++) for(let x=0;x<p.w;x++) if(p.g[y][x]===base){ if(at(x,y+1)==='.'||at(x+1,y)==='.') o[y][x]=dark; else if(at(x,y-1)==='.'||(at(x-1,y)==='.'&&y<p.h/2)) o[y][x]=light; }
   p.g=o; return p; }
@@ -567,7 +567,7 @@ const TILEGEN=(()=>{
     return { g, pal:P }; });
   mk('wall:dormitory',(v)=>{ const r=rng(v*67+14), P={ a:'#6e6258', A:'#837668', b:'#5f554b', m:'#3a332c', c:'#3a4a8a', C:'#5a6ab0', y:'#d8c070' }, g=grid(P.a); bricks(g,r,P);
     for(let y=1;y<16;y++) for(let x=2;x<14;x++) g[y][x]=(x%3===0)?P.C:P.c; for(let x=1;x<15;x++) g[0][x]=P.y; return { g, pal:P }; });
-  mk('wall:storage',(v)=>{ const r=rng(v*71+15), P={ w:'#7a6240', W:'#8d7450', d:'#463822', z:'#6a6e74' }, g=grid(P.w);
+  mk('wall:storage',(v)=>{ const  P={ w:'#7a6240', W:'#8d7450', d:'#463822', z:'#6a6e74' }, g=grid(P.w);
     for(let qy=0;qy<2;qy++) for(let qx=0;qx<2;qx++) for(let y=0;y<8;y++) for(let x=0;x<8;x++){ const X=qx*8+x, Y=qy*8+y; g[Y][X]=(x===0||y===0||x===7||y===7)?P.d:((x===y||x+y===7)?P.W:P.w); }
     return { g, pal:P }; });
   mk('wall:hatchery',(v)=>{ const r=rng(v*73+16), P={ h:'#b8a24a', H:'#d8c468', d:'#8f7a2c', s:'#5a4020' }, g=grid(P.h);
@@ -645,7 +645,7 @@ const TILEGEN=(()=>{
   function bird(name,side,o){
     const pal={ k:'rgba(0,0,0,0.30)', b:o.b, B:o.B, d:o.d||o.b, n:o.n||'#e8a830', c:o.c||o.B, w:o.w||o.B, W:o.W||o.w||o.B, ...EYES[side] };
     return { name, humanoid:false, pal, frame:(t,fr,mv)=>{
-      const f=mk(), k=t%4, bob=Math.floor(t/2)%2?-1:0, up=Math.floor(t/2)%2;
+      const f=mk(), bob=Math.floor(t/2)%2?-1:0, up=Math.floor(t/2)%2;
       shadow(f,5,11);
       for(let y=7;y<=11;y++) for(let x=5;x<=10;x++){ const dx=(x-7.5)/3, dy=(y-9)/2.6; if(dx*dx+dy*dy<=1) put(f,x,y+bob,y<=8?'B':(y>=11?'d':'b')); }
       for(let y=4;y<=7;y++) for(let x=3;x<=6;x++) if(!(x===3&&y===4)&&!(x===6&&y===4)) put(f,x,y+bob,'B');
