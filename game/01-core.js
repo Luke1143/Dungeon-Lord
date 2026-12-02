@@ -51,14 +51,13 @@ const STORAGE_KEY='dungeon-lord-v1';
 // Developer mode (?dev in the address; every test runs with it): an error in the game stops it where it happened instead of being reported and
 // played past (for players the game goes on, which can leave a half-done action behind: a reservation, a half-spent payment).
 const DEV=/[?&]dev\b/.test(location.search);
-// Ausserhalb von Claude gibt es kein window.storage - dann speichert der Browser selbst.
-if(!window.storage){
-  window.storage={
-    async get(k){ try{ const v=localStorage.getItem(k); return v===null ? null : { value:v }; }catch(e){ return null; } },
-    async set(k,v){ try{ localStorage.setItem(k,v); }catch(e){ /* storage blocked: nothing is kept */ } return { value:v }; },
-    async delete(k){ try{ localStorage.removeItem(k); }catch(e){ /* storage blocked: nothing is kept */ } return {}; }
-  };
-}
+// Where the game keeps its saves: the browser's localStorage behind a small async layer (get, set, delete), so that another store (IndexedDB, a
+// file) could stand in later. (Until December 2026 the game used STORE, the store of a Claude artifact, with a stand-in for it.)
+const STORE={
+  async get(k){ try{ const v=localStorage.getItem(k); return v===null ? null : { value:v }; }catch(e){ return null; } },
+  async set(k,v){ try{ localStorage.setItem(k,v); }catch(e){ /* storage blocked: nothing is kept */ } return { value:v }; },
+  async delete(k){ try{ localStorage.removeItem(k); }catch(e){ /* storage blocked: nothing is kept */ } return {}; }
+};
 const SPEED_FACTOR=5;
 const PAN_SPEED=14;
 
@@ -89,14 +88,14 @@ const ROOM_TYPES={
   portal:    { label:'Weltportal',  costPerTile:0, color:'#5a1a1a', icon:null }
 };
 
-// Forschungsthemen: jedes hat eine Bedingung (trigger), die ein Warlock im Dungeon entdecken muss,
-// um die Idee dafür zu bekommen. Erweiterbar für zukünftige Räume/Zauber.
+// Research topics: each has a condition (trigger) a warlock must discover in the dungeon
+// to get the idea for it. Open for future rooms and spells.
 const RESEARCH_TOPICS=[
   { id:'bridge', label:'Brücke', unlocksRoom:'bridge', trigger:(x,y)=> state.grid[y][x].type==='water' },
-  // Die Idee zur Schmelze kommt beim Anblick von Erz im Lager
+  // The idea of the smelter comes from the sight of ore in the store
   { id:'smelter', label:'Schmelze', unlocksRoom:'smelter',
     trigger:(x,y)=> (state.storageContents||[]).some(s=>s.x===x && s.y===y && s.goodId==='ore') },
-  // Der Anblick fertiger Eisenbarren bringt die Idee zur Schmiede
+  // The sight of finished iron bars brings the idea of the forge
   { id:'forge', label:'Schmiede', unlocksRoom:'forge',
     trigger:(x,y)=> (state.storageContents||[]).some(s=>s.x===x && s.y===y && s.goodId==='iron') },
   // The sight of a fallen hero gives the idea of a prison
@@ -145,7 +144,7 @@ function isTopicClaimed(id){
 
 const COLORS={ rock:'#372c24', goldRock:'#8a6d1f', gemRock:'#6b3fa0', floorNeutral:'#4a4a46', floor:'#6e5a45', mark:'#d4af37', reinforced:'#9db4c9', water:'#2c5570', lava:'#c8461a', crystalRock:'#2f7fa8', bedrock:'#15100c' };
 const ORE_ROCK_COLOR='#6b4a32'; // Erzader im Gestein - rostig-braun
-// Rohes Erz wird als Haeufchen aus 1-3 Brocken gezeichnet (siehe drawEmojiCluster)
+// Raw ore is drawn as a little heap of 1-3 lumps (see drawEmojiCluster)
 const ORE_EMOJI='🪨';
 const ORE_TINT='sepia(0.6) saturate(2.2) hue-rotate(-12deg) brightness(0.95)'; // rostiger Braunton
 // Verarbeitetes Erz: derselbe Ziegel, aber eingefaerbt - Eisen, Bronze, Stahlblau
@@ -157,10 +156,10 @@ const INGOT_TINTS=[
   'hue-rotate(175deg) saturate(0.7) brightness(1.2)'  // Stahl
 ];
 
-const CORPSE_ICON='☠️'; // Totenkopf mit Knochen - 💀 bleibt fuer die spaetere Skelett-Kreatur reserviert
+const CORPSE_ICON='☠️'; // Skull and bones: 💀 stays reserved for the later skeleton creature
 const STARTER_GOLD=12;       // gold tiles always near the throne (100 gold each)
 const GEM_SEAM_COUNT=1; // ein unerschoepfliches Diamantenfeld pro Karte
-COLORS.fog=COLORS.rock; // Getarnte Höhlen sehen aus wie normales Gestein - kein visueller Hinweis
+COLORS.fog=COLORS.rock; // Disguised caves look like plain rock: no visual hint
 
 const FLY_SPEED=2; // Kacheln pro Tick - Fliegen sind deutlich schneller als Imps
 const FLY_MIN_DORMITORY=9; // mindestens 3x3, um Fliegen anzulocken
@@ -168,38 +167,38 @@ const FLY_MAX_COUNT=4;
 const LAIR_CLAIM_TICKS=2*SPEED_FACTOR;
 
 const HUNGER_MAX=100;
-const HUNGER_DECAY_INTERVAL=14; // langsamer Hintergrundprozess wie im Original - Hunger kommt "im Laufe der Arbeit"
+const HUNGER_DECAY_INTERVAL=14; // a slow background process as in the original: hunger comes "in the course of work"
 const HUNGER_SEEK_THRESHOLD=45; // ab hier sucht die Kreatur aktiv Nahrung
 const HUNGER_CRITICAL=15; // ab hier "sehr hungrig und unzufrieden"
 const EAT_TICKS=2*SPEED_FACTOR;
 
 const ENERGY_MAX=100;
 const ENERGY_DECAY_INTERVAL=4; // alle 4 Ticks 1 Punkt Energie verlieren
-const ENERGY_SEEK_THRESHOLD=40; // ab hier sucht die Kreatur aktiv einen Schlafplatz
+const ENERGY_SEEK_THRESHOLD=40; // from here on the creature looks for a place to sleep
 const ENERGY_CRITICAL=15;
 const ENERGY_SLEEP_RECOVERY=3; // Energie-Erholung pro Tick im Schlaf
 
 const HATCHERY_MIN_SIZE=9; // mindestens 3x3, sonst inaktiv
-// Arena: hier zaehlt die FORM, nicht die Flaeche - ein Ring aus Zuschauerplaetzen
-// um eine Grube. Daher eigene Stufen nach Kantenlaenge.
+// Arena: here the SHAPE counts, not the area: a ring of seats
+// around a pit. Hence its own tiers by edge length.
 const ARENA_MIN_EDGE=4;      // Kampfgrube
 const ARENA_TIER2_EDGE=5;    // Arena
 const ARENA_TIER3_EDGE=6;    // Kolosseum
-const ARENA_WAIT_TICKS=240;  // so lange wartet ein Kaempfer auf einen Gegner
-const ARENA_CHEER_TICKS=40;  // Jubel nach dem Kampf
+const ARENA_WAIT_TICKS=240;  // how long a fighter waits for an opponent
+const ARENA_CHEER_TICKS=40;  // cheering after the fight
 
 const FORGE_MIN_SIZE=9;
 const FORGE_TILES_PER_STATION=9;   // je 9 Kacheln eine Schmiedestation
-const FORGE_SWINGS_PER_ITEM=10;    // erfolgreiche Schwuenge fuer ein Stueck
+const FORGE_SWINGS_PER_ITEM=10;    // successful swings for one piece
 const FORGE_IRON_COST=1;           // Eisen je Werkstueck
 const SHELF_CAPACITY=3;            // Gegenstaende je Ausruestungsregal
 
 const SMELTER_MIN_SIZE=9;
-const STATION_CAPACITY=2;      // zwei Kreaturen koennen sich eine Station teilen
+const STATION_CAPACITY=2;      // two creatures can share a station
 const HEAT_REQUIRED=6;         // erfolgreiche Blasebalg-Schwuenge bis zur Luppe
 const HEAT_WINDOW=12;          // ... die in diesem Zeitfenster erfolgen muessen
 const BLOOM_HEAT_TICKS=14;     // so lange bleibt die Luppe warm
-const HAMMER_REQUIRED=6;       // Treffer auf dem Amboss bis zum Barren
+const HAMMER_REQUIRED=6;       // hits on the anvil until the bar
 const SMELTER_ORE_TARGET=3;    // so viel Roherz halten Imps in der Schmelze vor
 
-const LIBRARY_MIN_SIZE=9; // wie im Original Dungeon Keeper: 9 Felder für den ersten Warlock
+const LIBRARY_MIN_SIZE=9; // as in the original Dungeon Keeper: 9 tiles for the first warlock

@@ -1,8 +1,8 @@
 // Dungeon Lord, the level game: war: the portal, heroes, reinforced walls, waves and sorties, winning and losing.
 // (Part of what was the inline script of index.html, split in order in December 2026: the files load one after another and share their names.)
 // ===== Krieg: Wellen, Belagerung, Sieg und Niederlage =====
-// Das Weltportal ist die Heimat der Helden und immer feindlich. Sobald ein begehbarer Weg
-// vom Portal zum Thronsaal existiert, ziehen in Wellen Helden los. Wer den Thronsaal haelt,
+// The world portal is the heroes' home and always hostile. Once a walkable way
+// leads from the portal to the throne room, heroes set out in waves. Whoever holds the throne room
 // verliert nie; wer das Portal erobert, gewinnt.
 const THRONE_MAX_HP=100;
 const SIEGE_DAMAGE_FACTOR=0.25;    // Thronschaden je Tick = Staerke aller Belagerer x Faktor

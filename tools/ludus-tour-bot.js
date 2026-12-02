@@ -12,7 +12,7 @@ const KINDS=(process.argv[2]||'ork').split(','), MAXDAY=+process.argv[3]||150, R
   for(const kind of KINDS) for(let rep=0;rep<REPEAT;rep++){
     if(!p||!process.env.CHAIN||rep===0){ if(p) await p.close(); p=await (await b.newContext()).newPage(); errs=[]; p.on('pageerror',e=>errs.push(e.message));
     await p.goto('file://'+GAME+'/index.html'); await p.waitForTimeout(400);
-    await p.evaluate(()=>{ window.storage.set=async()=>{}; showScreen('ludus'); }); }
+    await p.evaluate(()=>{ STORE.set=async()=>{}; showScreen('ludus'); }); }
     const res=await p.evaluate(async([kind,MAXDAY,ARENA_MIN])=>{
       const sleep=ms=>new Promise(r=>setTimeout(r,ms)), log=[], tourneys=[]; let tStart=null; const  stats={ pit:[0,0], arena:[0,0], rent:[0,0], tourney:[0,0], rentPaid:0, regions:[] };
       const fight=(o,tag)=>{ const w0=ludus.wins; ludusFight(o); const st=state; let n=0; while(arenaStep(st)&&n<8000) n++; ludusResolve(st); ludusLeaveMatch(); const won=ludus.wins>w0; stats[tag][won?0:1]++; return won; };

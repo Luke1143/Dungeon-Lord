@@ -1,9 +1,9 @@
 // Dungeon Lord, the level game: the workshops: smelter, arena room, forge, library, hatchery and their jobs.
 // (Part of what was the inline script of index.html, split in order in December 2026: the files load one after another and share their names.)
 // ===== Schmelze =====
-// Der Raum bekommt feste Arbeitsplaetze: Rennofen, Blasebalg, Amboss und eine Wartebank.
-// Alles ist physisch im Raum verortet - Erz liegt im Ofen, die Luppe auf dem Amboss.
-// Regale gibt es erst auf Stufe 3 - je Station eines fuer jede Ausruestungsart
+// The room gets fixed work places: bloomery, bellows, anvil and a bench to wait on.
+// Everything has its place in the room: the ore lies in the furnace, the bloom on the anvil.
+// Shelves only come at tier 3: one per station for each kind of equipment
 function forgeShelfSpots(room){
   if(roomTier(room)!==3) return [];
   
@@ -26,7 +26,7 @@ function forgeShelfSpots(room){
   return spots;
 }
 
-// Was wuerde diese Kreatur selbst benutzen? Genau das stellt sie auch her.
+// What would this creature use itself? Exactly that is what it makes.
 function preferredItemFor(c, type){
   const prefs=GEAR_PREFS[c.kind]||{};
   const families = type==='weapon' ? WEAPON_FAMILIES : type==='shield' ? SHIELD_FAMILIES : ARMOR_FAMILIES;
@@ -45,7 +45,7 @@ function preferredItemFor(c, type){
   return best+'_'+tier;
 }
 
-// Zaehlt, was in der Schmiede verfuegbar ist: am Boden liegend plus in den Regalen
+// Counts what the forge has: lying on the floor plus on the shelves
 function forgeStock(room, type){
   const inRoom=new Set(room.tiles.map(t=>t.x+','+t.y));
   let n=(state.looseItems||[]).filter(it=>{
@@ -66,7 +66,7 @@ function forgeNeeds(room, worker){
   const tier=roomTier(room);
   const types=['weapon','armor','shield'];
   for(const type of types){
-    // Auf Stufe 1 gibt es keine Steuerung: es wird schlicht produziert
+    // At tier 1 there is no control: it simply produces
     const limit = tier===1 ? (type==='weapon'?1:0) : (f.limits[type]||0);
     if(limit<=0) continue;
     if(forgeStock(room,type)>=limit) continue;
@@ -100,7 +100,7 @@ function leaveForge(c){
   c.forgeKey=null; c.forgeStation=null; c.forgeType=null; c.forgeProgress=0;
 }
 
-// Legt ein fertiges Stueck ab: bevorzugt ins passende Regal, sonst auf den Boden
+// Puts a finished piece down: preferably on the fitting shelf, else on the floor
 function storeForgedItem(room, inst, atX, atY){
   const f=getForge(room);
   const d=instDef(inst);
@@ -152,8 +152,8 @@ function tickForgeWork(c){
 }
 
 // ===== Arena =====
-// Randkacheln sind Zuschauerplaetze, das Innere ist die Grube.
-// Zwei Podeste liegen oben und unten in der Mitte der Grube.
+// Edge tiles are seats, the inside is the pit.
+// Two pedestals lie at the top and bottom in the middle of the pit.
 function arenaLayout(room){
   const xs=room.tiles.map(t=>t.x), ys=room.tiles.map(t=>t.y);
   const minX=Math.min(...xs), maxX=Math.max(...xs);
@@ -206,7 +206,7 @@ function creatureLovesCombat(c){
   return !!(prefs && prefs.kampf==='liebt');
 }
 
-// Stellt eine Kreatur auf ein freies Podest
+// Puts a creature on a free pedestal
 function enterArena(c, room, slot){
   const a=getArena(room);
   const lay=arenaLayout(room);
@@ -243,7 +243,7 @@ function tickArenas(){
         a.announced=true;
         logEvent(`${lay.label}: ${actorLabel(both[0])} tritt gegen ${actorLabel(both[1])} an!`, both[0].x, both[0].y);
       }
-      // Auftrag statt Hass: die Arena weist die Gegner zu
+      // A task instead of hatred: the arena assigns the opponents
       both[0].fightTarget=both[1]; both[1].fightTarget=both[0];
       both[0].combatContext='arena'; both[1].combatContext='arena';
 
@@ -282,7 +282,7 @@ function finishArena(room, winner, loser){
     leaveArena(winner);
   }
   if(loser){
-    // Eigene Kreaturen werden verschont, Feinde kommen nicht heraus
+    // Own creatures are spared, foes do not get out
     if(factionOf(loser)==='evil'){
       if(loser.happiness!==undefined) loser.happiness=Math.max(0, loser.happiness-6);
       leaveArena(loser);
@@ -303,13 +303,13 @@ function smelterStations(room){
   const rest=tiles.filter(t=> !(t.x===kiln.x && t.y===kiln.y));
   if(!rest.length) return null;
 
-  // Blasebalg direkt neben den Ofen - moeglichst nicht vor einem Durchgang
+  // Bellows right next to the furnace, if possible not in front of a doorway
   const doors=doorwayTiles(room);
   const adjacent=rest.filter(t=> dist(t,kiln)===1);
   const adjFree=adjacent.filter(t=> !doors.has(t.x+','+t.y));
   const bellows=adjFree[0] || adjacent[0] || rest[0];
 
-  // Amboss mindestens 2 Kacheln entfernt, damit sich niemand auf die Fuesse tritt
+  // Anvil at least 2 tiles away, so that nobody treads on anyone's feet
   let anvilCandidates=rest.filter(t=> t!==bellows && dist(t,kiln)>=2 && dist(t,bellows)>=2 && !doors.has(t.x+','+t.y));
   if(!anvilCandidates.length) anvilCandidates=rest.filter(t=> t!==bellows && dist(t,kiln)>=2 && dist(t,bellows)>=2);
   const anvil = anvilCandidates.length
@@ -322,7 +322,7 @@ function smelterStations(room){
   const blocksDoorway=(t)=> neighbors(t.x,t.y).some(([nx,ny])=>{
     if(inRoom.has(nx+','+ny)) return false;
     const nt=state.grid[ny][nx];
-    return nt && nt.type==='floor'; // dahinter geht es weiter: das ist ein Durchgang
+    return nt && nt.type==='floor'; // it goes on behind: that is a doorway
   });
   const benchPool=rest.filter(t=> t!==bellows && t!==anvil && isEdge(t) && !blocksDoorway(t));
   const fallback=rest.filter(t=> t!==bellows && t!==anvil && isEdge(t));
@@ -354,7 +354,7 @@ function forgeStations(room){
       const front={x:t.x-dx, y:t.y-dy};                   // Arbeitsplatz davor
       if(!inRoom.has(front.x+','+front.y)) continue;
       if(used.has(front.x+','+front.y)) continue;
-      // Die beiden Ziegel flankieren das Feuer entlang der Wand
+      // The two bricks flank the fire along the wall
       const px=dy!==0?1:0, py=dx!==0?1:0;
       const bricks=[{x:t.x-px,y:t.y-py},{x:t.x+px,y:t.y+py}].filter(b=> inRoom.has(b.x+','+b.y));
       stations.push({ fire:{x:t.x,y:t.y}, front, bricks });   // front: where the smith stands
@@ -427,7 +427,7 @@ function findGearPickup(c){
     const appeal=gearAppeal(c, inst);
     if(appeal<=0) return false;
     if(hasFreeSlot(c, inst)) return true;
-    // Kein Platz? Nur holen, wenn es besser ist als das schwaechste vergleichbare Stueck
+    // No room? Only fetch it if it is better than the weakest piece of its kind
     const idx=worstCarried(c, inst);
     if(idx<0) return false;
     return gearAppeal(c, c.inventory[idx]) < appeal;
@@ -471,7 +471,7 @@ function findSmelterWork(c){
   return null;
 }
 
-// Sitzt jemand auf der Bank und wird gerade gebraucht? Dann sofort einspringen.
+// Is someone sitting on the bench who is needed right now? Then step in at once.
 function benchTakeover(c, s, room){
   const st=smelterStations(room);
   if(!st) return false;
@@ -509,7 +509,7 @@ function tickSmelters(){
     if(s.heatWindow>0){
       s.heatWindow--;
       if(s.heatWindow<=0){
-        // Zeitfenster verstrichen - das Erz ist wieder kalt
+        // Time is up: the ore has gone cold again
         s.heatProgress=0;
       }
     }
@@ -524,8 +524,8 @@ function tickSmelters(){
   });
 }
 
-// Regale in Reihen, dazwischen immer ein freier Gehweg. Es werden beide Ausrichtungen
-// geprueft und die mit mehr Regalen gewaehlt - so wird der Platz bestmoeglich genutzt.
+// Shelves in rows, always a free walkway between them. Both directions are
+// tried and the one with more shelves is taken: so the room is used best.
 function libraryShelfSpots(room){
   const tier=roomTier(room);
   const minX=Math.min(...room.tiles.map(t=>t.x));
@@ -560,7 +560,7 @@ function feedHatcheryAt(key, boosted){
   h.feedTimer=HATCHERY_FEED_INTERVAL;
   h.reservedBy=null;
 
-  // Der Imp streut, bis nahezu der ganze Stall bedeckt ist
+  // The imp scatters until almost the whole pen is covered
   const [ax,ay]=key.split(',').map(Number);
   const feedRoom=roomAt(ax,ay,'hatchery');
   if(feedRoom){
@@ -573,7 +573,7 @@ function feedHatcheryAt(key, boosted){
     }
   }
   if(boosted){
-    // Eine Leiche ist ein Festmahl: alle Kueken werden sofort erwachsen
+    // A corpse is a feast: all chicks grow up at once
     h.chickens.forEach(c=>{ if(c.stage==='chick'){ c.meals=CHICK_MEALS_NEEDED; c.stage='adult'; } });
   }
   const room=feedRoom;
@@ -601,7 +601,7 @@ function tickHatcheries(){
     if(h.feedTimer>0) h.feedTimer--;
     h.feed=h.feed||[];
     h.chickens.forEach(ch=>{
-      // Jedes Huhn hat eine eigene Position und trippelt durch den Stall
+      // Every chicken has a place of its own and trots through the pen
       if(ch.x===undefined){
         const t=room.tiles[Math.floor(rand()*room.tiles.length)];
         ch.x=t.x; ch.y=t.y;
@@ -637,7 +637,7 @@ function tickHatcheries(){
   });
 }
 
-// Nachgefuettert wird erst, wenn kaum noch Koerner liegen - nicht im Dauertakt
+// Fed again only when hardly any grain is left, not on a steady beat
 function hatcheryNeedsFeeding(x,y){
   const h=state.hatcheries[hatcheryKey(x,y)];
   if(!h || h.reservedBy) return false;
@@ -655,7 +655,7 @@ function findFeedHatcheryJob(imp){
   };
   const res=bfsFindBeside(imp, test);
   if(!res) return null;
-  // Ziel ist der Trog selbst, der Imp steht davor
+  // The target is the trough itself, the imp stands in front of it
   const trough=neighbors(res.target.x,res.target.y).find(([nx,ny])=> test(nx,ny)) || [res.target.x,res.target.y];
   return { path:res.path, feedTile:{x:trough[0], y:trough[1]} };
 }

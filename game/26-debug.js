@@ -7,7 +7,7 @@ document.getElementById('debugToggle').addEventListener('click', ()=>{
   document.getElementById('debugToggle').textContent = p.hidden ? '🐞 Debug ▸' : '🐞 Debug ▾';
 });
 
-// Setzt eine Kreatur/einen Imp direkt auf Stufe 10 samt passender Erfahrung
+// Puts a creature or imp straight onto level 10 with the fitting experience
 function makeMaxLevel(actor){
   actor.level=TABLE_LEVELS;
   actor.xp=xpForLevel(TABLE_LEVELS);
@@ -78,7 +78,7 @@ document.getElementById('cheatGear').addEventListener('click', ()=>{
     for(let q=0;q<5 && placed<sample.length;q++){
       const x=Math.min(WORLD_COLS-1, spot.x+q), y=Math.min(WORLD_ROWS-1, spot.y+r);
       if(state.grid[y][x].type==='floor'){
-        // Ein fiktiver Schmied wuerfelt die Guete aus
+        // An imagined smith rolls the quality
         const smith=state.creatures.find(cc=>cc.category==='humanoid') || state.imps[0];
         const forged=forgeItem(sample[placed], smith);
         state.looseItems.push(looseOf(forged, x, y));
@@ -157,7 +157,7 @@ resetBtn.addEventListener('click', async ()=>{
   clearTimeout(resetArmTimer);
   resetArmed=false;
   resetBtn.textContent='Level neu starten';
-  try{ await window.storage.delete(STORAGE_KEY, false); }catch(e){ /* nothing to delete */ }
+  try{ await STORE.delete(STORAGE_KEY, false); }catch(e){ /* nothing to delete */ }
   startLevel(campaign.levelNode);
 });
 
@@ -165,7 +165,7 @@ window.addEventListener('keydown', e=>{
   if(screen!=='level' || (e.target && e.target.tagName==='INPUT' && e.target.type==='text')) return;
   const k=ARROW_ALIAS[e.key.toLowerCase()]||e.key.toLowerCase();
   if(e.key==='Escape' && (possessed||possessMode)){ endPossession(); e.preventDefault(); return; }
-  // Besessen: WASD bewegt die Kreatur selbst, nicht die Kamera
+  // Possessed: WASD moves the creature itself, not the camera
   if(fpActive() && /^[2-6]$/.test(k)){ fpUseAbility(+k-2); e.preventDefault(); return; }
   if(fpActive() && (k==='w'||k==='a'||k==='s'||k==='d')){ keysDown[k]=true; e.preventDefault(); return; }   // first person: smooth movement, see fpMove
   if(possessed && (k==='w'||k==='a'||k==='s'||k==='d')){

@@ -7,7 +7,7 @@ const { open, shot, finish }=require('./lib');
   const { browser, page:p, errs }=await open();
   const take=async n=>{ await p.waitForTimeout(1200); console.log('  '+await shot(p,'walk-'+n)); };
   const playMatch=async()=>{ await p.waitForTimeout(800); await p.evaluate(()=>{ const st=state; let n=0; while(arenaStep(st)&&n<8000) n++; }); await p.waitForTimeout(1500); await take('match-end'); const c=await p.$('#ludusContinue'); if(c&&await c.isVisible()) await c.click(); await p.waitForTimeout(1000); };
-  await p.evaluate(()=>{ window.storage.set=async()=>{}; window.storage.get=async()=>null; });
+  await p.evaluate(()=>{ STORE.set=async()=>{}; STORE.get=async()=>null; });
   await p.click('#menuLudus'); await take('01-start');
   await p.click('#luStart'); await take('02-map');
   for(const [t,n] of [['tour','03-ladder'],['arena','04-arena'],['pit','05-pit']]){ await p.click(`[data-tab="${t}"]`); await p.waitForTimeout(t==='tour'?0:6000); await take(n); }

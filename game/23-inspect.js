@@ -274,7 +274,7 @@ function roomWallReinforcement(room){
   const tileSet=new Set(room.tiles.map(t=>t.x+','+t.y));
   room.tiles.forEach(t=>{
     neighbors(t.x,t.y).forEach(([nx,ny])=>{
-      if(tileSet.has(nx+','+ny)) return; // gehört noch zum Raum
+      if(tileSet.has(nx+','+ny)) return; // still part of the room
       const nt=state.grid[ny][nx];
       if(isDiggable(nt)){ total++; if(nt.reinforced) reinforced++; }
     });

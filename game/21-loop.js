@@ -98,7 +98,7 @@ function retainerWage(c){
   const lvl=c.level||1;
   if(lvl>=10) return RETAINER_LEVEL_10;
   if(lvl>=5) return RETAINER_LEVEL_5;
-  return 0; // Neulinge arbeiten fuer Kost und Logis
+  return 0; // newcomers work for board and lodging
 }
 
 function creatureWage(c){
@@ -116,7 +116,7 @@ function wageBreakdown(c){
   return parts.length ? parts.join(' · ') : 'nichts geleistet';
 }
 
-// Haelt fest, WAS eine Kreatur getan hat - der Lohnzettel soll eine Geschichte erzaehlen
+// Keeps WHAT a creature has done: the payslip should tell a story
 function logWork(c, label){
   if(!c || c.category!=='humanoid') return;
   c.workLog=c.workLog||{};
@@ -151,7 +151,7 @@ function tickPayday(){
       c.earnedWage=false;
       billed++;
     } else {
-      // Wer nichts geleistet hat, verlangt auch nichts - ist aber leicht geknickt, kein Gold zu sehen
+      // Who did nothing asks for nothing, but is a little downcast to see no gold
       c.happiness=Math.max(0, (c.happiness||0)-WAGE_NOTHING_EARNED_HAPPINESS);
       idlers++;
     }

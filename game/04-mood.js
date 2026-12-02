@@ -2,7 +2,7 @@
 // (Part of what was the inline script of index.html, split in order in December 2026: the files load one after another and share their names.)
 // ===== Arbeit hat Meinungen =====
 // Raeume gehoeren zu Arbeitskategorien. Jede Art bewertet jede Kategorie.
-// Regel: jede Art muss mindestens eine Kategorie lieben, hoechstens zwei.
+// Rule: every kind must love at least one category, at most two.
 const JOB_CATEGORY={
   library:'geist', temple:'geist', graveyard:'geist',
   tavern:'sozial', prison:'sozial', bathhouse:'sozial',
@@ -31,9 +31,9 @@ const JOB_PREFS={
 };
 
 // Wirkung je SCHWUNG, nicht je fertigem Werkstueck: Zufriedenheit entsteht
-// direkt aus dem Zusammenspiel von Interact und Objekt.
+// straight from the play of interact and object.
 const JOB_HAPPINESS={ liebt:0.6, neutral:0, hasst:-0.7 };
-const MISS_HAPPINESS=-0.15;   // ein Fehlschlag nagt immer ein wenig
+const MISS_HAPPINESS=-0.15;   // a failure always gnaws a little
 
 function jobCategoryOf(roomType){ return JOB_CATEGORY[roomType] || null; }
 
@@ -54,7 +54,7 @@ function willWorkVoluntarily(c, roomType){
   return jobOpinion(c, roomType)!=='hasst';
 }
 
-// Wird bei JEDEM Schwung aufgerufen - Treffer wie Fehlschlag
+// Called on EVERY swing, hit or miss
 function applyWorkOpinion(c, roomType, hit){
   if(c.happiness===undefined) return;          // Bestien
   if(c.category==='undead') return;            // fuehlen nichts
@@ -70,7 +70,7 @@ function applyWorkOpinion(c, roomType, hit){
 }
 
 // ===== Stimmung =====
-// Gleitender Durchschnitt: nur deutliche Abweichungen oder Trends werden gezeigt.
+// Moving average: only clear deviations or trends are shown.
 const MOOD_WINDOW=100;
 function tickMood(c){
   if(c.happiness===undefined) return;
@@ -106,7 +106,7 @@ const TANTRUM_TYPES=[
       const near=state.creatures.filter(o=> o!==c && !o.held && !o.unconscious
         && Math.abs(o.x-c.x)+Math.abs(o.y-c.y)<=6);
       const foe=near[Math.floor(rand()*near.length)];
-      // Groll laeuft ab - danach ist der Streit vorbei
+      // A grudge runs out: then the quarrel is over
       addGrudge(c, foe);
       logEvent(`${actorLabel(c)} geht vor Wut auf ${actorLabel(foe)} los!`, c.x, c.y);
     }

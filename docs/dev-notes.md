@@ -2,6 +2,13 @@
 
 Newest version on top.
 
+## December 2026 - Code review, stage 5: cleaning up
+- The prototypes left the working tree (history: see design.md), the two old comparisons moved to `docs/archiv/`.
+- 226 German comments in `game/` translated (the code rule: English).
+- `STORE` (game/01-core.js) is the game's own store layer (get, set, delete over localStorage) instead of the stand-in for a Claude artifact's `window.storage`.
+- The event log's tooltip translates the message before the count is added (a message with "  ×2" fitted no pattern and stayed German).
+- The legacy pixel sprites: what still depends on `sprites.js`/`anim.js` is listed in `docs/code-review.md` (section 4); `TOOLGEN` carries the weapons' game values and `TILEGEN` the terrain, so the file cannot simply go.
+
 ## December 2026 - The last non-determinism
 - Five places shuffled with `sort(()=>rand()-0.5)`. How often sort asks such a comparator is up to the browser, and it asked a different number of times depending on what the page had run before: the same place came out differently after a few starts (the flaky determinism test, the golden scenario place-col4, the tavern test in some worlds). Now `shuffle()` (Fisher-Yates with `rand()`, game/01-core.js); ESLint forbids a random comparator; `tests/determinism.js` starts the same place eight times in one page with play between.
 
@@ -32,7 +39,7 @@ Newest version on top.
 - The fonts ship in `fonts/` (OFL) instead of being loaded from Google; `package.json` (`npm test`) and a GitHub Action run the tests on every push.
 
 ## 0.5 - Sprite and 3D exploration (prototypes only, game unchanged)
-All in `prototypes/`, open the files directly in a browser. Three.js 0.160 (MIT) is vendored in `lib/`.
+All in `prototypes/`, open the files directly in a browser. (Removed from the working tree in December 2026; they are in the history: `git show b992d7a:prototypes/<file>`.) Three.js 0.160 (MIT) is vendored in `lib/`.
 - `3d-spike.html`: map as 3D blocks with billboard sprites, camera pan/rotate/zoom, picking. Now with the modular imp walking and carrying sacks.
 - `imp-parts.html`: modular imp (head, body, legs, sack) animated with whole-pixel offsets; hands deliberately dropped (design statement in `design.md`).
 - `zoo-humanoid.html`: hero, orc, warlock and three skeleton concepts (floating bones, hero chest, soul lantern). `equipment.html`: armor and weapons as rules on tagged pixels. `skelett-familie.html`: one skeleton base, six variants through soul colour, bone tone and weapon only.

@@ -4,7 +4,7 @@
 const { open, finish }=require('./lib');
 (async()=>{
   const { browser, page:p, errs }=await open();
-  await p.evaluate(()=>{ window.storage.set=async()=>{}; showScreen('ludus'); });
+  await p.evaluate(()=>{ STORE.set=async()=>{}; showScreen('ludus'); });
   const r=await p.evaluate(async()=>{
     const out={ problems:[] }, bad=t=>out.problems.push(t), sleep=ms=>new Promise(r=>setTimeout(r,ms));
     // fights a bout at once (as the match screen would), returns the headline

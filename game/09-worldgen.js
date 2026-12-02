@@ -232,7 +232,7 @@ function makeDefaultState(){
     while(!placed && tries<200){
       const gx=randInt(2,WORLD_COLS-3), gy=randInt(2,WORLD_ROWS-3);
       tries++;
-      if(Math.abs(gx-2)+Math.abs(gy-2) < 14) continue; // soll ein spaeteres Ziel sein, nicht der Startvorrat
+      if(Math.abs(gx-2)+Math.abs(gy-2) < 14) continue; // meant as a later goal, not the starting supply
       placed=growGemSeam(g,gx,gy, randInt(4,7));
     }
   }

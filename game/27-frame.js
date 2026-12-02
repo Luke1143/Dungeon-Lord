@@ -117,7 +117,7 @@ function moodLevel(){
   return state.creatures.some(c=>c.state==='fighting'||c.state==='engaging') ? 2 : 1;
 }
 
-// Kleine Materialvorschau: zeigt Erzhaeufchen und die eingefaerbten Barren-Stufen
+// A small preview of materials: shows ore heaps and the tinted stages of bars
 function drawMaterialPreview(){
   const cv=document.getElementById('matCanvas');
   if(!cv) return;

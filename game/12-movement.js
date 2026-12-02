@@ -1,13 +1,13 @@
 // Dungeon Lord, the level game: occupied tiles, the cost of a step, walking along a way, lairs and food.
 // (Part of what was the inline script of index.html, split in order in December 2026: the files load one after another and share their names.)
 // ===== Kachelbelegung =====
-// Jede Kachel bremst nach dem, was auf ihr liegt - ohne Unterscheidung zwischen
-// Gegenstand und Kreatur. Der Malus stapelt mit der Anzahl.
+// Every tile slows by what lies on it, with no difference between
+// item and creature. The penalty stacks with the number.
 const MOVE_COST_BASE=1;
 const MOVE_COST_NEUTRAL=1.3;   // fremder Boden laesst sich zoegerlicher begehen
 const MOVE_COST_WATER=3.0;
-const MOVE_COST_PER_ITEM=0.35; // je Gegenstand auf der Kachel
-const MOVE_COST_PER_BODY=0.5;  // je weiterer Kreatur auf der Kachel
+const MOVE_COST_PER_ITEM=0.35; // per item on the tile
+const MOVE_COST_PER_BODY=0.5;  // per further creature on the tile
 const MOVE_COST_CAP=6;         // niemand bleibt voellig stecken
 
 // Zaehlt alles Gegenstaendliche auf einer Kachel
@@ -20,7 +20,7 @@ function clutterOn(x,y){
   return n;
 }
 
-// Zaehlt Kreaturen auf einer Kachel (ohne die, die gerade laeuft)
+// Counts the creatures on a tile (without the one walking)
 function bodiesOn(x,y,self){
   let n=0;
   for(const o of state.creatures) if(o!==self && !o.held && o.x===x && o.y===y) n++;
@@ -49,11 +49,11 @@ function tileMoveCost(x,y,entity){
   return Math.min(MOVE_COST_CAP, cost);
 }
 
-// Bewegung mit Budget-Konto: erlaubt Bruchteile (0.6 Kacheln/Tick) und Werte ueber 1.
+// Movement with a budget: allows fractions (0.6 tiles a tick) and values over 1.
 function stepAlong(entity, speedOverride){
   if(entity.rootedTicks>0){ entity.path=[]; return; }          // held fast by roots
   // Pro Aufruf genau 1 - die Tempo-Skalierung steckt bereits in actionCount(),
-  // das diese Funktion bei schnellen Kreaturen mehrfach je Tick erreicht.
+  // which this function reaches several times a tick for quick creatures.
   const speed = speedOverride!==undefined ? speedOverride : 1;
   entity.moveBudget=(entity.moveBudget||0)+speed;
   while(entity.moveBudget>=1 && entity.path.length){
@@ -112,14 +112,14 @@ function findCorpseFoodTile(entity){
   return bfsFind(entity.x, entity.y, (x,y)=> state.corpses.some(c=>c.x===x && c.y===y));
 }
 
-// Ist auf dieser Kachel schon jemand? Kreaturen sollen sich nicht stapeln.
+// Is somebody on this tile already? Creatures should not stack up.
 function tileOccupied(x,y,self){
   return state.creatures.some(o=> o!==self && !o.held && o.x===x && o.y===y)
       || state.imps.some(o=> o!==self && !o.held && o.x===x && o.y===y);
 }
 
-// Sucht ein freies Feld, das AN ein passendes Objekt angrenzt - die Kreatur stellt sich
-// davor statt darauf. Faellt auf das Objektfeld selbst zurueck, wenn nichts frei ist.
+// Finds a free tile NEXT TO a fitting object: the creature stands
+// in front of it instead of on it. Falls back to the object's tile itself when nothing is free.
 function bfsFindBeside(entity, test){
   const beside=(x,y)=>{
     if(tileOccupied(x,y,entity)) return false;

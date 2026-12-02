@@ -1,9 +1,9 @@
 // Dungeon Lord, the level game: items and equipment: the item table, instances, procedural gear, slots and stats.
 // (Part of what was the inline script of index.html, split in order in December 2026: the files load one after another and share their names.)
 // ===== Gegenstaende und Ausruestung =====
-// Werte sind bewusst grob gehalten - die Feinjustierung kommt mit der Schmiede.
+// The values are rough on purpose: the fine tuning comes with the forge.
 // tags beschreiben den Charakter eines Stuecks; Kreaturen bevorzugen bestimmte Tags.
-// Statt jedes Stueck einzeln zu pflegen, werden alle Gegenstaende aus Vorlagen erzeugt:
+// Instead of keeping every piece by hand, all items are made from templates:
 // 3 Gueteklassen x (9 Waffen + 3 Schilde + 3 Ruestungen).
 const GEAR_TIERS=[
   { id:'crude',  label:'Krude',  mult:0.6, prefix:'Krude(r)' },
@@ -53,7 +53,7 @@ const ARMOR_FAMILIES={
   heavyArmor:  { label:'Plattenrüstung',  icon:'🦺', defense:42, dex:-6, weight:'heavy' }
 };
 
-// Tempoklasse bestimmt die Tags - danach richten sich die Vorlieben der Kreaturen
+// The tempo class decides the tags: the creatures' tastes follow them
 const WEIGHT_TAGS={ fast:['light'], medium:['balanced'], heavy:['heavy'] };
 
 function buildItems(){
@@ -98,10 +98,10 @@ ITEMS.seal_stasis={ label:'Siegel der Stase', baseLabel:'Siegel', icon:'🔮', f
 
 // Welche Waffenkategorien mag welche Art? Leer = gar keine Waffen.
 const WEAPON_AFFINITY={
-  warlock: ['magic'],           // interessiert sich ausschliesslich fuer Zauberstaebe
+  warlock: ['magic'],           // cares only for wands
   ork: ['melee'], goblin: ['melee','ranged'], troll: ['melee'], skeleton: ['melee','ranged'], ghoul: ['melee'],
   priest: ['magic','melee'], darkelf: ['ranged','melee','magic'], vampire: ['melee','magic'],
-  // ork:   ['melee'],          // keine Geduld fuer Zauberei oder Fernkampf
+  // no patience for magic or ranged combat
   // shadowElf: ['melee','ranged','magic']
 };
 
@@ -121,8 +121,8 @@ const GEAR_PREFS={
 function itemDef(id){ return ITEMS[id]; }
 
 // ===== Gegenstands-Instanzen =====
-// Jedes geschmiedete Stueck ist ein Einzelstueck: q ist ein feiner Guetefaktor um 1.0 herum.
-// Aeltere Spielstaende speichern nur die ID als String - das bleibt weiterhin lesbar.
+// Every forged piece is one of a kind: q is a fine quality factor around 1.0.
+// Older saves store only the id as a string: that stays readable.
 function asInstance(v){
   if(typeof v === 'string') return { id:v, q:1 };
   return v;
@@ -184,13 +184,13 @@ function instLabel(v){
   const d=instDef(v);
   if(!d) return '?';
   const q=instQuality(v);
-  // Deutlich ueber- oder unterdurchschnittliche Stuecke bekommen einen Zusatz
+  // Pieces clearly above or below average get an addition
   const mark = q>=1.07 ? ' ✦' : q<=0.94 ? ' ✧' : '';
   return `${d.icon} ${d.label}${mark}`;
 }
 
 // Beim Schmieden ausgewuerfelt: Geschick, Glueck und Stufe des Schmieds heben die Guete leicht an.
-// Bewusst geringe Spanne - das ist Flavour, kein Gluecksspiel.
+// A small span on purpose: this is flavour, not gambling.
 // A smith picks the parts: heavy-handed kinds take the heavy head and a long iron shaft, light-fingered ones the quick head and a bone shaft.
 // Skill decides whether the pick succeeds; a clumsy smith takes what lies at hand (the rolled parts). A practised smith adds a pommel.
 function smithParts(smith, itemId){
@@ -220,14 +220,14 @@ function gearAppeal(c, item){
   const def=instDef(item);
   const prefs=GEAR_PREFS[c.kind];
   if(!def || !prefs) return 0;
-  // Waffen nur, wenn die Art diese Kategorie ueberhaupt anfasst
+  // Weapons only if the kind touches this category at all
   if(def.type==='weapon'){
     const allowed=WEAPON_AFFINITY[c.kind]||[];
     if(!allowed.includes(def.cat)) return 0;
   }
   const base=(def.tags||[]).reduce((sum,t)=> sum + (prefs[t]||0), 0);
   if(base<=0) return 0;
-  // Innerhalb des Erlaubten zaehlt schlicht: je staerker das Stueck, desto begehrter
+  // Within what is allowed, simply: the stronger the piece, the more wanted
   return base + instScore(item);
 }
 
@@ -291,7 +291,7 @@ function usedSlots(c){
   return (c.inventory||[]).reduce((n,inst)=> n+itemSlotCost(inst), 0);
 }
 
-// Nur Kreaturen mit usesEquipment ziehen Nutzen aus getragener Ausruestung.
+// Only creatures with usesEquipment benefit from worn equipment.
 // Imps duerfen Ausruestung tragen (liefern, einlagern), profitieren aber nicht davon.
 function usesEquipment(c){
   const s=SPECIES[c.kind];
@@ -300,7 +300,7 @@ function usesEquipment(c){
 
 function levelScale(level){ return 1 + LEVEL_SCALE_PER_LEVEL*((level||1)-1); }
 
-// Wuerfelt die individuelle Abweichung: keine zwei Kreaturen sind exakt gleich
+// Rolls the individual deviation: no two creatures are exactly alike
 function rollVariance(){ return 0.9 + rand()*0.2; }
 
 // Rohwerte einer neuen Kreatur aus ihrer Art ableiten
@@ -313,7 +313,7 @@ function rollStats(kind){
     baseDex: Math.max(1, Math.round(s.dex*rollVariance())),
     baseSpeed: +(s.speed*rollVariance()).toFixed(2),
     baseTempo: +(s.tempo*rollVariance()).toFixed(2),
-    luck: Math.round(rand()*LUCK_CAP),   // Glueck ist einmalig und steigt nie
+    luck: Math.round(rand()*LUCK_CAP),   // Luck is rolled once and never grows
     loyalty: s.loyalty,
     kills: 0,
     goldEarned: 0

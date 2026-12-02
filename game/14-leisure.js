@@ -76,7 +76,7 @@ const LEISURE_ACTIVITIES=[
 
 // Wie sehr reizt welche Beschaeftigung welche Art? 0 = kein Interesse.
 const LEISURE_PREFS={
-  warlock: { read:20, watchWork:5, watchChickens:3, watchFight:8, petHound:0, drink:5, pray:8 }, // Warlocks können Hunde nicht ausstehen
+  warlock: { read:20, watchWork:5, watchChickens:3, watchFight:8, petHound:0, drink:5, pray:8 }, // warlocks cannot stand dogs
   ork:     { watchFight:22, petHound:6, watchChickens:4, watchWork:3, drink:26, pray:3 },
   goblin:  { watchWork:14, watchChickens:12, petHound:3, watchFight:2, drink:22, pray:6 },
   troll:   { watchFight:12, watchWork:8, petHound:4, drink:18, pray:4 },
@@ -98,7 +98,7 @@ function leisureAppeal(c, activityId){
   return appeal;
 }
 
-// Belegte Freizeit-Objekte: nur eine Kreatur je Objekt
+// Taken leisure objects: only one creature per object
 function leisureSpotTaken(x, y, self){
   return state.creatures.some(o=> o!==self && o.leisureTarget && o.leisureTarget.x===x && o.leisureTarget.y===y);
 }
@@ -109,9 +109,9 @@ function rememberLeisure(c, activityId){
   if(c.recentLeisure.length>3) c.recentLeisure.shift();
 }
 
-// Sucht die attraktivste erreichbare Beschaeftigung. Rueckgabe true = Kreatur ist beschaeftigt.
+// Looks for the most attractive pastime in reach. Returns true = the creature is busy.
 function tryLeisure(c, speed){
-  // Bestien kennen keine Zufriedenheit - sie brauchen (und suchen) keine Unterhaltung
+  // Beasts know no contentment: they need (and seek) no entertainment
   if(c.happiness===undefined) return false;
 
   const options=LEISURE_ACTIVITIES
@@ -251,16 +251,16 @@ function tickSmelterWork(c, speed){
     if(!room){ leaveSmelter(c); c.state='wandering'; return true; }
     const batch=Math.min(smelterBatch(room), s.ore);
     if(s.bloom || s.ore<=0 || batch<smelterBatch(room)){
-      // Es liegt noch nicht genug Erz fuer die eingestellte Charge bereit
+      // Not enough ore lies ready for the set batch yet
       if(s.bloom || s.ore<=0){ leaveSmelter(c); c.state='wandering'; }
       return true;
     }
     if(!swing(c,'smelter')) return true; // missed: the bellows give nothing
     { const ss=smelterStations(room); if(ss) emitFx('embers', ss.kiln.x, ss.kiln.y, { wait:strikeDelay(c) }); }
-    if(s.heatWindow<=0) s.heatWindow=HEAT_WINDOW*batch; // Zeitfenster waechst mit der Charge
+    if(s.heatWindow<=0) s.heatWindow=HEAT_WINDOW*batch; // the time window grows with the batch
     s.heatProgress++;
     if(s.heatProgress>=HEAT_REQUIRED*batch){
-      // Das Erz ist zur Luppe geworden und wandert auf den Amboss
+      // The ore has become a bloom and moves to the anvil
       s.ore-=batch;
       s.heatProgress=0; s.heatWindow=0;
       s.bloom={ heat:BLOOM_HEAT_TICKS*batch, hits:0, count:batch };

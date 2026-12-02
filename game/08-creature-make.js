@@ -15,8 +15,8 @@ const wageBody=()=>({ earnedWage:false, owedWages:0, wageTile:null, workLog:{}, 
 
 function createFly(x,y){ return applySpecies({ id:creatureIdCounter++, x, y, ...needsBody() }, 'fly'); }
 
-// Setzt alle Framework-Felder auf eine neue Kreatur
-// Stellt gespeicherte Framework-Werte wieder her (fehlende bleiben auf dem Wuerfelergebnis)
+// Sets all framework fields on a new creature
+// Restores saved framework values (missing ones stay as rolled)
 function restoreStats(obj, data){
   ['baseHp','baseStrength','baseDefense','baseDex','baseSpeed','baseTempo','luck','loyalty','kills','goldEarned']
     .forEach(k=>{ if(data[k]!==undefined) obj[k]=data[k]; });
@@ -62,12 +62,12 @@ function applySpecies(obj, kind){
   return obj;
 }
 
-// Wie viele Inventarplaetze hat die Kreatur auf ihrer Stufe?
+// How many inventory slots does the creature have at its level?
 function inventorySlots(c){
   const base=(SPECIES[c.kind]||{inventoryBase:0}).inventoryBase;
   if(c.kind!=='imp' && base>0) return 3;       // armour, right hand, left hand
   if(c.kind==='imp'){
-    // Imps schalten Platz 2 und 3 mit Stufe 5 und 10 frei
+    // Imps unlock slots 2 and 3 at level 5 and 10
     return base + ((c.level>=HASTE_LEVEL)?1:0) + ((c.level>=TELEPORT_LEVEL)?1:0);
   }
   return base;

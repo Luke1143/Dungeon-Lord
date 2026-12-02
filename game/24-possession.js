@@ -2,7 +2,7 @@
 // (Part of what was the inline script of index.html, split in order in December 2026: the files load one after another and share their names.)
 // ===== Besessenheit =====
 // Der Spieler steuert eine Kreatur direkt. Er benutzt exakt dieselben Mittel
-// wie die KI: Bewegung ist Interact, Arbeit ist Interact.
+// as the AI: movement is interact, work is interact.
 let fpPose=null;
 // the viewmodel: what the possessed body holds (weapon, otherwise a fist), drawn big at the lower right and swung by the same poses as in the world
 function drawFpHand(c){
@@ -159,11 +159,11 @@ function endPossession(){
   updateUI();
 }
 
-// Eine besessene Kreatur folgt dem Spieler, nicht ihrer KI.
-// Sie behaelt aber Bedürfnisse, Trefferchance und alle Werte.
+// A possessed creature follows the player, not its AI.
+// But it keeps its needs, its chance to hit and all its values.
 function isPossessed(c){ return possessed===c; }
 
-// Der Spieler zielt auf eine Kachel: hinlaufen oder interagieren
+// The player aims at a tile: walk there or interact
 function possessedCommand(x,y){
   const c=possessed;
   if(!c) return;
@@ -179,7 +179,7 @@ function possessedCommand(x,y){
     return;
   }
 
-  // Ausser Reichweite oder kein Rezept: hinlaufen
+  // Out of reach or no recipe: walk there
   const dest=bfsFind(c.x, c.y, (tx,ty)=> tx===x && ty===y);
   if(dest){
     c.path=dest.path;
@@ -194,10 +194,10 @@ function possessedCommand(x,y){
   draw(); updateUI();
 }
 
-// Wird statt der KI aufgerufen, solange die Kreatur besessen ist
+// Called instead of the AI while the creature is possessed
 function tickPossessed(c){
   if(c.unconscious||c.removed||c.dead){ endPossession(); return; }       // a creature that has fallen cannot be steered on
-  // Bedürfnisse laufen weiter, aber der Spieler behaelt die Kontrolle
+  // Needs go on, but the player keeps control
   if(c.needsFood){
     c.hungerTick=(c.hungerTick||0)+1;
     if(c.hungerTick>=HUNGER_DECAY_INTERVAL){ c.hungerTick=0; c.hunger=Math.max(0,c.hunger-1); }
@@ -220,7 +220,7 @@ function tickPossessed(c){
     }
     return;
   }
-  // Steht still und hat ein Dauerziel in Reichweite: weiterarbeiten
+  // Stands still with a lasting target in reach: work on
   if(c.possessTarget){
     const t=c.possessTarget;
     const rec=recipeFor(c, t.x, t.y);

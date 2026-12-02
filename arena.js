@@ -34,8 +34,8 @@ function arenaBetray(a,b){
   (st.arena.betrayals=st.arena.betrayals||[]).push([ta,tb]); logEvent(`${actorLabel(a)} bricht das Bündnis.`,a.x,a.y);
 }
 const arenaTeamOf=c=>{ if(c.faction==='evil') return 0; if(c.faction==='good') return 1; const m=/^ffa(\d+)$/.exec(c.faction||''); return m?+m[1]:1; };
-async function arenaSaveSetup(){ try{ await window.storage.set(ARENA_STORE, JSON.stringify(arenaSetup), false); }catch(e){ console.error('Arena-Einstellungen nicht gespeichert', e); } }
-async function arenaLoadSetup(){ try{ const r=await window.storage.get(ARENA_STORE,false); if(r&&r.value){ const s=JSON.parse(r.value); if(s&&s.teams&&s.teams.length===2&&s.map) arenaSetup=arenaExpand(Object.assign(arenaDefaultSetup(),s)); } }catch(e){ console.error('Arena-Einstellungen nicht geladen', e); } }
+async function arenaSaveSetup(){ try{ await STORE.set(ARENA_STORE, JSON.stringify(arenaSetup), false); }catch(e){ console.error('Arena-Einstellungen nicht gespeichert', e); } }
+async function arenaLoadSetup(){ try{ const r=await STORE.get(ARENA_STORE,false); if(r&&r.value){ const s=JSON.parse(r.value); if(s&&s.teams&&s.teams.length===2&&s.map) arenaSetup=arenaExpand(Object.assign(arenaDefaultSetup(),s)); } }catch(e){ console.error('Arena-Einstellungen nicht geladen', e); } }
 
 // ---- building a match ----
 function arenaHash(s){ let h=2166136261; for(const ch of String(s)){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; }

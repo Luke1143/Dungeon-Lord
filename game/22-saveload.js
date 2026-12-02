@@ -51,13 +51,13 @@ function reviveSnapshot(data){
 async function save(){
   if(state.arena) return;          // a creature arena match is never saved
   try{
-    await window.storage.set(STORAGE_KEY, saveSnapshot(), false);
+    await STORE.set(STORAGE_KEY, saveSnapshot(), false);
   }catch(e){ console.error('Speichern fehlgeschlagen', e); }
 }
 
 async function load(){
   try{
-    const res=await window.storage.get(STORAGE_KEY, false);
+    const res=await STORE.get(STORAGE_KEY, false);
     if(res && res.value){
       const data=JSON.parse(res.value);
       if(data.version>=2){
@@ -144,7 +144,7 @@ async function load(){
         return { id:c.id, kind:c.kind, x:c.x, y:c.y, state:'wandering', path:[] };
       });
       creatures.forEach((c,i)=>{ const d=data.creatures[i]||{}; ['captive','dormant','siteGuard','roam','home','isBoss','imprisoned'].forEach(k=>{ if(d[k]!=null) c[k]=d[k]; }); if(d.faction) c.faction=d.faction; if(c.faction==='neutral') c.neutral=true; });       // the neutral, prisoners and sleepers of the sites
-      // Kreaturen, die schon ein eigenes Bett hatten, wieder damit verknüpfen statt neu suchen zu lassen
+      // Creatures that already had a bed of their own are linked to it again instead of looking anew
       for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){
         const owner=grid[y][x].lairOwner;
         if(owner==null) continue;

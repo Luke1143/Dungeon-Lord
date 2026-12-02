@@ -2,7 +2,7 @@
 // (Part of what was the inline script of index.html, split in order in December 2026: the files load one after another and share their names.)
 // ===== Frachtarten =====
 // Jede Art beschreibt selbst: aufnehmen, Ziel finden, abliefern, notfalls fallenlassen.
-// Neue Ressourcen brauchen nur einen Eintrag hier - kein neuer Zustand, kein neuer Job.
+// New resources need only an entry here: no new state, no new job.
 // ===== Prisoners: fallen heroes are carried to a prison cell by imps and converted there =====
 const PRISON_MIN_SIZE=4;
 function prisonRoomsReady(){ return computeRooms().filter(r=>r.type==='prison' && r.tiles.length>=PRISON_MIN_SIZE); }

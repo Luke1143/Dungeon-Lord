@@ -1,8 +1,8 @@
 // Dungeon Lord, the level game: tempo, stamina, status effects, equipment bonuses, experience and levels.
 // (Part of what was the inline script of index.html, split in order in December 2026: the files load one after another and share their names.)
-// Tempo ist EIN Wert: er steuert Bewegung und Handlungsrate gleichermassen.
-// Bewegung nutzt ihn direkt, Handlungen werden gedaempft - sonst schlaegt ein Imp
-// mehrmals pro Sekunde zu, was weder aussieht noch sich anfuehlt wie Arbeit.
+// Tempo is ONE value: it drives movement and the rate of actions alike.
+// Movement uses it directly, actions are damped: else an imp strikes
+// several times a second, which neither looks nor feels like work.
 // ===== Stamina (docs/kampfsystem.md): the short fighting resource next to the long one (energy = sleep) =====
 // Every blow and every ability costs some, running away costs a little each step; it comes back quickly after a short pause, the faster the better rested the creature is.
 // Below STAMINA_SOFT everything gets slower (down to 60 %), at 0 the creature is exhausted: no blows or abilities until STAMINA_RECOVER is back.
@@ -108,7 +108,7 @@ function inventoryLine(c){
 
 const BEETLE_SPEED=1;          // schwerfaellig, aber gut gepanzert
 const BEETLE_MAX_COUNT=4;
-const HOUND_SPEED=3;           // flink wie ein Windhund
+const HOUND_SPEED=3;           // quick as a greyhound
 const HOUND_MAX_COUNT=2;
 const HOUND_CHICKEN_THRESHOLD=10; // so viele Huehner locken einen Hoellenhund an
 const HOUND_DISTRACT_CHANCE=0.18; // Chance, einen arbeitenden Humanoiden abzulenken
@@ -118,53 +118,53 @@ const WARLOCK_MAX_COUNT=4;
 const WARLOCK_PICKUP_PENALTY=10;
 const WRITE_TICKS=4*SPEED_FACTOR;
 const LOOK_AROUND_TICKS_MIN=8, LOOK_AROUND_TICKS_MAX=16;
-const HATCHERY_FEED_INTERVAL=45; // Ticks zwischen nötigen Fütterungen
+const HATCHERY_FEED_INTERVAL=45; // ticks between needed feedings
 const FEED_TICKS=2*SPEED_FACTOR;
-const CHICK_MEALS_NEEDED=4;     // so oft muss ein Kueken fressen, um erwachsen zu werden
+const CHICK_MEALS_NEEDED=4;     // how often a chick must eat to grow up
 const CHICK_MEAL_COOLDOWN=18;   // Pause zwischen zwei Mahlzeiten
 const CHICK_MEAL_COOLDOWN_T3=10;// Stufe 3: die Tiere gedeihen schneller
 
 const EVENT_TTL_TICKS=350; // ca. 2 Minuten bei 350ms/Tick
 const PAYDAY_INTERVAL=320;
 
-const STARVE_DAMAGE_INTERVAL=40; // Verhungern ist ein langsamer Tod, kein Sofort-Kollaps
+const STARVE_DAMAGE_INTERVAL=40; // Starving is a slow death, not a sudden collapse
 const CORPSE_DECAY_TICKS=250;
-const CORPSE_FOOD_VALUE=60; // eine Leiche sättigt schlechter als ein frisches Huhn
+const CORPSE_FOOD_VALUE=60; // a corpse fills less than a fresh chicken
 
-const CHICKEN_HEAL_AMOUNT=3; // wie im Original heilt ein verfüttertes Huhn spürbar
+const CHICKEN_HEAL_AMOUNT=3; // as in the original, a chicken fed heals noticeably
 const CHICKEN_HAPPINESS_BONUS=8;
-const CHICKEN_FULL_THRESHOLD=85; // ab hier gilt die Kreatur als (fast) satt -> Heilung statt Sättigung
-const GOLD_HAPPINESS_BONUS=35; // Humanoide freuen sich sehr über Gold
+const CHICKEN_FULL_THRESHOLD=85; // from here on the creature counts as (almost) full -> healing instead of filling
+const GOLD_HAPPINESS_BONUS=35; // humanoids are very glad of gold
 
  // Grundlohn je Stufe - bewusst niedrig, damit es nicht explodiert
-const WAGE_PAID_HAPPINESS=12; // Freude über den erhaltenen Lohn
+const WAGE_PAID_HAPPINESS=12; // joy at the wage received
 const WAGE_UNPAID_HAPPINESS=8; // stapelnder Malus, solange Lohn aussteht
-const WAGE_NOTHING_EARNED_HAPPINESS=2; // kleiner Dämpfer, wenn es nichts zu verdienen gab
+const WAGE_NOTHING_EARNED_HAPPINESS=2; // a small damper when there was nothing to earn
 
 // ===== Erfahrung, Stufen und Aktionen =====
-// Jede Arbeit ist ein "Schwung": eine Aktion gegen ein Objekt. Nur ein erfolgreicher
-// Schwung bringt Fortschritt UND Erfahrung - so zaehlt Arbeit, nicht der letzte Treffer.
+// All work is a "swing": an action against an object. Only a successful
+// swing brings progress AND experience: so the work counts, not the last hit.
 const TABLE_LEVELS=10;   // levels with a hand-made experience table
 const MAX_LEVEL=Infinity;   // no ceiling (design: scaling without a cap); beyond the table the cost per level doubles
-// Verdopplung je Stufe - Stufe 10 ist damit eine echte Rarität
+// doubling each level: level 10 is a real rarity
 const XP_THRESHOLDS=[0, 100, 200, 400, 800, 1600, 3200, 6400, 12800, 25600]; // Index = Level-1
 const HIT_CHANCE_BASE=0.60;      // Stufe 1 patzt noch oft
 const HIT_CHANCE_PER_LEVEL=0.045; // Stufe 10 trifft praktisch immer
 
-// Fähigkeiten-Meilensteine
+// ability milestones
 const HASTE_LEVEL=5;
 const TELEPORT_LEVEL=10;
-const HASTE_DURATION=45;      // Ticks, die der Effekt anhält
+const HASTE_DURATION=45;      // ticks the effect lasts
 const HASTE_COOLDOWN=140;
-const HASTE_BASE_BONUS=0.45;  // Grundchance auf eine zusätzliche Aktion pro Tick
+const HASTE_BASE_BONUS=0.45;  // base chance of an extra action per tick
 const HASTE_PER_LEVEL=0.05;   // ... plus 5% je Stufe
 const HASTE_MIN_PATH=6;       // lohnt sich erst ab einer gewissen Wegstrecke
-const HASTE_WORKLOAD_THRESHOLD=8; // ab so viel offener Arbeit wird es dem Imp zu viel
+const HASTE_WORKLOAD_THRESHOLD=8; // from this much open work on, it is too much for the imp
 const TELEPORT_COOLDOWN=200;
-const TELEPORT_MIN_PATH=10;   // nur für wirklich weite Wege
+const TELEPORT_MIN_PATH=10;   // only for really long ways
 const EFFECT_TICKS=8;         // Lebensdauer kurzlebiger Effekt-Sprites
 
-// Milestone-Loehne: unter 5 arbeitet man fuer Kost und Logis
+// milestone wages: below 5 one works for board and lodging
 const RETAINER_LEVEL_5=1;
 const RETAINER_LEVEL_10=2;
 
@@ -206,7 +206,7 @@ function grantXp(actor, amount){
     actor.maxHp=statMaxHp(actor);
     actor.hp=actor.maxHp; // Stufenaufstieg heilt vollstaendig
     spawnEffect('levelup', actor.x, actor.y);
-    if(actor.category==='humanoid') logWork(actor, 'Stufenaufstieg'); // Aufstieg ist eine Leistung
+    if(actor.category==='humanoid') logWork(actor, 'Stufenaufstieg'); // rising a level is an achievement
     const gained=ABILITY_LEVELS.indexOf(actor.level)>=0 ? (SPECIES_ABILITIES[actor.kind]||[])[ABILITY_LEVELS.indexOf(actor.level)] : null;
     if(!playerSees(actor)){ /* not told */ }       // the enemy's growth out of sight is not told (playtests: messages from far beyond the player's sight)
     else if(gained && ABILITIES[gained]) logEvent(`${actorLabel(actor)} beherrscht nun "${ABILITIES[gained].name}"!`, actor.x, actor.y);

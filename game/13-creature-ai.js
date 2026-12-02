@@ -123,9 +123,9 @@ function nudgeSleep(c){
   return true;
 }
 
-// Gemeinsame Bedürfnis-Logik für alle Kreaturen mit Hunger/Energie (Fliege, Warlock, ...).
-// Gibt true zurück, wenn der Tick durch ein Bedürfnis "verbraucht" wurde (Aufrufer soll dann nichts weiter tun),
-// false, wenn die Kreatur frei/wach ist und ihr eigenes (Arbeits-)Verhalten ausführen darf.
+// The needs shared by all creatures with hunger and energy (fly, warlock, ...).
+// Returns true when a need "used up" the tick (the caller should then do nothing more),
+// false when the creature is free and awake and may do its own (work) behaviour.
 function tickCreatureNeeds(c, speed){
   if(c.needsFood && c.state!=='sleeping'){
     c.hungerTick=(c.hungerTick||0)+1;
@@ -147,7 +147,7 @@ function tickCreatureNeeds(c, speed){
   }
 
   if(c.state==='sleeping'){
-    // Stufe 3 (verstaerkter, grosser Schlafsaal): erholsamer Schlaf, der auch heilt
+    // Tier 3 (a reinforced, big dormitory): restful sleep that also heals
     let recovery=ENERGY_SLEEP_RECOVERY;
     const dormRoom=roomAt(c.x,c.y,'dormitory');
     if(dormRoom && roomTier(dormRoom)===3){
@@ -174,7 +174,7 @@ function tickCreatureNeeds(c, speed){
       return true;
     }
     const dest=findFreeDormitoryTile(c);
-    if(!dest){ c.state='wandering'; return true; } // kein freier Schlafplatz - geht vorerst der eigenen Beschäftigung nach
+    if(!dest){ c.state='wandering'; return true; } // no free place to sleep: it goes about its own business for now
     c.path=dest.path; c.lairTargetTile=dest.target;
     if(!c.path.length) c.state='claimingLair';
     return true;
@@ -246,7 +246,7 @@ function tickCreatureNeeds(c, speed){
     return true;
   }
 
-  // Frei/wach: Bedürfnisse haben Vorrang vor der eigenen Beschäftigung (ausser am Wachposten mit dem Schalter "behalten")
+  // Free and awake: needs come before its own business (except at the guard post with the "keep" switch)
   if(c.state==='guarding' && c.keptAtPost) return false;
   if(c.needsFood && c.hunger<=HUNGER_SEEK_THRESHOLD){
     if(nudgeEat(c)) return true;
@@ -456,7 +456,7 @@ function completeResearch(w){
       if(!anyResearchLeft() && !state.researchExhaustedLogged){
         state.researchExhaustedLogged=true;
         logEvent('Es gibt nichts mehr zu erforschen - eure Gelehrten widmen sich nun der Muße.', free.x, free.y);
-      } // echte Leistung erbracht - taucht auf dem Lohnzettel auf
+      } // real work done: shows on the payslip
       w.state='wandering';
       uiDirty.rooms=true;
       return;

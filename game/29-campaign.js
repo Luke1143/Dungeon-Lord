@@ -15,13 +15,13 @@ function showScreen(name){
 
 async function saveCampaign(){
   try{
-    if(campaign) await window.storage.set(CAMPAIGN_KEY, JSON.stringify(campaign), false);
-    else await window.storage.delete(CAMPAIGN_KEY, false);
+    if(campaign) await STORE.set(CAMPAIGN_KEY, JSON.stringify(campaign), false);
+    else await STORE.delete(CAMPAIGN_KEY, false);
   }catch(e){ console.error('Kampagne nicht gespeichert', e); }
 }
 async function loadCampaign(){
   try{
-    const res=await window.storage.get(CAMPAIGN_KEY, false);
+    const res=await STORE.get(CAMPAIGN_KEY, false);
     if(res && res.value){
       const c=JSON.parse(res.value);
       if(c && c.seed!==undefined) return OW.initCampaign(c);
@@ -207,8 +207,8 @@ function setupCamelot(){
 // Out: at the start of a new world the player picks what to take; gear goes to the Dungeon Lord, creatures appear at the entrance of the first level.
 const VAULT_KEY='dungeon-lord-vault-v1';
 let vault=[];
-async function saveVault(){ try{ await window.storage.set(VAULT_KEY, JSON.stringify(vault), false); }catch(e){ console.error('Stase nicht gespeichert', e); } }
-async function loadVault(){ try{ const res=await window.storage.get(VAULT_KEY, false); if(res&&res.value){ const v=JSON.parse(res.value); if(Array.isArray(v)) return v; } }catch(e){ console.error('Stase konnte nicht geladen werden', e); } return []; }
+async function saveVault(){ try{ await STORE.set(VAULT_KEY, JSON.stringify(vault), false); }catch(e){ console.error('Stase nicht gespeichert', e); } }
+async function loadVault(){ try{ const res=await STORE.get(VAULT_KEY, false); if(res&&res.value){ const v=JSON.parse(res.value); if(Array.isArray(v)) return v; } }catch(e){ console.error('Stase konnte nicht geladen werden', e); } return []; }
 function vaultLabel(e){
   if(e.k==='item') return instLabel(e.inst);
   return `${e.name} (${(SPECIES[e.species]||{label:e.species}).label}, Stufe ${e.level||1})`;
@@ -391,7 +391,7 @@ function finishLevel(){
   } else {
     // permadeath: the run ends
     campaign=null; saveCampaign();
-    try{ window.storage.delete(STORAGE_KEY,false); }catch(e){ /* nothing to delete */ }
+    try{ STORE.delete(STORAGE_KEY,false); }catch(e){ /* nothing to delete */ }
     showScreen('menu');
   }
 }

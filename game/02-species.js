@@ -2,7 +2,7 @@
 // (Part of what was the inline script of index.html, split in order in December 2026: the files load one after another and share their names.)
 // ===== Kreaturen-Framework =====
 // Jede Art hat Grundwerte; jede einzelne Kreatur weicht leicht davon ab.
-// Skalierung mit der Stufe ist ADDITIV: wert = basis * (1 + 0.2*(level-1)).
+// Scaling with the level is ADDITIVE: value = base * (1 + 0.2*(level-1)).
 const LEVEL_SCALE_PER_LEVEL=0.20;
 const BERSERK_STRENGTH=1.35, BERSERK_TEMPO=1.15;       // berserk: to the death, but also harder and faster
 const DEX_CAP=40;      // maximale Ausweichchance in %
@@ -25,7 +25,7 @@ const SPECIES={
              nervousOnEnemyGround:true, style:'assassin', passive:'nervös — auf fremdem Boden langsamer' },
   warlock: { label:'Warlock',     category:'humanoid', hp:20, strength:2,  defense:0,  dex:12, dexGrowth:0.05, speed:1.0, tempo:1.0,
              needsFood:true,  avoidsWater:false, intellectual:true,  canFight:true,  usesEquipment:true,  inventoryBase:3, loyalty:70, style:'support', passive:'Gelehrter — forscht lieber als zu kämpfen' },
-  // Die Kraefte des Guten (Legion). Spiegel der Horde: Barbar~Ork, Zauberer~Warlock. Staerke x Tempo ergibt den Schaden.
+  // The forces of good (the legion). A mirror of the horde: barbarian~ork, wizard~warlock. Strength x tempo makes the damage.
   barbarian:{ label:'Barbar',     category:'hero',     hp:30, strength:4,  defense:10, dex:10, dexGrowth:0.04, speed:1.0, tempo:1.0,
              needsFood:false, avoidsWater:false, intellectual:false, canFight:true,  usesEquipment:false, inventoryBase:0, loyalty:100,
              style:'fighter', passive:'Berserker — kämpft bis zum Ende' },
@@ -200,6 +200,6 @@ const raceOf=c=>c.race||(RACE_CLASS[c.kind]||[])[0]||null;       // null: a crea
 const classOf=c=>c.cls!==undefined?c.cls:((RACE_CLASS[c.kind]||[])[1]||null);
 const HERO_KINDS=['barbarian','thief','wizard','knight'];
 const HERO_NAMES=['Sir Aldric','Brenna','Torvald','Mira','Gunnar','Elowen','Dorian','Hilda','Cedric','Astrid'];
-const HERO_AGGRO_RADIUS=8;     // Helden jagen nur, was sich in der Naehe befindet - sonst marschieren sie zum Thron
+const HERO_AGGRO_RADIUS=8;     // Heroes only hunt what is near, else they march on the throne
 const HERO_GOLD_REWARD=30;     // Kopfgeld je Heldenstufe
 

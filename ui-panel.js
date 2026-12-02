@@ -63,7 +63,7 @@ function uiRenderEvents(){
       if(!uiSeenEvents.has(e.id)){ uiSeenEvents.add(e.id); el.classList.add('drop'); }
       box.appendChild(el);
     }
-    el.title=e.msg+(e.n>1?`  ×${e.n}`:'');
+    el.title=Tr(e.msg)+(e.n>1?`  ×${e.n}`:'');       // (the message translated first, then the count: the message with the count fitted no pattern)
     const badge=el.querySelector('i'); badge.textContent=e.n>1?e.n:'';
   });
   // order: the newest on top of the pile, the oldest at the bottom

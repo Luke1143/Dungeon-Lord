@@ -13,13 +13,13 @@ function logEvent(msg,x,y){
 
 // ===== Kampfleiste =====
 // Zeigt alle Beteiligten eines laufenden Kampfes. Die Symbole sind Interact-Ziele:
-// ein Klick wirkt den gewaehlten Zauber darauf, statt auf eine Kachel.
+// a click casts the chosen spell on it, instead of on a tile.
 function combatParticipants(){
   const all=state.creatures.concat(state.imps).filter(c=>!c.held);
   const fighting=new Set();
   all.forEach(c=>{
     if(c.fightTarget && all.includes(c.fightTarget)){ fighting.add(c); fighting.add(c.fightTarget); }
-    // Fliehende nur, solange sie kuerzlich getroffen wurden - sonst bliebe die
+    // Those who flee only while they were hit recently: else the
     // Leiste stehen, obwohl laengst niemand mehr kaempft
     if(c.state==='fleeing' && Date.now()-(c.hitAt||0)<5000) fighting.add(c);
     if(c.unconscious && Date.now()-(c.hitAt||0)<8000) fighting.add(c);
@@ -59,7 +59,7 @@ function renderCombatBar(){
       bar.style.width=Math.round(ratio*100)+'%';
       hp.appendChild(bar);
       f.appendChild(ic); f.appendChild(hp);
-      // Das Symbol ist ein Ziel wie jede Kachel
+      // The symbol is a target like any tile
       f.addEventListener('pointerdown', ()=> combatBarClick(c));
       box.appendChild(f);
     });
@@ -74,7 +74,7 @@ function renderCombatBar(){
   el.appendChild(makeSide(foes,'right'));
 }
 
-// Ein Klick auf ein Kampfsymbol verhaelt sich wie ein Klick auf die Kachel der Kreatur
+// A click on a combat symbol acts like a click on the creature's tile
 function combatBarClick(c){
   if(state.arena && arenaSpell){ arenaCast(c.x,c.y); return; }       // arena.js: a god spell aimed at the icon
   if(pickMode){ handlePickClick(c.x, c.y); return; }
@@ -87,7 +87,7 @@ function combatBarClick(c){
 function renderEventLog(){ if(typeof uiRenderEvents==='function') uiRenderEvents(); }       // the events fall in as icons (ui-panel.js)
 
  // aufgeklappte Oberkategorie
-const creatureCycle={};    // merkt sich, bei welcher Kreatur der Kamera-Durchlauf steht
+const creatureCycle={};    // remembers at which creature the camera's round stands
 
 function creatureGroups(){
   const groups=[];
@@ -108,7 +108,7 @@ function creatureGroups(){
 }
 
 
-// Springt reihum zur naechsten Kreatur der gewuenschten Auswahl
+// Jumps in turn to the next creature of the chosen group
 function cycleCameraTo(cycleKey, members){
   if(!members.length) return;
   const idx=(creatureCycle[cycleKey]||0) % members.length;

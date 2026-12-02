@@ -65,7 +65,7 @@ function gd(amount){ return (amount*GOLD_DISPLAY_FACTOR).toLocaleString(typeof L
 
 const GOLD_PILE_MAX=3; // pro Kachel stapelbar - passt zu 🪙/💰/💎
 
-// Legt Gold auf einer Kachel ab. Ist sie voll, laeuft der Rest auf freie Nachbarfelder ueber,
+// Puts gold down on a tile. When it is full, the rest flows over onto free neighbouring tiles,
 // damit beim Diamantenabbau nichts mehr stillschweigend verloren geht.
 function dropOre(x, y, amount){
   return dropResource(x, y, amount, 'orePile');
@@ -116,7 +116,7 @@ function hasteBonus(actor){
   return HASTE_BASE_BONUS + (actor.level||1)*HASTE_PER_LEVEL;
 }
 
-// Wie viel unerledigte Arbeit liegt im Dungeon? Bestimmt, ob ein Imp es eilig hat.
+// How much undone work lies in the dungeon? Decides whether an imp is in a hurry.
 function pendingWorkload(){
   let count=0;
   for(const row of state.grid){
@@ -136,7 +136,7 @@ function tryImpAbilities(imp){
 
   if(imp.state!=='walking' || !imp.path.length) return;
 
-  // Teleport (Stufe 10): ueberbrueckt weite Strecken, aber nur auf eigenes Territorium
+  // Teleport (level 10): crosses long distances, but only onto own territory
   if((imp.level||1)>=TELEPORT_LEVEL && !imp.teleportCooldown && imp.path.length>=TELEPORT_MIN_PATH){
     const dest=imp.path[imp.path.length-1];
     const dt=state.grid[dest.y][dest.x];
@@ -151,8 +151,8 @@ function tryImpAbilities(imp){
     }
   }
 
-  // Eile (Stufe 5): Der Imp eilt nur, wenn er einen Grund dazu hat -
-  // viel unerledigte Arbeit im Dungeon, oder er schleppt eine volle Ladung.
+  // Haste (level 5): the imp only hurries when it has a reason to:
+  // much undone work in the dungeon, or it hauls a full load.
   if((imp.level||1)>=HASTE_LEVEL && !imp.hasteCooldown && !imp.hasteTicks && imp.path.length>=HASTE_MIN_PATH){
     const busyDungeon = pendingWorkload() >= HASTE_WORKLOAD_THRESHOLD;
     const heavyLoad = (imp.carryAmount||0) >= carryCapacity(imp);
@@ -172,7 +172,7 @@ function tickImp(imp){
     if(imp.held) return;
     tickImpOnce(imp);
   }
-  // Eile: Chance auf eine zusaetzliche Aktion im selben Tick (Bewegung UND Arbeit)
+  // Haste: a chance of an extra action in the same tick (movement AND work)
   if(imp.hasteTicks>0 && !imp.held && rand() < hasteBonus(imp)) tickImpOnce(imp);
 }
 
@@ -225,11 +225,11 @@ function tickImpOnce(imp){
   }
   if(imp.task==='haulCorpse' && imp.corpseTile){
     const still=state.corpses.some(c=>c.x===imp.corpseTile.x && c.y===imp.corpseTile.y && c.reservedBy===imp.id);
-    if(!still){ resetImp(imp); return; } // jemand anderes war schneller oder die Leiche ist verwest
+    if(!still){ resetImp(imp); return; } // someone else was quicker or the corpse has rotted
   }
   if(imp.task==='fetchItem' && imp.itemTile){
     const still=state.looseItems.some(it=>it.x===imp.itemTile.x && it.y===imp.itemTile.y && it.reservedBy===imp.id);
-    if(!still){ resetImp(imp); return; } // der Spieler hat den Gegenstand inzwischen selbst aufgehoben
+    if(!still){ resetImp(imp); return; } // the player has picked the item up himself in the meantime
   }
 
   if(imp.state==='idle'){
@@ -297,7 +297,7 @@ function tickImpOnce(imp){
     if(res===null){ resetImp(imp); return; } // Wand weg oder Markierung aufgehoben
 
     if(res==='done'){
-      if(!state.grid[ty][tx].gem) resetImp(imp); // Diamantfeld bleibt bestehen, dort gräbt er weiter
+      if(!state.grid[ty][tx].gem) resetImp(imp); // a diamond field stays: it digs on there
       else { imp.digProgress=0; state.grid[ty][tx].reserved=null; resetImp(imp); }
     }
     return;

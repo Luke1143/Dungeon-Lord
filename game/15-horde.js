@@ -22,7 +22,7 @@ function tickWarlock(w){
           logEvent(`${w.name} bekam nur ${gd(payable)} Gold - ${gd(w.owedWages)} bleiben ausstehend.`, w.x, w.y);
         }
       } else {
-        // Kasse leer - der Warlock ist zunehmend verärgert und wird es wieder versuchen
+        // The till is empty: the warlock grows ever more annoyed and will try again
         w.happiness=Math.max(0, (w.happiness||0)-WAGE_UNPAID_HAPPINESS);
         w.wageCheckCooldown=randInt(30,60);
       }
@@ -56,7 +56,7 @@ function tickWarlock(w){
       }
       return;
     }
-    // Gibt es ueberhaupt noch etwas zu erforschen? Sonst ist Feierabend.
+    // Is there anything left to research at all? Else the day is done.
     if(w.kind==='warlock' && anyResearchLeft() && !w.pendingTopic){       // (an idea waiting for a shelf stays in his head: no new one over it)
       const dest=findAnyLibraryTile(w);
       if(dest){
@@ -65,7 +65,7 @@ function tickWarlock(w){
         return;
       }
     }
-    // Kampflustige Kreaturen stellen sich freiwillig auf ein Podest
+    // Creatures fond of fighting step onto a pedestal of their own accord
     if(creatureLovesCombat(w) && !w.arenaKey){
       for(const room of activeArenas()){
         const a=getArena(room);
@@ -89,7 +89,7 @@ function tickWarlock(w){
         return;
       }
     }
-    // Verhasste Arbeit wird NICHT freiwillig angenommen - nur per Aufheben-Zauber
+    // Hated work is NOT taken on willingly: only by the pick-up spell
     const forgeJob = willWorkVoluntarily(w,'forge') ? findForgeWork(w) : null;
     if(forgeJob){
       const f=getForge(forgeJob.room);
@@ -215,8 +215,8 @@ function totalChickens(){
 }
 
 function tickBeetleSpawning(){
-  // Kaefer kommen nur in ein gut ausgebautes Dungeon: verstaerkter Schlafsaal,
-  // Erz im Lager und eine ordentliche Huehnerfarm
+  // Beetles only come to a well built dungeon: a reinforced dormitory,
+  // ore in the store and a proper hatchery
   const rooms=computeRooms();
   const goodDorm=rooms.some(r=> r.type==='dormitory' && roomTier(r)===3);
   const goodHatch=rooms.some(r=> r.type==='hatchery' && r.tiles.length>=HATCHERY_MIN_SIZE && roomTier(r)>=2);
@@ -255,7 +255,7 @@ function tickWarlockSpawning(){
   state.warlockSpawnTimer--;
   if(state.warlockSpawnTimer<=0){
     const spot=getEntranceSpawnTile();
-    if(!spot) return; // Eingang noch nicht erobert - wartet
+    if(!spot) return; // entrance not yet taken: waits
     const w=createWarlock(spot.x, spot.y);
     state.creatures.push(w);
     state.warlockSpawnTimer=randInt(50,90);
@@ -263,7 +263,7 @@ function tickWarlockSpawning(){
   }
 }
 
-// Prueft, ob eine Kreatur ihren Frust nicht mehr aushaelt
+// Checks whether a creature can no longer stand its frustration
 function tickTantrums(){
   state.creatures.forEach(c=>{
     tickMood(c);
@@ -271,7 +271,7 @@ function tickTantrums(){
     if(c.category==='beast' || c.happiness===undefined) return; // Bestien sind immer zufrieden
     if(c.happiness>TANTRUM_HAPPINESS_THRESHOLD){ c.tantrumTimer=0; return; }
     c.tantrumTimer=(c.tantrumTimer||0)+1;
-    // Je loyaler, desto laenger haelt die Kreatur die Situation aus
+    // The more loyal, the longer the creature puts up with it
     const patience=40+(c.loyalty||0);
     if(c.tantrumTimer<patience) return;
     c.tantrumTimer=0;
@@ -501,14 +501,14 @@ function tickFlySpawning(){
   state.flySpawnTimer--;
   if(state.flySpawnTimer<=0){
     const spot=getEntranceSpawnTile();
-    if(!spot) return; // Eingang noch nicht erobert - wartet
+    if(!spot) return; // entrance not yet taken: waits
     state.creatures.push(createFly(spot.x, spot.y));
     state.flySpawnTimer=randInt(40,80);
     logEvent('Eine Fliege ist durch den Eingang geschlüpft.', spot.x, spot.y);
   }
 }
 
-// Untaetige Imps sammeln sich beim Thron und wandern dort umher, statt einzufrieren
+// Idle imps gather at the throne and wander about there instead of freezing
 const THRONE_LOITER_RADIUS=4;
 function idleAtThrone(imp){
   if(imp.loiterCooldown>0){ imp.loiterCooldown--; return; }

@@ -104,7 +104,7 @@ function bfsFind(sx,sy,targetTest,opts){
 // gem: whether a marked diamond field counts (user, November 2026: it never runs dry, so it is the lowest dig: after building and claiming)
 function findDigJob(imp,gem){
   // Keine Reservierung mehr: Arbeitspunkte liegen an der Wand, mehrere Imps
-  // duerfen gemeinsam daran arbeiten. Nur der Standplatz muss frei sein.
+  // may work at it together. Only the place to stand must be free.
   // the Dungeon Lord (who stands about wherever the player leaves him) never blocks a place to work from: the imp simply stands next to him
   // the tiles someone else stands on, once per search (it was a look over every creature and imp for every tile the search passed)
   const W=WORLD_COLS, taken=new Set();
@@ -204,7 +204,7 @@ function storageAccepts(room, goodId){
 
 // Einheitliches Drei-Stufen-System fuer alle Raeume:
 // 1 = funktionstuechtig, 2 = mindestens 9 Kacheln, 3 = 9 Kacheln UND groesstenteils verstaerkt
-// Eine Kachel gilt als Durchgang, wenn dahinter begehbarer Boden ausserhalb des Raums liegt.
+// A tile counts as a doorway if walkable ground outside the room lies behind it.
 // Solche Kacheln bleiben frei, damit Moebel keine Eingaenge blockieren.
 function doorwayTiles(room){
   const inRoom=new Set(room.tiles.map(t=>t.x+','+t.y));
@@ -217,7 +217,7 @@ function doorwayTiles(room){
   ).map(t=>t.x+','+t.y));
 }
 
-// Filtert Moebelplaetze, die einen Durchgang blockieren wuerden - mit Rueckfall,
+// Filters furniture spots that would block a doorway, with a fallback,
 // falls dadurch gar nichts uebrig bliebe.
 function avoidDoorways(room, spots){
   const doors=doorwayTiles(room);
@@ -232,7 +232,7 @@ function roomTier(room){
 
 function storageRoomTier(room){
   if(room.tiles.length<9) return 1; // 🪙 - kleiner als 3x3
-  return roomWallReinforcement(room)>=0.9 ? 3 : 2; // 💎 wenn größtenteils verstärkt, sonst 💰
+  return roomWallReinforcement(room)>=0.9 ? 3 : 2; // 💎 when mostly reinforced, else 💰
 }
 
 // The throne room is the Dungeon Lord's hoard (user, November 2026: "every dark lord is glad of gold in his hoard"): it keeps gold, nothing else, before any storeroom
@@ -252,7 +252,7 @@ function computeStorageSlots(goodId){
   return slots;
 }
 
-// Braucht eine Schmelze Nachschub? Imps holen Erz aus dem Lager.
+// Does a smelter need supplies? Imps fetch ore from the store.
 function findSmelterSupplyJob(imp){
   if((state.ore||0)<=0) return null;
   for(const room of activeSmelters()){
@@ -322,11 +322,11 @@ function findStorageTile(imp, goodId){
   return bfsFind(imp.x,imp.y,test);
 }
 
-// Wie viel Platz ist fuer ein bestimmtes Gut noch frei?
+// How much room is left for a certain good?
 function storageFreeSpace(goodId){
   const slots=computeStorageSlots(goodId);
   const capacity=slots.reduce((s,sl)=>s+sl.cap,0);
-  // Andere Gueter belegen bereits Kacheln - grob ueber die Gesamtbelegung rechnen
+  // Other goods already take tiles: reckon roughly over the whole use
   const stored = goodId==='gold' ? (state.gold||0) : goodId==='ore' ? (state.ore||0) : (state.iron||0);
   const others = ['gold','ore','iron'].filter(g=>g!==goodId)
     .reduce((n,g)=> n + (g==='gold' ? (state.gold||0) : g==='ore' ? (state.ore||0) : (state.iron||0)), 0);
@@ -334,7 +334,7 @@ function storageFreeSpace(goodId){
   return Math.min(capacity-stored, totalCap-stored-others);
 }
 
-// Meldet einmalig, dass kein Platz mehr da ist (nicht jeden Tick aufs Neue)
+// Reports once that there is no room left (not anew each tick)
 function warnStorageFull(goodId){
   const key='full_'+goodId;
   if(state.storageWarnings && state.storageWarnings[key]) return;

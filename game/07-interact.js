@@ -1,14 +1,14 @@
 // Dungeon Lord, the level game: GODHAND: interact(), the recipes of the tiles, the swing.
 // (Part of what was the inline script of index.html, split in order in December 2026: the files load one after another and share their names.)
 // ===== GODHAND =====
-// Ein Verb fuer alles. Das Ziel bestimmt WAS passiert, der Akteur WIE GUT.
+// One verb for everything. The target decides WHAT happens, the actor HOW WELL.
 // Arbeitspunkte liegen am ZIEL, nicht am Akteur: zwei Imps an derselben Wand
-// addieren ihre Arbeit, und Fortschritt bleibt erhalten, wenn jemand weggeht.
+// add up their work, and progress stays when someone walks away.
 
-// Arbeitspunkte so gewaehlt, dass ein Stufe-1-Imp etwa das gewohnte Tempo haelt.
-// Hoehere Stufen werden dadurch spuerbar schneller - das ist beabsichtigt.
-// Ein Schwung dauert laenger als ein Schritt: bei Tempo 1.0 holt eine Kreatur
-// drei Ticks lang aus, bevor der Schlag sitzt. Schnelle Kreaturen schlagen oefter.
+// Work points chosen so that a level 1 imp keeps about the usual pace.
+// Higher levels are noticeably faster: that is intended.
+// A swing lasts longer than a step: at tempo 1.0 a creature winds up
+// for three ticks before the blow lands. Quick creatures strike more often.
 const SWING_COST=3;
 // a blow with a dagger comes quick, one with a war hammer slow: the weapon in hand scales the wind-up (work with tools keeps the plain cost)
 function swingFactorOf(c){
@@ -19,12 +19,12 @@ function swingFactorOf(c){
 function swingCostOf(c){ return SWING_COST*((c.verb==='attack'||c.state==='fighting')?swingFactorOf(c)/giftMul(c,'atkSpeed'):1); }
 const WORK_COST={ pickup:1, claim:3, rock:10, reinforce:60, build:8 };   // reinforcing is a long job: a wall is an investment, not a reflex
 
-// Wieviel Wucht bringt der Akteur pro Treffer auf? Stufe und Staerke zaehlen.
+// How much force does the actor bring per hit? Level and strength count.
 function actorPower(actor){
   return Math.max(1, Math.round(statStrength(actor)*1.5));
 }
 
-// Arbeitspunkte einer Kachel - werden beim ersten Zugriff angelegt
+// Work points of a tile: made on the first touch
 function tileWork(t, job, cost){
   if(!t.work || t.work.job!==job){
     t.work={ job, left:cost };
@@ -96,7 +96,7 @@ function recipeFor(actor, x, y){
   return null;
 }
 
-// Fuehrt genau einen Schwung aus. Rueckgabe: 'done' | 'hit' | 'miss' | null
+// Makes exactly one swing. Returns 'done' | 'hit' | 'miss' | null
 function interact(actor, x, y){
   const rec=recipeFor(actor, x, y);
   if(!rec) return null;
@@ -150,9 +150,9 @@ function applyRecipe(actor, rec, x, y, quiet){
 }
 
 // Ein Schwung: wuerfelt Erfolg, vergibt bei Treffer Erfahrung.
-// Rueckgabe true = der Schwung sass, der Aufrufer darf Fortschritt anrechnen.
+// Returns true = the swing landed, the caller may count progress.
 // roomType gibt den Arbeitskontext an (optional). Jeder Schwung wirkt auf die
-// Stimmung: Treffer nach Vorliebe, Fehlschlag immer ein wenig negativ.
+// Mood: a hit by taste, a failure always a little negative.
 // the wind-up of a blow: the budget fills tick by tick and the weapon decides how much it takes; true when the blow is made (hit or not)
 function windup(actor){
   const combat=actor.verb==='attack'||actor.state==='fighting';
@@ -168,7 +168,7 @@ function windup(actor){
   return true;
 }
 function swing(actor, roomType){
-  // Ausholen: erst wenn genug Zeit vergangen ist, faellt der Schlag ueberhaupt.
+  // Winding up: only when enough time has passed does the blow fall at all.
   if(!windup(actor)) return false;
   if(rand() > hitChance(actor)){
     applyWorkOpinion(actor, roomType, false);   // schlechter Tag

@@ -1,18 +1,18 @@
 // Dungeon Lord, the level game: combat: factions, grudges, attacks, fainting and death, morale, fighting and strikes (blows and shots).
 // (Part of what was the inline script of index.html, split in order in December 2026: the files load one after another and share their names.)
 // ===== Kampf =====
-// Feindschaft ist keine Eigenschaft, sondern eine Frage mit drei Quellen:
-// Fraktion (dauerhaft), Groll (laeuft ab), Auftrag (endet mit dem Job).
+// Hostility is not a property but a question with three sources:
+// faction (for good), grudge (runs out), task (ends with the job).
 const GRUDGE_TICKS=220;          // so lange traegt eine Kreatur ihren Groll
 const FAINT_OVERKILL_RATIO=0.5;  // Ueberschuss ueber halbe Max-HP toetet immer
 const FAINT_BASE=0.15;           // Grundchance auf Bewusstlosigkeit
-const FAINT_ARENA_BONUS=0.40;    // in der Arena wird nicht auf Vernichtung gekaempft
+const FAINT_ARENA_BONUS=0.40;    // in the arena nobody fights to destroy
 const FAINT_LUCK_WEIGHT=1.2;     // Glueck schlaegt spuerbar durch
 const UNCONSCIOUS_TICKS=180;     // bis zum Erwachen, falls niemand eingreift
 
 function factionOf(c){ return c.faction || 'evil'; }
 
-// Traegt die Kreatur Groll gegen ein Ziel?
+// Does the creature bear a grudge against a target?
 function hasGrudge(c, target){
   if(!c.grudges) return false;
   const g=c.grudges[target.id];
@@ -104,7 +104,7 @@ function resolveAttack(attacker, defender, context){
   if(dmg>=defender.hp && giftOn(defender,'cheatDeath') && !defender.cheatUsed){ defender.cheatUsed=true; dmg=Math.max(0,Math.round(defender.hp)-1); logEvent(`${actorLabel(defender)} entgeht knapp dem Tod!`, defender.x, defender.y); }
   const overkill = Math.max(0, dmg - defender.hp);
   defender.hp -= dmg;
-  defender.hitAt=Date.now();          // fuer das Treffer-Feedback
+  defender.hitAt=Date.now();          // for the hit feedback
   defender.hitHard=crit;
 
   { const ls=giftParam(attacker,'lifesteal'); if(ls>0 && attacker.hp>0) attacker.hp=Math.min(attacker.maxHp||statMaxHp(attacker), attacker.hp+Math.max(1,Math.round(dmg*ls))); }
@@ -126,7 +126,7 @@ function resolveAttack(attacker, defender, context){
   return { dodged:false, damage:dmg, crit, soaked, outcome, profile:prof };
 }
 
-// Bewusstlos oder tot? Entschieden aus Ueberschussschaden, Glueck und Kontext.
+// Unconscious or dead? Decided by the damage over, luck and context.
 function knockOutOrKill(victim, overkill, killer, context){
   if(victim.kind==='dungeonlord'){ faintLord(victim); return 'fainted'; }
   if(state&&state.arena&&state.arena.deathmatch){ killCreature(victim, killer); return 'killed'; }       // life or death
@@ -145,7 +145,7 @@ function knockOutOrKill(victim, overkill, killer, context){
   return 'killed';
 }
 
-// Grundsymbol einer Kreatur - fuer Effekte und die Kampfleiste
+// A creature's base symbol, for effects and the combat bar
 function creatureEmoji(c){
   switch(c.kind){
     case 'imp': return '👹';
@@ -228,7 +228,7 @@ function killCreature(c, killer){
   logEvent(`${actorLabel(c)} wurde erschlagen.`, c.x, c.y);
 }
 
-// Bewusstlose erholen sich langsam, wenn niemand eingreift
+// The unconscious recover slowly if nobody steps in
 function tickUnconscious(c){
   if(!c.unconscious) return true;
   if(c.imprisoned){ tickPrisoner(c); return true; }
@@ -242,8 +242,8 @@ function tickUnconscious(c){
 }
 
 // --- Moral ---
-// Kein neuer Kennwert: die Kampfmoral ergibt sich aus Lebenspunkten, Loyalitaet
-// und Zufriedenheit. Wer treu und guter Dinge ist, haelt laenger durch.
+// No new value: morale comes from life, loyalty
+// and contentment. Who is loyal and in good spirits holds out longer.
 function moraleOf(c){
   const hpRatio=c.hp/Math.max(1,statMaxHp(c));
   let m=hpRatio*100;
@@ -256,7 +256,7 @@ function moraleOf(c){
 // berserk (the spell, or foes in the throne room) makes them stand against anyone
 const isLaborer=c=>!!c&&(!c.kind||c.kind==='imp'||c.category==='worker');
 const laborerAvoids=(c,o)=>isLaborer(c)&&!(c.berserkTicks>0)&&!isLaborer(o);       // c runs from o and does not pick it as a target
-// Wann zieht sich eine Kreatur zurueck?
+// When does a creature retreat?
 function shouldFlee(c){
   if(c.berserkTicks>0) return false;       // berserk: to the death
   if(state&&state.arena&&state.arena.deathmatch) return false;       // a tournament bout is to the end: nobody runs

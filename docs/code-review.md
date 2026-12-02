@@ -56,7 +56,7 @@ Dazu kommen Felder, die **für niemanden** gespeichert werden: `unconscious`, St
 
 - `index.html`: 11.091 Zeilen, davon ~10.500 Zeilen Inline-JavaScript, über 600 Funktionen, 355 globale `let`/`const`. Zusammen mit den 42 Skriptdateien gibt es **rund 1.100 globale Namen**, die sich alle gegenseitig sehen.
 - Die Reihenfolge der `<script>`-Tags ist die einzige Abhängigkeitsverwaltung. Deshalb gibt es 35 Abfragen wie `typeof FX!=='undefined'` allein in `index.html`.
-- `gaps.md` nennt „`index.html` in Module teilen“ schon als offen, damals bei 9.000 Zeilen.
+- `gaps.md` (heute `docs/archiv/`) nennt „`index.html` in Module teilen“ schon als offen, damals bei 9.000 Zeilen.
 
 Die Datei hat bereits natürliche Nähte (die `// =====`-Abschnitte): Kampf, Strikes, Stimmung, Gegenstände, Stamina, Status, Erfahrung, GODHAND/Interact, Nebel, Schmelze, Arena, Schmiede, Belegung, Eigenleben, Freizeit, Fracht, Gefängnis, Darstellung, Kampfleiste, Krieg, Mauern, Besessenheit, Debug, Vault.
 
@@ -161,12 +161,12 @@ Testszene: 21 Imps, 51 Kreaturen, 68×46 Karte, 300 markierte Felder.
 
 | Was | Umfang | Vorschlag |
 |---|---|---|
-| Legacy-Pixelsprites (`sprites.js`, `sprite-kit.js`, `anim.js`) neben den SVG-Figuren, mit Umschalter in den Optionen | ~110 KB | Eine Liste führen, was noch Pixelsprites braucht; sobald leer, löschen. Bis dahin keine neuen Inhalte für die Pixelsprites. |
-| `prototypes/` (20 HTML-Prototypen) | 184 KB | In einen Git-Tag `prototypes-archive` legen und aus dem Hauptzweig entfernen. |
-| Alte Dokumente (`gaps.md`, `abgleich-godhand.md`, als „ältere Momentaufnahme“ markiert) | | nach `docs/archiv/` verschieben, damit `design.md` die eine Wahrheit ist. |
-| Deutsche Kommentare im Code (Regel: Englisch) | ~240 Zeilen in `index.html` | Beim Anfassen übersetzen (wie in `CLAUDE.md` vorgesehen), veraltete gleich mit korrigieren (z. B. „Krieg: Wellen“ über Code, der seit der Burg keine Wellen mehr schickt). |
+| Legacy-Pixelsprites (`sprites.js`, `sprite-kit.js`, `anim.js`) neben den SVG-Figuren, mit Umschalter in den Optionen | ~110 KB | Eine Liste führen, was noch Pixelsprites braucht; sobald leer, löschen. Bis dahin keine neuen Inhalte für die Pixelsprites. **Bestandsaufnahme Dezember 2026:** `sprites.js` ist nicht nur Altlast: `TOOLGEN` (Waffenteile) trägt die **Spielwerte** der Waffen (`partsOf`, `weapons.js`) und die Waffen der SVG-Figuren, `TILEGEN` die Geländetexturen in 2D und 3D, `SHIELDGEN` die Schild-Icons. Legacy sind nur `ZOO` (Kreaturen- und Requisitenbilder: der 2D-Pixelweg, das Bild unter der Hand, Arena-Vorschau, Icons) und `sprite-kit.js`; aus `anim.js` braucht das Spiel `startAnim`/`strikeDelay` (Zeitpunkt eines Schlags) und die Ego-Ansicht (`poseOf`, `toolCanvas`, `shieldCanvas`, `slash*`). **Vor dem Löschen:** `TOOLGEN`/`SHIELDGEN` zu `weapons.js`, `TILEGEN` in eine eigene Datei, die Ego-Hand auf SVG; dann sind `ZOO`, `sprite-kit.js` und der Rest von `anim.js` frei. |
+| `prototypes/` (20 HTML-Prototypen) | 184 KB | ✅ Dezember 2026 entfernt; in der Historie: `git show b992d7a:prototypes/<datei>`. |
+| Alte Dokumente (`gaps.md`, `abgleich-godhand.md`, als „ältere Momentaufnahme“ markiert) | | ✅ in `docs/archiv/`; nach `docs/archiv/` verschieben, damit `design.md` die eine Wahrheit ist. |
+| Deutsche Kommentare im Code (Regel: Englisch) | ~240 Zeilen in `index.html` (✅ Dezember 2026: 226 Kommentare in `game/` übersetzt) | Beim Anfassen übersetzen (wie in `CLAUDE.md` vorgesehen), veraltete gleich mit korrigieren (z. B. „Krieg: Wellen“ über Code, der seit der Burg keine Wellen mehr schickt). |
 | Versionsnamen in Bezeichnern (`impB`, `orkB`, `skeleton2`, `goblinB`) | | Wenn die alte Variante weg ist, umbenennen. |
-| `window.storage`-Ersatz („Außerhalb von Claude gibt es kein window.storage“) | | Stammt aus der Artifact-Zeit; durch eine eigene kleine `Store`-Schicht ersetzen. |
+| `window.storage`-Ersatz („Außerhalb von Claude gibt es kein window.storage“) | | ✅ Dezember 2026: eigene Schicht `STORE` (game/01-core.js). |
 | `lib/three.min.js` | r15x, veralteter Build (warnt bei jedem Start in der Konsole) | Auf ein aktuelles three.js als ES-Modul wechseln, wenn ohnehin auf Module umgestellt wird. |
 | `README.md`: „No third-party … libraries are included“ | | Stimmt nicht: three.js (MIT) liegt in `lib/`. README korrigieren. |
 | Google Fonts werden zur Laufzeit von Google geladen | | **Selbst hosten** (die SIL Open Font License erlaubt das): das Spiel läuft dann auch offline, und es werden keine IP-Adressen an Google übertragen (in Deutschland nach LG München I, 2022, ein echtes Datenschutzthema für eine veröffentlichte Seite). |

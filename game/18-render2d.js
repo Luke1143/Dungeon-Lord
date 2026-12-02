@@ -4,11 +4,11 @@
 function rx(e){ return e.renderX!==undefined ? e.renderX : e.x; }
 function ry(e){ return e.renderY!==undefined ? e.renderY : e.y; }
 // ===== Darstellung =====
-// Zwei Ebenen fuer alle Kreaturen: ein Gedanke ueber dem Kopf, ein Schwung auf der Kachel.
+// Two layers for all creatures: a thought above the head, a swing on the tile.
 
-// Drei Sichtplaetze - dieselbe Geometrie fuer Kacheln und Kreaturen.
+// Three places to be seen: the same geometry for tiles and creatures.
 // Kachelinhalte sitzen aussen, Getragenes enger und kleiner: so bleibt lesbar,
-// was nur herumliegt und was jemand bei sich traegt.
+// what only lies about and what someone carries.
 const SLOT_OFFSETS=[
   { x: 0.30, y: 0.14 },   // rechts  - Waffe
   { x:-0.30, y: 0.14 },   // links   - Schild
@@ -33,7 +33,7 @@ function drawSlots(icons, x, y, held){
   });
 }
 
-// Was liegt auf dieser Kachel? Ein Stapel ist eine Sammlung, kein Zustand:
+// What lies on this tile? A stack is a collection, not a state:
 // drei Goldmuenzen statt eines Diamanten.
 function tileSlotIcons(t, x, y){
   const icons=[];
@@ -51,7 +51,7 @@ function heldSlotIcons(c, skipGear){
     const idx = d.type==='weapon' ? 0 : d.type==='shield' ? 1 : d.type==='armor' ? 2 : -1;
     if(idx>=0 && !slots[idx]) slots[idx]=d.icon;
   });
-  // Fracht belegt freie Plaetze der Reihe nach. Imps zeigen Gold und Erz nur im Sack auf dem Sprite (keine zweite Darstellung).
+  // Cargo takes free places in turn. Imps show gold and ore only in the sack on the sprite (no second picture).
   const cargo=[], sack=c.kind==='imp';
   if(c.carrying && !sack)       for(let i=0;i<(c.carryAmount||1);i++) cargo.push('🪙');
   if(c.carryOre && !sack)       for(let i=0;i<c.carryOre;i++)         cargo.push(ORE_EMOJI);
@@ -68,9 +68,9 @@ function heldSlotIcons(c, skipGear){
 
 // Welches Werkzeug schwingt die Kreatur gerade? Kontext entscheidet.
 
-// Die Ausholbewegung steckt bereits im Schwungkonto - keine neue Zustandsvariable.
+// The wind-up is already in the swing budget: no new state variable.
 
-// Genau EIN Gedanke ueber dem Kopf, nach fester Rangfolge.
+// Exactly ONE thought above the head, by a fixed order.
 function thoughtOf(c){
   if(c.shout && c.shoutTicks>0) return c.shout;
   if(c.rootedTicks>0) return '🌿';
@@ -319,7 +319,7 @@ function drawActor(c, baseIcon){
     if(pose) drawSwing(c, px, py, pose, lift, typeof SvgFigures!=='undefined'&&SvgFigures.active(c.kind||'imp'));
   }
   if(hitPhase>0){
-    // Roter Schleier ueber der getroffenen Kreatur
+    // a red veil over the creature hit
     const sx=(px-camX)*TILE, sy=(py-camY)*TILE;
     ctx.save();
     ctx.globalAlpha=hitPhase*(c.hitHard?0.55:0.35);
@@ -688,7 +688,7 @@ function draw2d(){
     const minY=Math.min(...room.tiles.map(t=>t.y));
     const w=Math.max(...room.tiles.map(t=>t.x))-minX+1;
     const h=Math.max(...room.tiles.map(t=>t.y))-minY+1;
-    // Portal-Effekt: dreht sich stufenweise gegen den Uhrzeigersinn
+    // Portal effect: turns step by step against the clock
     const spin=-(Math.floor(Date.now()/400)%4)*Math.PI/2;
     if(capture){ const gx=minX+(w-1)/2, gy=minY+(h-1)/2; if(!fogHidden(gx,gy)) capture.push({ kind:'gate', gate:room.type, x:gx, y:gy, w, h }); return; }       // in 3D: a shaft and a standing gate (view3d.js)
     drawFloorArt(portalArt(room.type==='portal', Math.floor(Date.now()/220)%2), minX+(w-1)/2, minY+(h-1)/2, { scale:Math.max(w,h)*1.9, alpha:room.type==='portal'?0.8:0.7, rotation:room.type==='portal' ? 0 : spin });
@@ -714,7 +714,7 @@ function draw2d(){
     if(!lay) return;
     const a=getArena(room);
     const running=arenaFightRunning(room);
-    // Zuschauerplaetze als Bänke, Podeste markiert
+    // seats as benches, pedestals marked
     lay.seats.forEach(s=> drawEmojiFx('🪑', s.x, s.y, { scale:0.6, alpha:0.5 }));
     lay.podiums.forEach((p,i)=>{
       const busy=!!a.fighters[i];
@@ -748,13 +748,13 @@ function draw2d(){
     const st=smelterStations(room);
     if(!st) return;
     const s=getSmelter(room);
-    // Rennofen: brennt sichtbar, wenn Hitze aufgebaut wird
+    // Bloomery: burns visibly while heat builds up
     drawEmoji(s.heatWindow>0 && blinkOn(250) ? '🔥' : '🗼', st.kiln.x, st.kiln.y, false);
     if(s.ore>0) drawSlots(Array(Math.min(3,s.ore)).fill(ORE_EMOJI), st.kiln.x, st.kiln.y, false);
     drawEmoji('💨', st.bellows.x, st.bellows.y, false);
     drawEmoji('🪵', st.anvil.x, st.anvil.y, false);
     st.bench.forEach(b=> drawEmoji('🪑', b.x, b.y, false));
-    // Die Luppe liegt sichtbar auf dem Amboss und blinkt, wenn sie zu erkalten droht
+    // The bloom lies visibly on the anvil and blinks when it is about to cool
     if(s.bloom){
       const cooling = s.bloom.heat < BLOOM_HEAT_TICKS*0.35;
       drawEmojiCluster(cooling && blinkOn(200) ? '🌑' : '🔴', st.anvil.x, st.anvil.y, Math.min(3, s.bloom.count||1));
@@ -779,7 +779,7 @@ function draw2d(){
 
   // Lagerbestand zeichnen: jedes Gut belegt eigene Kacheln, damit sich nichts ueberlagert
   const usedSlots=new Set();
-  const storageContents=[]; // merkt sich, was auf welcher Kachel liegt (fuer den Inspektor)
+  const storageContents=[]; // remembers what lies on which tile (for the inspector)
 
   const placeGood=(goodId, total, drawFn)=>{
     if(total<=0) return 0;
@@ -863,7 +863,7 @@ function draw2d(){
     drawEmoji(icon, it.x, it.y, false);
   });
 
-  // Kurzlebige Effekte - im gleichen Blink-Stil wie der Rest des Spiels
+  // Short-lived effects, in the same blinking style as the rest of the game
   (state.effects||[]).forEach(e=>{
     if(e.kind==='levelup'){
       drawEmoji(blinkOn(160) ? '⭐' : '✨', e.x, e.y, false);
@@ -935,7 +935,7 @@ function drawEmoji(char,x,y,isImp){
   ctx.fillText(char, px+TILE/2, py+TILE/2+1);
 }
 
-// Mehrere kleine Symbole auf einer Kachel - z.B. 🪨 / 🪨🪨 / 🪨🪨🪨 fuer Erzmengen
+// Several small symbols on a tile, e.g. 🪨 / 🪨🪨 / 🪨🪨🪨 for amounts of ore
 const CLUSTER_LAYOUTS={
   1: [[0.50,0.50,1.00]],
   2: [[0.34,0.42,0.78],[0.66,0.60,0.78]],
@@ -962,9 +962,9 @@ function drawEmojiCluster(char, x, y, count, tint){
   ctx.restore();
 }
 
-// Faerbt die hellen Stellen eines Emojis (z.B. die weissen Fugen in 🧱) auf eine Zielfarbe ein.
-// Multiply bildet Weiss exakt auf die Zielfarbe ab; anschliessend wird die Alphamaske
-// des Originals wiederhergestellt, damit der Umriss erhalten bleibt.
+// Tints the light parts of an emoji (e.g. the white joints in 🧱) towards a target colour.
+// Multiply maps white exactly onto the target colour; then the alpha mask
+// of the original is restored, so that the outline stays.
 let seamCanvas=null;
 function drawEmojiSeamTint(char, x, y, color, preFilter){
   if(drawProp('ingot', x, y, { scale:0.85 })) return;
@@ -987,7 +987,7 @@ function drawEmojiSeamTint(char, x, y, color, preFilter){
   ctx.drawImage(seamCanvas, (x-camX)*TILE, (y-camY)*TILE);
 }
 
-// Variante mit Drehung/Groesse/Transparenz - fuer Effekte wie Teleport und Stufenaufstieg
+// A variant with turn, size and transparency, for effects like teleport and level-up
 // a thought over a creature: our own pixel icon in a bubble (icons.js), the emoji where none is drawn yet
 function drawThought(char,x,y,o){
   const cv=typeof thoughtCanvas==='function'&&thoughtCanvas(char); if(!cv) return drawEmojiFx(char,x,y,o);

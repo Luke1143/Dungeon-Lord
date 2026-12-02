@@ -39,7 +39,7 @@ function findChickenAt(x,y){
     const index=h.chickens.findIndex(c=>c.stage==='adult');
     if(index>=0) return { hatchery:h, index };
   }
-  // Hühner werden rund um den Trog gezeichnet - auch dort greifbar machen
+  // Chickens are drawn round the trough: make them grabbable there too
   const room=roomAt(x,y,'hatchery');
   if(!room) return null;
   const anchor=roomAnchor(room);
@@ -82,7 +82,7 @@ function handlePickClick(x,y){
     const corpse=state.corpses.find(c=>c.x===x && c.y===y);
     if(corpse){ heldEntity={kind:'corpse', obj:corpse}; state.corpses=state.corpses.filter(c=>c!==corpse); setInspect('Ihr haltet eine Leiche in der Hand — setzt sie auf einem Futtertrog ab, um die Hühner zu boosten.'); draw(); return; }
 
-    // Lose Gegenstände (Bücher/Hühner/Gold, die bereits irgendwo abgelegt wurden)
+    // Loose items (books, chickens, gold already put down somewhere)
     const loose=state.looseItems.find(it=>it.x===x && it.y===y);
     if(loose){
       state.looseItems=state.looseItems.filter(it=>it!==loose);
@@ -102,7 +102,7 @@ function handlePickClick(x,y){
       draw(); updateUI(); markDirty(); return;
     }
 
-    // Erwachsenes Huhn aus einer Hühnerfarm nehmen
+    // take a grown chicken from a hatchery
     const chickenSource=findChickenAt(x,y);
     if(chickenSource){
       chickenSource.hatchery.chickens.splice(chickenSource.index,1);
@@ -244,7 +244,7 @@ function handlePickClick(x,y){
     const c=heldEntity.obj;
     const isWarlock=heldEntity.kind==='warlock';
 
-    // Verstaerkter Eingang = Tor nach draussen: unerwuenschte Kreaturen koennen fortgeschickt werden
+    // A reinforced entrance is a gate to the outside: unwanted creatures can be sent away
     if(target.room==='entrance'){
       const entRoom=roomAt(x,y,'entrance');
       if(entRoom && roomWallReinforcement(entRoom)>=0.9){
@@ -263,7 +263,7 @@ function handlePickClick(x,y){
       setInspect('Der Eingang muss vollständig verstärkt sein, um Kreaturen fortzuschicken.');
     }
 
-    // In eine Arena geworfen: die Kreatur betritt ein freies Podest
+    // Thrown into an arena: the creature steps onto a free pedestal
     if(target.room==='arena'){
       const room=roomAt(x,y,'arena');
       const lay=room && arenaLayout(room);
@@ -306,7 +306,7 @@ function handlePickClick(x,y){
   draw(); updateUI(); markDirty();
 }
 
-// Rechtsklick inspiziert - so kollidiert Untersuchen nicht mehr mit dem Grabbefehl
+// Right click inspects: so inspecting no longer clashes with the dig order
 function handleInspectClick(x,y){
   const items=getInspectablesAt(x,y);
   const sameTile = lastInspectTile && lastInspectTile.x===x && lastInspectTile.y===y;
@@ -435,7 +435,7 @@ function handleSingleClick(x,y){
   highlightRoomAt(t,x,y);
 }
 
-// Rechtsklick = untersuchen (kollidiert nicht mit dem Grabbefehl auf der linken Maustaste)
+// Right click = inspect (does not clash with the dig order on the left button)
 canvas.addEventListener('contextmenu', e=>{
   e.preventDefault();
   const {x,y}=tileFromEvent(e);
@@ -445,13 +445,13 @@ canvas.addEventListener('contextmenu', e=>{
 
 canvas.addEventListener('mousedown', e=>{
   if(fpActive()){ if(e.button===0){ fpHeld=true; try{ if(!document.pointerLockElement) canvas.requestPointerLock(); }catch(_){ /* the browser refused the pointer lock */ } } return; }   // first person: hold to hit or dig ahead
-  if(e.button!==0) return; // nur linke Maustaste loest Aktionen aus
+  if(e.button!==0) return; // only the left button triggers actions
   const {x,y}=tileFromEvent(e);
   if(!inBounds(x,y)) return;
   dragStart={x,y}; dragCurrent={x,y};
   const t=state.grid[y][x];
   if(buildMode && ROOM_TYPES[buildMode]){
-    // Ein gewaehlter Raum hat Vorrang - sonst blockiert der Untersuchen-Modus das Ziehen
+    // A chosen room comes first: else the inspect mode blocks dragging
     const currentlyQueued = t.queuedRoom===buildMode;
     dragMode = currentlyQueued ? 'unmark' : 'mark';
   } else if(demolishMode){
@@ -459,8 +459,8 @@ canvas.addEventListener('mousedown', e=>{
   } else if(pickMode || inspectMode || possessMode || possessed || state.arena){
     dragMode=null;
   } else {
-    // Die Startkachel darf nicht ueber den ganzen Zug entscheiden: beginnt man auf Wasser,
-    // Bedrock oder einer getarnten Hoehle, soll der Rest des Bereichs trotzdem markierbar sein.
+    // The first tile must not decide the whole drag: starting on water,
+    // bedrock or a disguised cave, the rest of the area should still be markable.
     if(isDiggable(t) && !isHidden(x,y)) dragMode = t.marked ? 'unmark' : 'mark';
     else if(disguised(x,y)) dragMode = t.fakeMarked ? 'unmark' : 'mark';
     else dragMode = 'mark';
