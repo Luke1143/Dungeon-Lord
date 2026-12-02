@@ -1,6 +1,6 @@
 // Level goals as a table. A level has one or more goals; reaching any of them wins the level.
 // Goals with a "way" are the alternatives of a gate (design: frontal assault vs the cunning way with a bigger reward).
-// check(state, goal) -> { done, text }. The level code (index.html) calls them every few ticks.
+// check(state, goal) -> { done, text }. The level code (game/) calls them every few ticks.
 const GOALS={
   conquer_portal:{
     label:()=>'Das Weltportal erobern',

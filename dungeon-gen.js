@@ -1,4 +1,4 @@
-// Procedural dungeons from the campaign's own building blocks: the tile grid of index.html (emptyTile), its room types (ROOM_TYPES; the props of a room
+// Procedural dungeons from the campaign's own building blocks: the tile grid of the level game (emptyTile, game/08-creature-make.js), its room types (ROOM_TYPES; the props of a room
 // come from its type and size, as in the campaign), reinforced walls, corridors. The Ludus builds each region's dungeon with it (ludus-hub.js);
 // later the campaign's AI dungeon lords shall build theirs the same way (docs/design.md).
 //

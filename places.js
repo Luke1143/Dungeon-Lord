@@ -128,7 +128,7 @@ const PLACES=(()=>{
     p.mods.forEach(m=>merge(AXES[m.axis][m.id]));
     { let h=0; const k=String(node.id)+'|'+p.biome+'|'+p.civ; for(let i=0;i<k.length;i++) h=(h*31+k.charCodeAt(i))>>>0; gen=Object.assign({},gen,{ sizeJitter:0.9+(h%1000)/1000*0.25 }); }       // each place its own size: 90 % to 115 %
     const beasts=BIOMES[p.biome].beasts||null;
-    const sites=p.mods.map(m=>{ const t=AXES[m.axis][m.id]; return t.site?Object.assign({ id:m.id, label:t.label },t.site):null; }).filter(Boolean);       // hidden chambers in the rock (index.html: placeSites)
+    const sites=p.mods.map(m=>{ const t=AXES[m.axis][m.id]; return t.site?Object.assign({ id:m.id, label:t.label },t.site):null; }).filter(Boolean);       // hidden chambers in the rock (placeSites, game/15-horde.js)
     return { biome:p.biome, civ:p.civ, forces, mods:p.mods.slice(), gen, keep, beasts, sites };
   }
   // what the player may know of a place: scouted (a neighbour, a spy), entered (he has been in its level)

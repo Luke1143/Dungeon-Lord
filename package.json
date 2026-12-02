@@ -9,6 +9,8 @@
     "test:shots": "bash tests/run.sh shots"
   },
   "devDependencies": {
+    "eslint": "^10.1.0",
+    "globals": "^17.15.0",
     "playwright": "1.63.0"
   }
 }

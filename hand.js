@@ -3,7 +3,7 @@
 // on the knuckles, five fingers that curl (each by its own amount), long black claws. Seen from the back, the fingers reaching away from the player,
 // into the screen (user); the tip of the index claw is the point a click goes to (`tip`, in parts of the picture).
 // A pose is a table entry: how far each finger curls (thumb, index, middle, ring, little), how wide they spread, how far each turns in (aim), and a motion; the colour of its glow
-// comes with the context (index.html, handContext). view3d.js draws it as the 3D pointer and makes its glow a light; in 2D it is the mouse cursor.
+// comes with the context (handContext, game/25-input.js). view3d.js draws it as the 3D pointer and makes its glow a light; in 2D it is the mouse cursor.
 const HandArt=(()=>{
   const POSES={
     idle:   { c:[0.25,0.2,0.25,0.3,0.35], spread:1,    anim:'flex' },      // nothing to do here: the claws flex slowly

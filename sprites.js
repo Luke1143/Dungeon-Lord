@@ -1,4 +1,4 @@
-// Shared creature sprite generators (16x16, flat, code-based). Used by the game (index.html) and the 3D test.
+// Shared creature sprite generators (16x16, flat, code-based). Used by the game (game/18-render2d.js) and the 3D test.
 // ZOO[key] = { name, pal, frame(t, facingRight, moving) } -> { g: 16x16 char grid } ('.' = empty, 'k' = ground shadow).
 // Extracted from zoo-humanoid.html, skelett-familie.html and zoo-bestien.html (those stay the design playground).
 const ZOO=(()=>{

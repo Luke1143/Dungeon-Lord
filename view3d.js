@@ -1,5 +1,5 @@
 // 3D view for the level: block terrain with pixel textures, sprites as billboards (Three.js, lib/three.min.js, loaded on demand).
-// The game keeps its 2D logic; index.html feeds this view with the terrain (tileInfo) and a list of things to draw ("capture" of the 2D draw calls).
+// The game keeps its 2D logic; the level game (game/18-render2d.js) feeds this view with the terrain (tileInfo) and a list of things to draw ("capture" of the 2D draw calls).
 // Input stays on the 2D canvas, which lies on top as a transparent overlay (marks, selection, drag rectangle).
 // a factory: the level has one view (View3D), the Ludus screen its own (ludus-hub.js); both draw the same world with the same pieces
 const VIEW3D_ALL=[];       // every 3D view (the level's, the Ludus screen's): a picture dropped from a cache is dropped from all of them

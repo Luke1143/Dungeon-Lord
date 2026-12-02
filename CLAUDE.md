@@ -1,6 +1,6 @@
 # Dungeon Lord
 
-Browser game, prototype in `index.html`. Overview and scope: `docs/design.md`. Level rules: `docs/godhand.md` (read it before changing game rules).
+Browser game. `index.html` holds the page and loads the scripts in order; the level game is in `game/` (numbered files, split from the old inline script in December 2026, they share their names: a function is only known once its file has loaded, `tests/load-order.js` checks it), the other parts (Ludus, arena, 3D view, figures, ...) are the `.js` files at the top level; `style.css` the look of the page. Overview and scope: `docs/design.md`. Level rules: `docs/godhand.md` (read it before changing game rules).
 
 ## Working with the user
 - Conversation in **German**. Code, identifiers, syntax and comments in **English**, uniformly (existing German comments get translated when touched). In-game text is written in German in the source; English (the default) comes from the translation layer `i18n.js` + `lang-en.js` (German → English dictionary, patterns with `{0}`), German is selectable in the main menu. New UI text: write it in German in the code and add the English line to `lang-en.js`; test with `I18N_MISSES` in the browser console.
@@ -25,7 +25,7 @@ Gesamtbild und Ausbaustufen stehen in `docs/design.md` (zuerst lesen). Kurzfassu
 1. Ein gutes Level: Balancing von Heldenwellen, Thronschaden, Kampf (Game Loop, Sieg und Niederlage stehen schon, siehe `docs/dev-notes.md`).
 2. Kampagnen-Skelett: Startbildschirm, Overworld mit wenigen Leveln, Ergebnis und Dungeon-Lord-Fortschritt zwischen Leveln.
 3. Volle Kampagne (~10 Level mit Quirks und Nebenzielen, Finale), danach New Game Plus.
-4. Spaeter: Dungeon Lord als Figur, Tutorial, Ton, `index.html` in Module teilen.
+4. Spaeter: Dungeon Lord als Figur, Tutorial, Ton, Module (`import`/`export`) statt geteilter Namen (`index.html` ist seit Dezember 2026 in `game/` aufgeteilt).
 
 ## Tests
 Browser tests in `tests/` (Playwright): `tests/run.sh` after every change to game code, `tests/run.sh shots` for screenshots into `tests/out/`. New checks go there, not into throwaway scripts (see `tests/README.md`).

@@ -123,7 +123,7 @@ function palette(c){
 
 // ---- the figure ----
 // Every part has a cell of its own (16x16) to spend: what reaches out of the figure's cell (wings, tails, capes, hats) is kept, and the picture grows to 32x32
-// with the cell in its bottom middle (see spriteCanvas in index.html). `back` and `front` are pixel lists [x,y,letter] in cell coordinates.
+// with the cell in its bottom middle (see spriteCanvas, game/18-render2d.js). `back` and `front` are pixel lists [x,y,letter] in cell coordinates.
 const BIG=32, OX=8, OY=16;
 function compose(f,back,front,facingRight){
   const inCell=([x,y])=>x>=0&&x<N&&y>=0&&y<15;

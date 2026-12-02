@@ -1,5 +1,5 @@
 // The Ludus screen's dungeon: each region's dungeon is built by the campaign's generator (dungeon-gen.js) from campaign rooms and drawn by the
-// campaign's own 3D view (a second instance of view3d.js) through the campaign's own draw code (draw2d's capture in index.html), so the Ludus looks
+// campaign's own 3D view (a second instance of view3d.js) through the campaign's own draw code (draw2d's capture, game/18-render2d.js), so the Ludus looks
 // like the campaign: the same walls, floors, torches, room props, sprites, emotes and picture effects. The gladiators are creatures standing in the
 // room of what they do today and wandering about it; a click on one tells the Ludus screen who it was (onPick).
 // While it draws, the hub lends its world to the shared draw code: `state`, the world size, the camera and the 3D view are swapped and put back.

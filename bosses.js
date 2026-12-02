@@ -2,7 +2,7 @@
 //   cooldown: ticks between uses, only while a foe is near (`range`)
 //   hpBelow:  once, when the boss falls under this share of its life
 // An ability announces itself in the log, shows an icon over the boss for a moment and uses the same systems as everybody (resolveAttack, spawnHero ...).
-// Random numbers come from the simulation's stream (rand(), see index.html); the state lives on the boss (c.abil).
+// Random numbers come from the simulation's stream (rand(), see game/01-core.js); the state lives on the boss (c.abil).
 const BOSS_ABILITIES={
   dwarfking:[
     { id:'dwarves',  hpBelow:0.6, icon:'📯', text:'Alberich bläst das Horn: Zwerge eilen herbei!', run:c=>{ ['dwarf','dwarf'].forEach((k,i)=>bossSpawnNear(c,k,3+i)); } },

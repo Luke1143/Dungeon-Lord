@@ -1,5 +1,5 @@
 // SVG figures in the game (user, November 2026: the game moves to figures built from moving parts, svg-rig.js; the pixel sprites stay as legacy).
-// This adapter turns a creature of the game into a picture of its rig, for the 2D board and the 3D view alike (drawCreatureSprite in index.html).
+// This adapter turns a creature of the game into a picture of its rig, for the 2D board and the 3D view alike (drawCreatureSprite, game/18-render2d.js).
 // The kinds so far: the imp, the ork, the goblin, the troll, the dark elf, the vampire, the warlock and the skeleton (one body plan for every humanoid, svg-rig.js).
 // The ork stands on the realistic body plan (flat front and back, its profile from the 2.5D rig); the goblin, the troll, the dark elf, the vampire and the warlock
 // are drawn only from the kit of parts in space (only3d: every view a view of the 2.5D figure, svg-rig.js Rig3D), and so is the horde's second wave:
@@ -23,7 +23,7 @@ const SvgFigures=(()=>{
   // tall: how much taller than others of its size it stands (user: an ork at least as tall as a man, rather taller)
   const MAX=1600, cache=new Map(), rigs=new Map(), bases=new WeakMap();
   const hash=s=>{ let h=2166136261; for(const ch of String(s)){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; };
-  // a creature's figure is its race (the body) in what it wears (user, November 2026: species and class apart, the class has no look of its own; raceOf, outfitOf in index.html)
+  // a creature's figure is its race (the body) in what it wears (user, November 2026: species and class apart, the class has no look of its own; raceOf, outfitOf in game/02-species.js)
   const RACE_RIG={ human:'human', ork:'orkB', goblin:'goblinB', troll:'trollB', darkelf:'darkelfB', vampire:'vampireB', skeleton:'skeleton2' };
   function figKind(c){ const r=typeof raceOf==='function'?raceOf(c):null, rk=r&&(RACE_RIG[r]||r); return rk&&SvgRig.KINDS.includes(rk)?rk:((KINDS[c.kind]&&KINDS[c.kind].rig)||c.kind); }
   function figOutfit(c){ return (typeof outfitOf==='function'?outfitOf(c):null)||null; }
@@ -33,7 +33,7 @@ const SvgFigures=(()=>{
     b.gear=c.kind==='imp'?{ weapon:'pick', hands:true, arms:true, ears:true, cloth:b.gear.cloth }:{ hands:true, arms:true, cloth:SvgRig.defaults(fk).gear.cloth }; b.shadow=false;       // arms link the hands to the shoulders; the imps work: no armour; the others wear what they wear
     bases.set(c,b); return b;
   }
-  // what it wears and carries: the imp its load; the others the game's look of their gear (equipLook in index.html: weapon, shield, armour weight, material, helmet form)
+  // what it wears and carries: the imp its load; the others the game's look of their gear (equipLook, game/18-render2d.js: weapon, shield, armour weight, material, helmet form)
   const WEAPON_OF={ axt:'axe', schwert:'sword', keule:'club', hammer:'hammer', dolch:'dagger', speer:'spear', bogen:'bow', stab:'staff' };
   function gearOf(c,extra){
     if(c.kind==='imp') return { load:extra==='gold'||extra==='ore'?extra:'none' };

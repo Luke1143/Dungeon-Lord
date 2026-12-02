@@ -1,6 +1,6 @@
 // Level terrain: sizes, layouts and special features (design: "Die Level sind klein und gleichförmig").
 // A region type names a `dims` (map size) and a `layout` (how its caves are shaped) in its `gen` table; new layout = a new entry in LAYOUTS.
-// The functions work on the tile grid `g` and use the globals of index.html (WORLD_COLS/ROWS, levelGen, randInt, growCaveSystem ...).
+// The functions work on the tile grid `g` and use the globals of the level game (game/: WORLD_COLS/ROWS, levelGen, randInt, growCaveSystem ...).
 const LEVEL_DIMS={ S:[66,44], M:[78,52], L:[92,62], XL:[104,70] };       // (user, December 2026: maps a little bigger on the whole)
 const DEFAULT_DIMS=[48,32];
 

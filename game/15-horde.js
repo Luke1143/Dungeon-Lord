@@ -1,0 +1,544 @@
+// Dungeon Lord, the level game: the warlock and the horde, spawning, tantrums, the neutral, sites, corpses, deaths, lures.
+// (Part of what was the inline script of index.html, split in order in December 2026: the files load one after another and share their names.)
+function tickWarlock(w){
+  if(w.category==='undead'){ w.energy=ENERGY_MAX; w.hunger=HUNGER_MAX; }      // the dead neither sleep nor eat
+  if(tickCreatureNeeds(w, WARLOCK_SPEED)){ leaveSmelter(w); leaveForge(w); leaveDrill(w); return; }
+  if(tickDrill(w)) return;
+  if(tickSmelterWork(w, WARLOCK_SPEED)) return;
+  if(tickForgeWork(w)) return;
+
+  if(w.state==='collectingWage'){
+    stepAlong(w);
+    if(!w.path.length){
+      const owed=w.owedWages||0;
+      const payable=Math.min(owed, state.gold);
+      if(payable>0){
+        state.gold-=payable;
+        w.owedWages=owed-payable;
+        w.happiness=Math.min(100, (w.happiness||0)+WAGE_PAID_HAPPINESS);
+        if(w.owedWages<=0){
+          logEvent(`${w.name} hat den Lohn (${gd(payable)} Gold) erhalten und ist zufrieden.`, w.x, w.y);
+        } else {
+          logEvent(`${w.name} bekam nur ${gd(payable)} Gold - ${gd(w.owedWages)} bleiben ausstehend.`, w.x, w.y);
+        }
+      } else {
+        // Kasse leer - der Warlock ist zunehmend verärgert und wird es wieder versuchen
+        w.happiness=Math.max(0, (w.happiness||0)-WAGE_UNPAID_HAPPINESS);
+        w.wageCheckCooldown=randInt(30,60);
+      }
+      w.state='wandering';
+    }
+    return;
+  }
+
+  if((w.owedWages||0)>0){
+    if(w.wageCheckCooldown>0){ w.wageCheckCooldown--; }
+    else {
+      const dest=findStorageWithGold(w);
+      if(dest){
+        w.state='collectingWage'; w.path=dest.path;
+        if(!w.path.length){ w.path=[]; }
+        return;
+      }
+      w.wageCheckCooldown=randInt(30,60);
+    }
+  }
+
+  if(tickLeisure(w, WARLOCK_SPEED)) return;
+
+  if(w.state==='wandering'){
+    // Idee im Kopf? Dann nichts wie zurueck an den Schreibtisch.
+    if(w.kind==='warlock' && w.pendingTopic && !(w.shelfWait>state.tickCount)){
+      const dest=findAnyLibraryTile(w);
+      if(dest){
+        w.state='headingToLibrary'; w.path=dest.path;
+        if(!w.path.length){ w.state='writing'; w.writeProgress=0; }
+      }
+      return;
+    }
+    // Gibt es ueberhaupt noch etwas zu erforschen? Sonst ist Feierabend.
+    if(w.kind==='warlock' && anyResearchLeft() && !w.pendingTopic){       // (an idea waiting for a shelf stays in his head: no new one over it)
+      const dest=findAnyLibraryTile(w);
+      if(dest){
+        w.state='headingToLibrary'; w.path=dest.path;
+        if(!w.path.length){ w.state='atLibrary'; w.lookTimer=randInt(LOOK_AROUND_TICKS_MIN,LOOK_AROUND_TICKS_MAX); }
+        return;
+      }
+    }
+    // Kampflustige Kreaturen stellen sich freiwillig auf ein Podest
+    if(creatureLovesCombat(w) && !w.arenaKey){
+      for(const room of activeArenas()){
+        const a=getArena(room);
+        if(a.fighters[0] && a.fighters[1]) continue;
+        const lay=arenaLayout(room);
+        const slot=a.fighters[0] ? 1 : 0;
+        const res=bfsFind(w.x, w.y, (x,y)=> x===lay.podiums[slot].x && y===lay.podiums[slot].y);
+        if(res){
+          w.path=res.path; w.state='goingToArena'; w.arenaTarget={room:arenaKey(room), slot};
+          return;
+        }
+      }
+    }
+    // Liegt brauchbare Ausruestung herum? Die nimmt er gerne mit.
+    const gear=findGearPickup(w);
+    if(gear){
+      const it=state.looseItems.find(i=>i.x===gear.target.x && i.y===gear.target.y && i.kind==='equipment');
+      if(it){
+        it.reservedBy=w.id;
+        w.state='fetchingGear'; w.path=gear.path; w.gearTile=gear.target;
+        return;
+      }
+    }
+    // Verhasste Arbeit wird NICHT freiwillig angenommen - nur per Aufheben-Zauber
+    const forgeJob = willWorkVoluntarily(w,'forge') ? findForgeWork(w) : null;
+    if(forgeJob){
+      const f=getForge(forgeJob.room);
+      f.workers=f.workers||[];
+      f.workers.push({ id:w.id, station:forgeJob.station });
+      w.forgeKey=forgeJob.key; w.forgeStation=forgeJob.station; w.forgeType=forgeJob.type; w.forgeProgress=0;
+      w.path=forgeJob.path;
+      w.state = w.path.length ? 'goingToForge' : 'forgeWork';
+      return;
+    }
+    const work = willWorkVoluntarily(w,'smelter') ? findSmelterWork(w) : null;
+    if(work){
+      const s=getSmelter(work.room);
+      s.workers[work.station].push(w.id);
+      w.smelterKey=work.key; w.smelterStation=work.station;
+      w.path=work.path;
+      w.state = w.path.length ? 'goingToSmelter' : 'smelterWork';
+      return;
+    }
+    if(tryDrill(w)) return;
+    // Sonst: Freizeit
+    if(tryLeisure(w, WARLOCK_SPEED)) return;
+    return;
+  }
+
+  if(w.state==='goingToArena'){
+    stepAlong(w);
+    if(w.path.length) return;
+    const room=activeArenas().find(r=> arenaKey(r)===(w.arenaTarget||{}).room);
+    if(room) enterArena(w, room, w.arenaTarget.slot);
+    w.arenaTarget=null;
+    w.state='wandering';
+    return;
+  }
+
+  if(w.state==='fetchingGear'){
+    stepAlong(w);
+    if(w.path.length) return;
+    const idx=(state.looseItems||[]).findIndex(i=> i.kind==='equipment' && i.x===w.gearTile.x && i.y===w.gearTile.y && i.reservedBy===w.id);
+    if(idx>=0){
+      const it=state.looseItems[idx];
+      const inst=looseInst(it);
+      if(!hasFreeSlot(w, inst)){
+        // Platz schaffen: das schwaechere Stueck wandert zu Boden
+        const swapIdx=worstCarried(w, inst);
+        if(swapIdx>=0 && gearAppeal(w, w.inventory[swapIdx]) < gearAppeal(w, inst)){
+          const old=dropItemAt(w, swapIdx, w.x, w.y);
+          if(old) logEvent(`${w.name} legt ${instLabel(old)} beiseite.`, w.x, w.y);
+        }
+      }
+      if(giveItem(w, inst)){
+        state.looseItems.splice(idx,1);
+        logEvent(`${w.name} hat ${instLabel(inst)} an sich genommen.`, w.x, w.y);
+      } else {
+        it.reservedBy=null;
+      }
+    }
+    w.gearTile=null; w.state='wandering';
+    return;
+  }
+
+  if(w.state==='headingToLibrary'){
+    stepAlong(w);
+    if(!w.path.length){
+      if(w.pendingTopic){ w.state='writing'; w.writeProgress=0; }
+      else { w.state='atLibrary'; w.lookTimer=randInt(LOOK_AROUND_TICKS_MIN,LOOK_AROUND_TICKS_MAX); }
+    }
+    return;
+  }
+
+  if(w.state==='atLibrary'){
+    w.lookTimer--;
+    if(w.lookTimer<=0){ w.state='seekingInspiration'; w.path=[]; }
+    return;
+  }
+
+  if(w.state==='seekingInspiration'){
+    if(!anyResearchLeft()){ w.state='wandering'; return; }
+    const found=checkInspirationHere(w);
+    if(found){
+      // first a closer look: the idea does not come at once
+      w.state='examining'; w.examineTopic=found.topic.id; w.examinePart=found.part; w.examineKey=found.key; w.examineTimer=randInt(6,12); w.path=[];
+      return;
+    }
+    if(!w.path.length){
+      const target=findInspirationTarget(w);
+      if(target) w.path=target.path;
+      else { const t=pickWanderTarget(w); if(t) w.path=t.path; }
+    }
+    stepAlong(w);
+    return;
+  }
+
+  if(w.state==='examining'){
+    w.examineTimer--;
+    if(w.examineTimer<=0){
+      const topic=RESEARCH_TOPICS.find(t=>t.id===w.examineTopic);
+      if(topic && !isTopicClaimed(topic.id)){
+        const st=state.studies||(state.studies={}), byT=st[topic.id]||(st[topic.id]={}), list=byT[w.examinePart]||(byT[w.examinePart]=[]);
+        if(w.examineKey && !list.includes(w.examineKey)) list.push(w.examineKey);
+        const parts=topicParts(topic), done=parts.every(p=>topicStudied(topic,p).length>=p.n);
+        if(done){ w.pendingTopic=topic.id; logEvent(`${w.name} hat eine Idee: ${topic.label}!`, w.x, w.y); }
+        else logEvent(`${w.name} hat etwas untersucht und grübelt darüber nach.`, w.x, w.y);       // (no word on which idea nor what it still needs: that is for the player to find out)
+      }
+      w.examineTopic=null; w.examinePart=null; w.examineKey=null;
+      w.state='wandering';
+    }
+    return;
+  }
+
+  if(w.state==='writing'){
+    if(!swing(w,'library')) return; // Fehlschlag beim Schreiben
+    w.writeProgress++;
+    if(w.writeProgress>=WRITE_TICKS){
+      completeResearch(w);
+    }
+    return;
+  }
+}
+
+function totalChickens(){
+  return Object.values(state.hatcheries||{}).reduce((n,h)=> n+(h.chickens||[]).length, 0);
+}
+
+function tickBeetleSpawning(){
+  // Kaefer kommen nur in ein gut ausgebautes Dungeon: verstaerkter Schlafsaal,
+  // Erz im Lager und eine ordentliche Huehnerfarm
+  const rooms=computeRooms();
+  const goodDorm=rooms.some(r=> r.type==='dormitory' && roomTier(r)===3);
+  const goodHatch=rooms.some(r=> r.type==='hatchery' && r.tiles.length>=HATCHERY_MIN_SIZE && roomTier(r)>=2);
+  if(!goodDorm || !goodHatch || (state.ore||0)<=0) return;
+  if(state.creatures.filter(c=>c.kind==='beetle'&&factionOf(c)==='evil').length>=BEETLE_MAX_COUNT) return;
+  state.beetleSpawnTimer--;
+  if(state.beetleSpawnTimer<=0){
+    const spot=getEntranceSpawnTile();
+    if(!spot) return;
+    state.creatures.push(createBeetle(spot.x, spot.y));
+    state.beetleSpawnTimer=randInt(80,140);
+    logEvent('Ein gepanzerter Käfer ist durch den Eingang gekrabbelt.', spot.x, spot.y);
+  }
+}
+
+function tickHoundSpawning(){
+  if(totalChickens()<HOUND_CHICKEN_THRESHOLD) return;
+  if(state.creatures.filter(c=>c.kind==='hound'&&factionOf(c)==='evil').length>=HOUND_MAX_COUNT) return;
+  state.houndSpawnTimer--;
+  if(state.houndSpawnTimer<=0){
+    const spot=getEntranceSpawnTile();
+    if(!spot) return;
+    state.creatures.push(createHound(spot.x, spot.y));
+    state.houndSpawnTimer=randInt(90,160);
+    logEvent('Der Geruch eures Federviehs hat einen Höllenhund angelockt!', spot.x, spot.y);
+  }
+}
+
+function tickWarlockSpawning(){
+  const rooms=computeRooms().filter(r=>r.type==='library' && r.tiles.length>=LIBRARY_MIN_SIZE);
+  if(!rooms.length) return;
+  const best=rooms.reduce((a,b)=> a.tiles.length>=b.tiles.length ? a : b);
+  const cap=Math.min(WARLOCK_MAX_COUNT, libraryCapacity(best));
+  const count=state.creatures.filter(c=>c.kind==='warlock').length;
+  if(count>=cap) return;
+  state.warlockSpawnTimer--;
+  if(state.warlockSpawnTimer<=0){
+    const spot=getEntranceSpawnTile();
+    if(!spot) return; // Eingang noch nicht erobert - wartet
+    const w=createWarlock(spot.x, spot.y);
+    state.creatures.push(w);
+    state.warlockSpawnTimer=randInt(50,90);
+    logEvent(`${w.name} (Warlock) ist durch den Eingang eingetroffen.`, spot.x, spot.y);
+  }
+}
+
+// Prueft, ob eine Kreatur ihren Frust nicht mehr aushaelt
+function tickTantrums(){
+  state.creatures.forEach(c=>{
+    tickMood(c);
+    if(c.state!=='forgeWork' && c.state!=='smelterWork') c.grumbleLogged=false;
+    if(c.category==='beast' || c.happiness===undefined) return; // Bestien sind immer zufrieden
+    if(c.happiness>TANTRUM_HAPPINESS_THRESHOLD){ c.tantrumTimer=0; return; }
+    c.tantrumTimer=(c.tantrumTimer||0)+1;
+    // Je loyaler, desto laenger haelt die Kreatur die Situation aus
+    const patience=40+(c.loyalty||0);
+    if(c.tantrumTimer<patience) return;
+    c.tantrumTimer=0;
+    const options=TANTRUM_TYPES.filter(t=>t.canDo(c));
+    if(!options.length) return;
+    const chosen=options[Math.floor(rand()*options.length)];
+    chosen.run(c);
+    // Katharsis: danach geht es der Kreatur besser, aber ihre Treue hat gelitten
+    c.happiness=Math.min(100, c.happiness+TANTRUM_HAPPINESS_RECOVERY);
+    c.loyalty=Math.max(0, (c.loyalty||0)-TANTRUM_LOYALTY_COST);
+    c.lastTantrum=chosen.id;
+  });
+}
+
+// The neutral (user, November 2026: undead of a cursed land, beasts of the caves): no needs, no master; they roam near where they are and attack every side
+function makeNeutral(c){ c.faction='neutral'; c.neutral=true; c.home=c.home||{ x:c.x, y:c.y }; c.post=null; return c; }
+function tickNeutral(c){
+  if(c.hunger!==undefined) c.hunger=HUNGER_MAX; if(Number.isFinite(c.energy)) c.energy=ENERGY_MAX;       // nothing to eat, nowhere to sleep: they do not need it
+  if(c.dormant){ c.state='sleeping';       // the sleeping dragon wakes when it is hurt or someone comes close
+    if(c.hp<c.maxHp||state.creatures.concat(state.imps).some(o=>o!==c&&factionOf(o)!=='neutral'&&!o.unconscious&&Math.max(Math.abs(o.x-c.x),Math.abs(o.y-c.y))<=2)){ c.dormant=false; logEvent(`${actorLabel(c)} erwacht, und sein Zorn ist groß!`, c.x, c.y); }
+    return; }
+  if(c.asleep){ c.state='sleeping'; return; }
+  if(c.path&&c.path.length){ stepAlong(c); return; }
+  c.state='roaming';
+  if((state.tickCount+(c.id||0))%15) return;
+  const h=c.home||{ x:c.x, y:c.y };
+  const res=bfsFind(c.x,c.y,(x,y)=>(x!==c.x||y!==c.y)&&Math.abs(x-h.x)+Math.abs(y-h.y)<=(c.roam||6)&&rand()<0.08);
+  if(res&&res.path.length) c.path=res.path.slice(0,8);
+}
+// neutral beasts of the caves (a forest's, the underworld's): in natural caves far from the throne and the portal, each roaming its own cave
+function spawnNeutralBeasts(b){
+  const caves=[]; for(let y=1;y<WORLD_ROWS-1;y++) for(let x=1;x<WORLD_COLS-1;x++){ const t=state.grid[y][x]; if(t.type==='floor'&&t.natural&&!t.owned&&!t.room&&!t.goodRoom&&Math.abs(x-throneAt.x)+Math.abs(y-throneAt.y)>14) caves.push({ x, y }); }
+  const portal=tilesOfRoom('portal')[0];
+  const far=portal?caves.filter(c=>Math.abs(c.x-portal.x)+Math.abs(c.y-portal.y)>8):caves;
+  const n=randInt(b.n[0],b.n[1]);
+  for(let i=0;i<n&&far.length;i++){ const at=far.splice(randInt(0,far.length-1),1)[0], kind=b.kinds[randInt(0,b.kinds.length-1)];
+    const c=kind==='beetle'?createBeetle(at.x,at.y):kind==='hound'?createHound(at.x,at.y):createHorde(kind,at.x,at.y);
+    makeNeutral(c); c.roam=4; c.level=randInt(1,3); c.maxHp=statMaxHp(c); c.hp=c.maxHp; state.creatures.push(c); }
+}
+const placeHas=id=>!!(state.war&&state.war.recipe&&state.war.recipe.mods.some(m=>m.id===id));
+// Sites (places.js, placeholders for the civilisation and special traits): a chamber hidden in the rock, far from the throne and the portal, found the way
+// every cave is (the imps sense it). It holds what its trait gives: gold piles, scrolls, gear, a relic (an artifact once its tile is claimed, paid on
+// the win), prisoners of the player's side (they join when one of his reaches them and no guard is left), neutral guards, a sleeping dragon on its hoard.
+function siteSpot(w,h,taken){
+  const g=state.grid, portal=tilesOfRoom('portal')[0];
+  for(let tries=0;tries<2400;tries++){
+    const far=tries<1200?16:11;       // (a crowded map: a little closer to the throne rather than no site)
+    const x0=randInt(2,WORLD_COLS-w-3), y0=randInt(2,WORLD_ROWS-h-3), cx=x0+w/2, cy=y0+h/2;
+    if(Math.abs(cx-throneAt.x)+Math.abs(cy-throneAt.y)<far) continue;
+    if(portal&&Math.abs(cx-portal.x)+Math.abs(cy-portal.y)<10) continue;
+    if(taken.some(o=>Math.abs(cx-o.x)+Math.abs(cy-o.y)<8)) continue;
+    let ok=true;
+    for(let y=y0-1;y<=y0+h&&ok;y++) for(let x=x0-1;x<=x0+w&&ok;x++){ const t=g[y][x]; if(t.type!=='rock'&&t.type!=='bedrock'||t.reinforced||t.room||t.goodRoom||(t.type==='bedrock'&&y>=y0&&y<y0+h&&x>=x0&&x<x0+w)) ok=false; }
+    if(ok) return { x0, y0, x:cx, y:cy };
+  }
+  return null;
+}
+function placeSites(list){
+  const taken=[], area=s=>(s.size||[4,3])[0]*(s.size||[4,3])[1]; state.sites=[];
+  (list||[]).slice().sort((a,b)=>area(b)-area(a)).forEach(s=>{       // the biggest first: on a crowded map the small ones still fit
+    const [w,h]=s.size||[4,3], at=siteSpot(w,h,taken); if(!at) return;
+    taken.push(at);
+    const tiles=[];
+    for(let y=at.y0;y<at.y0+h;y++) for(let x=at.x0;x<at.x0+w;x++){ const t=state.grid[y][x];
+      Object.assign(t,{ type:'floor', natural:true, discovered:false, owned:false, gold:false, gem:false, ore:false, marked:false, site:s.id }); tiles.push({ x, y }); }
+    const site={ id:s.id, label:s.label, x0:at.x0, y0:at.y0, w, h, found:false }; state.sites.push(site);
+    const spot=()=>tiles[randInt(0,tiles.length-1)];
+    for(let left=s.gold||0;left>0;){ const p=spot(), t=state.grid[p.y][p.x], k=Math.min(3,left); t.goldPile=(t.goldPile||0)+k; left-=k; }
+    const abil=Object.keys(ABILITIES).filter(id=>!ABILITIES[id].passive);
+    for(let i=0;i<(s.books||0)&&abil.length;i++){ const p=spot(), id=abil[randInt(0,abil.length-1)]; state.looseItems.push({ kind:'book', label:'Schriftrolle: '+ABILITIES[id].name, ability:id, x:p.x, y:p.y, reservedBy:null }); }
+    const tier=TIER_IDS[Math.min(3,1+((state.war.mods&&state.war.mods.gearTier)||0))], gear=Object.keys(ITEMS).filter(id=>ITEMS[id].tier===tier);
+    for(let i=0;i<(s.gear||0)&&gear.length;i++){ const p=spot(); state.looseItems.push(looseOf({ id:gear[randInt(0,gear.length-1)], q:1 }, p.x, p.y)); }
+    if(s.relic){ const p=tiles[Math.floor(tiles.length/2)]; state.grid[p.y][p.x].relic=true; }
+    const lvl=1+((state.war.mods&&state.war.mods.levelBonus)||0);
+    if(s.guards){ const n=randInt(s.guards.n[0],s.guards.n[1]); for(let i=0;i<n;i++){ const p=spot(), k=s.guards.kinds[randInt(0,s.guards.kinds.length-1)];
+      const c=makeNeutral(SPECIES[k]&&SPECIES[k].category==='hero'?createHero(k,p.x,p.y):createHorde(k,p.x,p.y)); c.roam=2; c.level=lvl+1; c.maxHp=statMaxHp(c); c.hp=c.maxHp; c.siteGuard=s.id;
+      if(c.category==='hero') c.inventory=heroGear(k,c.level,false,(state.war.mods&&state.war.mods.gearTier)||0);
+      state.creatures.push(c); } }
+    if(s.prisoners){ const n=randInt(s.prisoners.n[0],s.prisoners.n[1]); for(let i=0;i<n;i++){ const p=spot(), k=s.prisoners.kinds[randInt(0,s.prisoners.kinds.length-1)];
+      const c=createHorde(k,p.x,p.y); c.faction='captive'; c.captive=s.id; c.level=lvl; c.maxHp=statMaxHp(c); c.hp=Math.round(c.maxHp*0.5); state.creatures.push(c); } }
+    if(s.dragon){ const c=makeNeutral(createHorde('dragon',at.x0+Math.floor(w/2),at.y0+Math.floor(h/2))); c.name='Der schlafende Drache'; c.dormant=true; c.roam=8; c.level=lvl+4; c.maxHp=statMaxHp(c); c.hp=c.maxHp; c.isBoss=true; state.creatures.push(c); }
+  });
+}
+// a site is found when its first tile is: the player learns what it is
+function tickSites(){
+  (state.sites||[]).forEach(s=>{ if(s.found) return;
+    for(let y=s.y0;y<s.y0+s.h;y++) for(let x=s.x0;x<s.x0+s.w;x++) if(state.grid[y][x].discovered){ s.found=true; logEvent(`Eine verborgene Kammer: ${s.label}.`, x, y); return; } });
+}
+// a prisoner of the good: freed (and the player's) once one of the player's stands next to him and no guard of the site is left
+function tickCaptive(c){
+  c.state='captive'; c.path=[]; if(c.hunger!==undefined) c.hunger=HUNGER_MAX; if(Number.isFinite(c.energy)) c.energy=ENERGY_MAX;
+  if((state.tickCount+(c.id||0))%5) return;
+  if(state.creatures.some(o=>o.siteGuard===c.captive&&!o.dead&&!o.unconscious&&!o.removed)) return;
+  const near=state.creatures.concat(state.imps).some(o=>factionOf(o)==='evil'&&!o.unconscious&&Math.max(Math.abs(o.x-c.x),Math.abs(o.y-c.y))<=1);
+  if(!near) return;
+  c.faction='evil'; c.captive=null; c.state='seekingLair';
+  logEvent(`${actorLabel(c)} ist aus dem Kerker befreit und schließt sich euch an.`, c.x, c.y);
+}
+// a relic in a site: claimed, it is an artifact the win pays
+function claimRelic(t,x,y){
+  t.relic=false; const w=state.war; w.relics=w.relics||[];
+  if(typeof campaign==='undefined'||!campaign||typeof rollArtifact!=='function'){ w.relics.push(null); logEvent('Ihr habt ein Relikt geborgen.', x, y); return; }
+  const rng=mulberry32(hashSeed(campaign.seed+'|relic|'+x+','+y+'|'+campaign.round)), progress=(campaign.round||0)+(campaign.conquered.length||0)/2;
+  let a=null; for(let i=0;i<6&&!a;i++){ const r=rollArtifact(rng,progress); if(!campaign.artifacts.includes(r.id)&&!w.relics.includes(r.id)) a=r; }
+  if(!a) a=rollArtifact(rng,progress);
+  w.relics.push(a.id); logEvent(`Ihr habt ein Relikt geborgen: ${a.name}. Es gehört euch, wenn ihr siegt.`, x, y);
+}
+// cursed (places.js): a corpse that is not buried or carried off in time rises as a neutral zombie or ghost
+const CURSE_RISE_TICKS=100;       // (a corpse decays after CORPSE_DECAY_TICKS; it must rise before)
+function tickCorpses(){
+  if(placeHas('cursed')) state.corpses.slice().forEach(co=>{
+    if(co.reservedBy||CORPSE_DECAY_TICKS-co.decayTimer<CURSE_RISE_TICKS||co.kind==='imp'&&rand()<0.5) return;
+    state.corpses=state.corpses.filter(o=>o!==co);
+    const u=makeNeutral(createHorde(rand()<0.7?'zombie':'ghost',co.x,co.y)); u.level=Math.max(1,co.level||1); u.maxHp=statMaxHp(u); u.hp=u.maxHp; u.name='Verfluchter '+u.name;
+    state.creatures.push(u);
+    if(fogSeen(state.grid[co.y][co.x])) logEvent(`Der Fluch: ${actorLabel(u)} erhebt sich aus einer Leiche, die niemand begraben hat!`, co.x, co.y);
+  });
+  state.corpses.forEach(c=> c.decayTimer--);
+  state.corpses = state.corpses.filter(c=> c.decayTimer>0);
+}
+
+function processDeaths(){
+  const dead=state.creatures.filter(c=>c.dead);
+  if(!dead.length) return;
+  dead.forEach(c=>{
+    if(c.lairTile){
+      const t=state.grid[c.lairTile.y][c.lairTile.x];
+      if(t.lairOwner===c.id) t.lairOwner=null;
+    }
+    state.corpses.push({ id: corpseIdCounter++, x:c.x, y:c.y, kind:c.kind, level:c.level, decayTimer:CORPSE_DECAY_TICKS });
+    const label = c.kind==='fly' ? 'Eine Fliege' : 'Eine Kreatur';
+    logEvent(`${label} ist verhungert.`, c.x, c.y);
+  });
+  state.creatures = state.creatures.filter(c=>!c.dead);
+}
+
+function bestDormitorySize(){
+  return computeRooms().filter(r=>r.type==='dormitory').reduce((max,r)=>Math.max(max,r.tiles.length),0);
+}
+
+function getEntranceSpawnTile(){
+  if(!entranceFullyClaimed()) return null;
+  const tiles=[];
+  for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){
+    if(state.grid[y][x].room==='entrance') tiles.push({x,y});
+  }
+  if(!tiles.length) return null;
+  return tiles[Math.floor(rand()*tiles.length)];
+}
+
+// What draws creatures into the dungeon (godhand: `lockmittel`). One row per kind; `cap()` is how many the dungeon can hold right now (0 = nothing lures them),
+// `interval` the ticks between arrivals. Skeletons are not lured: they rise from corpses (see tickLures).
+const LURES=[
+  { kind:'ork',    interval:[110,170], msg:'ist durch den Eingang gestampft, die Arena hat ihn angelockt.', cap:()=>Math.min(3, activeArenas().length*2) },
+  { kind:'goblin', interval:[60,110],  msg:'ist hereingeschlichen, das Gold im Lager riecht gut.',           cap:()=>{ const st=computeRooms().filter(r=>r.type==='storage').reduce((n,r)=>n+r.tiles.length,0); return st>=4&&(state.gold||0)>=120 ? Math.min(5,Math.floor((state.gold||0)/150)) : 0; } },
+  { kind:'priest', interval:[200,300], msg:'ist dem Ruf des Tempels gefolgt.', cap:()=>{ const n=computeRooms().filter(r=>r.type==='temple'&&r.tiles.length>=ROOM_MIN2).length; return Math.min(2,n); } },
+  { kind:'darkelf', interval:[150,220], msg:'tritt aus dem Schatten, die Trainingskammer hat ihn angelockt.', cap:()=>Math.min(3, roomsOfType('training').length*2) },
+  { kind:'vampire', interval:[300,420], msg:'ist der Gruft gefolgt und schwebt herein.', cap:()=>{ const n=roomsOfType('graveyard').reduce((s,r)=>s+r.tiles.length,0); return n>=24?2:(n>=12?1:0); } },
+  { kind:'lizard',   interval:[120,200], msg:'kriecht aus der Feuchte herein.',                  cap:()=>Math.min(2,Math.floor(ownedEdgeCount(t=>t.type==='water'&&!t.lava)/6)) },
+  { kind:'spider',   interval:[140,220], msg:'seilt sich von der Decke ab, die vielen Fliegen haben sie gelockt.', cap:()=>Math.min(2,Math.floor(state.creatures.filter(c=>c.kind==='fly'&&!c.removed).length/4)) },
+  { kind:'brood',    interval:[70,120],  batch:2, msg:'quillt aus dem Feuer der Lava hervor.',     cap:()=>ownedEdgeCount(t=>t.type==='water'&&t.lava)>=3 ? 4 : 0 },
+  { kind:'darkknight', interval:[220,320], msg:'schreitet in den Dienst, Wachposten und Schmiede haben ihn gerufen.', cap:()=>{ const g=roomTiles('guardpost'); return (roomTiles('forge')>=4 && g>=2) ? Math.min(2,Math.floor(g/2)) : 0; } },
+  { kind:'succubus', interval:[250,350], msg:'ist dem Duft von Bier und Weihrauch gefolgt.',       cap:()=> (roomTiles('tavern')>=6 && roomTiles('temple')>=6) ? ((roomTiles('tavern')>=18&&roomTiles('temple')>=18)?2:1) : 0 },
+  { kind:'demon',    interval:[400,520], msg:'steigt aus der Glut, Lava und Tempel haben ihn gerufen.', cap:()=> (ownedEdgeCount(t=>t.type==='water'&&t.lava)>=1 && roomTiles('temple')>=6) ? 1 : 0 },
+  { kind:'banshee',  interval:[260,380], msg:'ist dem Ruf von Friedhof und Tempel gefolgt.',       cap:()=> (roomTiles('graveyard')>=12 && roomTiles('temple')>=6) ? 1 : 0 },
+  { kind:'ghost',    interval:[200,300], msg:'schwebt aus dem Friedhof herein.',                   cap:()=> roomTiles('graveyard')>=36 ? 2 : (roomTiles('graveyard')>=18 ? 1 : 0) },
+  { kind:'werewolf', interval:[280,380], msg:'hat den Geruch der vielen Hühner aufgenommen.',      cap:()=> totalChickens()>=16 ? 1 : 0 },
+  { kind:'lich',     interval:[600,800], msg:'erwacht, Bibliothek, Friedhof und Tempel sind sein Ruf.', cap:()=> (roomTiles('library')>=18 && roomTiles('graveyard')>=12 && roomTiles('temple')>=6) ? 1 : 0 },
+  { kind:'dragon',   interval:[700,900], msg:'senkt sich auf euren Goldhort herab.',               cap:()=> (state.gold||0)>=1500 ? 1 : 0 },
+  { kind:'troll',  interval:[160,240], msg:'ist angelockt worden, Esse und Schmelze verströmen Hitze.',       cap:()=>{ const r=computeRooms().filter(r=>r.type==='forge'||r.type==='smelter'); return r.length&&((state.ore||0)+(state.iron||0))>0 ? Math.min(2,r.length) : 0; } }
+];
+// helpers for the lure rules: tiles of a room type, and owned tiles that touch some kind of terrain
+function roomTiles(type){ let n=0; for(const r of computeRooms()) if(r.type===type) n+=r.tiles.length; return n; }
+function ownedEdgeCount(test){ let n=0; for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){ const t=state.grid[y][x]; if(t.type==='floor' && t.owned && neighbors(x,y).some(([nx,ny])=>test(state.grid[ny][nx]))) n++; } return n; }
+function tickLures(){
+  state.lureTimers=state.lureTimers||{};
+  // the caps look at rooms and terrain: work them out every tenth tick, on one map pass
+  if(!state.lureCaps || state.tickCount%10===0){
+    state.lureCaps={}; LURES.forEach(l=>{ state.lureCaps[l.kind]=l.cap(); });
+  }
+  LURES.forEach(l=>{
+    const cap=state.lureCaps[l.kind]||0, n=state.creatures.filter(c=>c.kind===l.kind&&factionOf(c)==='evil').length;
+    if(n>=cap){ return; }
+    state.lureTimers[l.kind]=(state.lureTimers[l.kind]===undefined?randInt(l.interval[0],l.interval[1]):state.lureTimers[l.kind])-1;
+    if(state.lureTimers[l.kind]<=0){
+      const spot=getEntranceSpawnTile(); if(!spot) return;
+      let c=null; for(let b=0;b<(l.batch||1);b++){ c=createHorde(l.kind,spot.x,spot.y); state.creatures.push(c); }
+      state.lureTimers[l.kind]=randInt(l.interval[0],l.interval[1]);
+      logEvent(`${c.name} (${SPECIES[l.kind].label}) ${l.msg}`, spot.x, spot.y);
+    }
+  });
+  // the dead rise: an old corpse may stand up as a skeleton (at most three)
+  if(state.tickCount%5===0 && !placeHas('cursed') && state.creatures.filter(c=>c.kind==='skeleton').length<3){       // (in a cursed land the curse raises the dead instead)
+    const old=state.corpses.find(c=>c.decayTimer<CORPSE_DECAY_TICKS-60 && !c.reservedBy);
+    if(old && rand()<0.1){
+      state.corpses=state.corpses.filter(c=>c!==old);
+      if(rand()<0.4 && state.creatures.filter(c=>c.kind==='zombie').length<3){ const z=createHorde('zombie',old.x,old.y); state.creatures.push(z); logEvent(`${z.name} wankt als Zombie aus einer Leiche.`, old.x, old.y); }
+      else { const sk=createHorde('skeleton',old.x,old.y); state.creatures.push(sk);
+      logEvent(`${sk.name} erhebt sich als Skelett aus einer Leiche.`, old.x, old.y); }
+    }
+  }
+  // graves: an old grave lets a ghoul climb out (at most one per two graves, three at most)
+  if(state.tickCount%5===0 && state.graves){
+    const keys=Object.keys(state.graves); keys.forEach(k=>state.graves[k].age++);
+    const gp=hasPerk('grave_whisper'), old=keys.find(k=>state.graves[k].age>(gp?40:80)), ghouls=state.creatures.filter(c=>c.kind==='ghoul').length;
+    if(old && ghouls<Math.min(gp?5:3,Math.ceil(keys.length/2)) && rand()<0.1){
+      const [gx,gy]=old.split(',').map(Number); delete state.graves[old];
+      const g=createHorde('ghoul',gx,gy); state.creatures.push(g);
+      logEvent(`${g.name} steigt aus einem Grab.`, gx, gy);
+    }
+  }
+  // trolls mend, paladins bless the heroes around them
+  const tb=hasPerk('troll_blood');
+  if(state.tickCount%(tb?3:6)===0) state.creatures.forEach(c=>{
+    if(c.kind==='troll' && !c.unconscious && c.hp<c.maxHp) c.hp=Math.min(c.maxHp,c.hp+(tb?2:1));
+    const hl=HEALERS[c.kind];
+    if(hl && !c.unconscious && !c.removed) state.creatures.forEach(o=>{ if(o!==c && o.faction===c.faction && !o.unconscious && o.hp<o.maxHp && Math.abs(o.x-c.x)+Math.abs(o.y-c.y)<=hl.radius) o.hp=Math.min(o.maxHp,o.hp+hl.amount); });
+    if(c.kind==='werewolf' && !c.unconscious && c.hp<c.maxHp && state.tickCount%12===0) c.hp=Math.min(c.maxHp,c.hp+1);
+  });
+}
+function tickFlySpawning(){
+  const bestSize=bestDormitorySize();
+  if(bestSize<FLY_MIN_DORMITORY) return;
+  const cap=Math.min(FLY_MAX_COUNT, Math.floor(bestSize/FLY_MIN_DORMITORY));
+  const flyCount=state.creatures.filter(c=>c.kind==='fly').length;
+  if(flyCount>=cap) return;
+  state.flySpawnTimer--;
+  if(state.flySpawnTimer<=0){
+    const spot=getEntranceSpawnTile();
+    if(!spot) return; // Eingang noch nicht erobert - wartet
+    state.creatures.push(createFly(spot.x, spot.y));
+    state.flySpawnTimer=randInt(40,80);
+    logEvent('Eine Fliege ist durch den Eingang geschlüpft.', spot.x, spot.y);
+  }
+}
+
+// Untaetige Imps sammeln sich beim Thron und wandern dort umher, statt einzufrieren
+const THRONE_LOITER_RADIUS=4;
+function idleAtThrone(imp){
+  if(imp.loiterCooldown>0){ imp.loiterCooldown--; return; }
+  const throneTiles=[];
+  for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){
+    if(state.grid[y][x].room==='throne') throneTiles.push({x,y});
+  }
+  if(!throneTiles.length) return;
+  const centre=throneTiles[Math.floor(throneTiles.length/2)];
+  const far=Math.abs(imp.x-centre.x)+Math.abs(imp.y-centre.y) > THRONE_LOITER_RADIUS;
+
+  let dest=null;
+  if(far){
+    // Zurueck zum Thron
+    dest=bfsFind(imp.x, imp.y, (x,y)=> !tileOccupied(x,y,imp) && Math.abs(x-centre.x)+Math.abs(y-centre.y)<=1);
+  } else {
+    // In der Naehe gemuetlich umherwandern
+    for(let tries=0;tries<8 && !dest;tries++){
+      const tx=centre.x+randInt(-THRONE_LOITER_RADIUS,THRONE_LOITER_RADIUS);
+      const ty=centre.y+randInt(-THRONE_LOITER_RADIUS,THRONE_LOITER_RADIUS);
+      if(tx<0||tx>=WORLD_COLS||ty<0||ty>=WORLD_ROWS) continue;
+      if(!isWalkable(tx,ty) || tileOccupied(tx,ty,imp)) continue;
+      dest=bfsFind(imp.x, imp.y, (x,y)=> x===tx && y===ty);
+    }
+  }
+  if(dest && dest.path.length){
+    imp.task='loiter'; imp.path=dest.path; imp.state='walking';
+  } else {
+    imp.loiterCooldown=randInt(6,18); // kurz stehenbleiben, dann neuer Versuch
+  }
+}
+
+

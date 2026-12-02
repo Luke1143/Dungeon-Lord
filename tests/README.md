@@ -11,6 +11,7 @@ NODE_PATH=$(npm root -g) node tests/shots.js arena,ludus   # only some pictures 
 
 | Test | What it checks |
 |---|---|
+| `load-order.js` | the scripts of `index.html` load one after another: no code that runs while a file loads calls a function of a later file (no browser, it parses the scripts) |
 | `smoke.js` | menu, a campaign level (400 ticks, 2D and 3D, the imps as SVG figures front and back, the legacy pixel sprites), an arena match in 3D with fog, a Ludus bout to the end, no missing translations (`I18N_MISSES`) |
 | `work.js` | forge station, smelter (bellows, anvil) and digging at work; their effects (sparks, embers, chips) are emitted |
 | `save.js` | saving and loading a level: everything comes back as it was (creatures of every kind with life, level and gear, imps, tiles, counters), what points to another creature points to the same one again, 300 ticks played on without errors or a life that is not a number; the cached rooms match a fresh count |
