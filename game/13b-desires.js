@@ -9,7 +9,8 @@
 // The defaults are the rules the game had before (thresholds and a fixed order: tools/golden.js found them the same bit for bit); turning a
 // number changes only what that number is about. tools/tune.js measures what a change does (how the creatures spend their time).
 // Why a creature did what it did is kept on it (c._why, not saved) and shown by the inspector.
-const DESIRE_STEP=1e-9;       // (a step in a curve: the urgency jumps between t and t+DESIRE_STEP, so a threshold acts as it did: value <= t)
+const DESIRE_STEP=1e-9;
+const BORED_TICKS=200;       // (the scale of boredom: so many idle ticks are value 0, the most bored)       // (a step in a curve: the urgency jumps between t and t+DESIRE_STEP, so a threshold acts as it did: value <= t)
 const TUNING={
   needs:{
     hunger:{ value:c=>c.needsFood ? c.hunger/HUNGER_MAX : NaN, curve:[[0,1],[HUNGER_SEEK_THRESHOLD/HUNGER_MAX,1],[HUNGER_SEEK_THRESHOLD/HUNGER_MAX+DESIRE_STEP,0],[1,0]] },
@@ -17,12 +18,15 @@ const TUNING={
     drive: { value:()=>1, curve:[[0,1],[1,1]] },       // what a creature does of its own accord when nothing presses (its work, its pastimes)
     lost:  { value:c=>isLost(c)?0:1, curve:[[0,1],[1,0]] },       // hungry or tired and knowing no room for it (the memory)
     wage:  { value:c=>(c.owedWages||0)>0?0:1, curve:[[0,1],[1,0]] },       // wages owed to it
+    // boredom: 1 = just did something, 0 = idle for BORED_TICKS (c.idle counts the idle ticks of the horde, tickWarlock); the urgency rises
+    // after a while of idling (the default: 20 ticks) up to 1
+    boredom:{ value:c=>1-Math.min(1,(c.idle||0)/BORED_TICKS), curve:[[0,1],[0.9,0],[1,0]] },
   },
   // the decision points and their deeds, best first (the order counts where scores are equal)
   points:{
     needs:['eat','sleep','explore'],                                                                  // a free, awake creature (tickCreatureNeeds)
     food:['meal','chicken','carrion'],                                                       // what a hungry one eats: what the rooms offer (ROOM_OFFERS), and corpses
-    free:['idea','research','arena','gear','forge','smelter','drill','leisure'],          // the horde when nothing else holds it (tickWarlock)
+    free:['idea','research','arena','gear','forge','smelter','drill','leisure','stroll'],          // the horde when nothing else holds it (tickWarlock)
     wage:['wage'],                                                                  // the horde, owed wages (tickWarlock, before its free time)
     hero:['guard','garrison','scout','march'],                                      // a hero with no way to walk (tickHero)
     // antics: the small things a free creature does (ANTICS, game/13-creature-ai.js; they register below)
@@ -42,6 +46,7 @@ const TUNING={
     smelter: { need:'drive',  weight:50 },        // work at the smelter (likewise)
     drill:   { need:'drive',  weight:40 },        // training at a dummy, guarding a post
     leisure: { need:'drive',  weight:30 },        // a pastime
+    stroll:  { need:'boredom', weight:25 },       // bored: a walk to a room it knows, to see what goes on there
     wage:    { need:'wage',   weight:1 },         // to the till for the wages owed
     guard:   { need:'drive',  weight:4 },         // a hero bound to a root guards it (keepGuardRoot)
     garrison:{ need:'drive',  weight:3 },         // a hero with a post keeps it (keepGarrison)
@@ -51,7 +56,9 @@ const TUNING={
   // how a point weighs what it measures (mode 'best': every deed that finds a target is scored with its way and crowd, the best is done; without
   // a measure the deeds are tried by score and the first that can be done is done); the imps' work registers here (game/17-imps.js)
   // mode 'lottery': one deed is drawn, each with a chance as its score (and the draw happens at all with the chance `chance`)
-  measures:{ food:{ mode:'best', dist:1, crowd:0 }, antics:{ mode:'lottery', chance:ANTIC_CHANCE } },
+  // (antics: `boost` raises the chance with a need's urgency, chance x (1 + factor x urgency): the bored do more of them)
+  measures:{ food:{ mode:'best', dist:1, crowd:0 }, free:{ mode:'best', dist:1, crowd:0 },
+    antics:{ mode:'lottery', chance:ANTIC_CHANCE, boost:{ need:'boredom', factor:3 } } },
   // what a creature of the horde knows: the rooms it has seen (within `radius` tiles, every `every` ticks) or been told of (`share`: when two
   // chat they tell each other). Food, beds and the deeds of rooms count only known rooms; who needs a room it knows of none goes exploring.
   // Imps know the whole dungeon (they work the player's marks), heroes have their own ways. on:false: everyone knows every room (as before).
@@ -86,9 +93,9 @@ function decide(c,pointId){
   for(const [id,s] of scored){
     const rooms=roomsOffering(id);
     if(rooms.length && !rooms.some(t=>knowsKind(c,t))){ tried.push([id,Math.round(s*100)/100,'unknown']); continue; }       // it knows no room for it
-    const r=DEEDS[id](c);
+    const r=DEEDS[id] ? DEEDS[id](c) : tryMeasured(c,id);
     tried.push([id,Math.round(s*100)/100,r?'done':'-']);
-    if(r){ c._why={ tick:state.tickCount, point:pointId, deed:id, tried }; return r===true?id:r; }
+    if(r){ c._why={ tick:state.tickCount, point:pointId, deed:id, tried }; if(c.idle) c.idle=0; return r===true?id:r; }
   }
   if(scored.length && (!c._why || c._why.point===pointId || !c._why.deed)) c._why={ tick:state.tickCount, point:pointId, deed:null, tried };       // (a weighing that did nothing does not hide a deed done at another point)
   return null;
@@ -105,8 +112,10 @@ function decideBest(c,pointId,M){
   let best=null, bestScore=-Infinity; const tried=[];
   for(const [id,base] of order){
     if(base<=bestScore) break;
+    const rooms=roomsOffering(id);
+    if(rooms.length && !rooms.some(t=>knowsKind(c,t))){ tried.push([id,Math.round(base*100)/100,'unknown']); continue; }       // it knows no room for it
     const D=MEASURED[id], found=D.find(c); if(!found) continue;
-    const at=D.at(found); if(!at) continue;
+    const at=D.at ? D.at(found) : (found.target || found.path[found.path.length-1] || { x:c.x, y:c.y }); if(!at) continue;
     const way=found.path?found.path.length:0, crowd=M.crowd?crowdAt(c,id,at,M.crowdRadius):0;
     const score=base-M.dist*way-M.crowd*crowd;
     tried.push([id,Math.round(score*100)/100,'-',way,crowd]);
@@ -115,12 +124,12 @@ function decideBest(c,pointId,M){
   if(!best || !MEASURED[best.id].start(c,best.found)){ if(tried.length) c._why={ tick:state.tickCount, point:pointId, deed:null, tried }; return null; }
   tried[best.k][2]='done';
   if(M.job){ c.jobKind=best.id; c.jobAt={ x:best.at.x, y:best.at.y }; }       // (the imps: what they are at, for the crowd of others)
-  c._why={ tick:state.tickCount, point:pointId, deed:best.id, tried };
+  c._why={ tick:state.tickCount, point:pointId, deed:best.id, tried }; if(c.idle) c.idle=0;
   return best.id;
 }
 // a draw: with the chance M.chance at all, then one deed by lot, each as likely as its score (the antics: what a free creature does for a while)
 function decideLottery(c,pointId,M){
-  if(M.chance!==undefined && rand()>M.chance) return null;
+  if(M.chance!==undefined && rand()>M.chance*(M.boost ? 1+M.boost.factor*urgency(c,M.boost.need) : 1)) return null;
   const ids=TUNING.points[pointId], opts=[]; let sum=0;
   for(const id of ids){ const s=deedScore(c,id); if(s>0){ opts.push([id,s]); sum+=s; } }
   if(!opts.length) return null;
@@ -192,51 +201,6 @@ const DEEDS={
   eat:c=> nudgeEat(c),
   sleep:c=> nudgeSleep(c),
   explore:c=> exploreStep(c),
-  idea:c=>{       // an idea in its head: back to the desk (and nothing else this tick, even when no desk is reached)
-    if(c.kind!=='warlock' || !c.pendingTopic || c.shelfWait>state.tickCount) return false;
-    const dest=findAnyLibraryTile(c);
-    if(dest){ c.state='headingToLibrary'; c.path=dest.path; if(!c.path.length){ c.state='writing'; c.writeProgress=0; } }
-    return 'held';
-  },
-  research:c=>{       // anything left to research at all? (an idea waiting for a shelf stays in its head: no new one over it)
-    if(c.kind!=='warlock' || !anyResearchLeft() || c.pendingTopic) return false;
-    const dest=findAnyLibraryTile(c); if(!dest) return false;
-    c.state='headingToLibrary'; c.path=dest.path;
-    if(!c.path.length){ c.state='atLibrary'; c.lookTimer=randInt(LOOK_AROUND_TICKS_MIN,LOOK_AROUND_TICKS_MAX); }
-    return true;
-  },
-  arena:c=>{
-    if(!creatureLovesCombat(c) || c.arenaKey) return false;
-    for(const room of activeArenas()){
-      const a=getArena(room); if(a.fighters[0] && a.fighters[1]) continue;
-      const lay=arenaLayout(room), slot=a.fighters[0] ? 1 : 0;
-      const res=bfsFind(c.x, c.y, (x,y)=> x===lay.podiums[slot].x && y===lay.podiums[slot].y);
-      if(res){ c.path=res.path; c.state='goingToArena'; c.arenaTarget={ room:arenaKey(room), slot }; return true; }
-    }
-    return false;
-  },
-  gear:c=>{
-    const gear=findGearPickup(c); if(!gear) return false;
-    const it=state.looseItems.find(i=>i.x===gear.target.x && i.y===gear.target.y && i.kind==='equipment'); if(!it) return false;
-    it.reservedBy=c.id; c.state='fetchingGear'; c.path=gear.path; c.gearTile=gear.target;
-    return true;
-  },
-  forge:c=>{       // hated work is NOT taken on willingly: only by the pick-up spell
-    const job=willWorkVoluntarily(c,'forge') ? findForgeWork(c) : null; if(!job) return false;
-    const f=getForge(job.room); f.workers=f.workers||[]; f.workers.push({ id:c.id, station:job.station });
-    c.forgeKey=job.key; c.forgeStation=job.station; c.forgeType=job.type; c.forgeProgress=0;
-    c.path=job.path; c.state=c.path.length ? 'goingToForge' : 'forgeWork';
-    return true;
-  },
-  smelter:c=>{
-    const work=willWorkVoluntarily(c,'smelter') ? findSmelterWork(c) : null; if(!work) return false;
-    getSmelter(work.room).workers[work.station].push(c.id);
-    c.smelterKey=work.key; c.smelterStation=work.station;
-    c.path=work.path; c.state=c.path.length ? 'goingToSmelter' : 'smelterWork';
-    return true;
-  },
-  drill:c=> tryDrill(c),
-  leisure:c=> tryLeisure(c, WARLOCK_SPEED),
   wage:c=>{ const dest=findStorageWithGold(c); if(!dest){ c.wageCheckCooldown=randInt(30,60); return false; } c.state='collectingWage'; c.path=dest.path; return true; },
   guard:c=> !!c.guardRoot && keepGuardRoot(c),
   garrison:c=> !!c.post && keepGarrison(c),
@@ -244,12 +208,61 @@ const DEEDS={
     if(!c.scout) return false; heroScout(c); return true; },
   march:c=>{ heroMarch(c); return true; },
 };
+// the free time of the horde, measured: each deed finds its target and its way (find), and begins (start) when it is the best
+Object.assign(MEASURED,{
+  idea:{       // an idea in its head: back to a desk to write it down
+    find:c=> c.kind==='warlock' && c.pendingTopic && !(c.shelfWait>state.tickCount) ? findAnyLibraryTile(c) : null,
+    start:(c,f)=>{ c.state='headingToLibrary'; c.path=f.path; if(!c.path.length){ c.state='writing'; c.writeProgress=0; } return true; } },
+  research:{       // anything left to research at all? (an idea waiting for a shelf stays in its head: no new one over it)
+    find:c=> c.kind==='warlock' && anyResearchLeft() && !c.pendingTopic ? findAnyLibraryTile(c) : null,
+    start:(c,f)=>{ c.state='headingToLibrary'; c.path=f.path; if(!c.path.length){ c.state='atLibrary'; c.lookTimer=randInt(LOOK_AROUND_TICKS_MIN,LOOK_AROUND_TICKS_MAX); } return true; } },
+  arena:{       // a free pedestal, for who loves fighting
+    find:c=>{ if(!creatureLovesCombat(c) || c.arenaKey) return null;
+      for(const room of activeArenas()){
+        const a=getArena(room); if(a.fighters[0] && a.fighters[1]) continue;
+        const lay=arenaLayout(room), slot=a.fighters[0] ? 1 : 0;
+        const res=bfsFind(c.x, c.y, (x,y)=> x===lay.podiums[slot].x && y===lay.podiums[slot].y);
+        if(res) return { path:res.path, target:res.target, room:arenaKey(room), slot };
+      }
+      return null; },
+    start:(c,f)=>{ c.path=f.path; c.state='goingToArena'; c.arenaTarget={ room:f.room, slot:f.slot }; return true; } },
+  gear:{       // useful gear lying about
+    find:c=>{ const gear=findGearPickup(c); if(!gear) return null;
+      const it=state.looseItems.find(i=>i.x===gear.target.x && i.y===gear.target.y && i.kind==='equipment'); return it ? { path:gear.path, target:gear.target, it } : null; },
+    start:(c,f)=>{ f.it.reservedBy=c.id; c.state='fetchingGear'; c.path=f.path; c.gearTile=f.target; return true; } },
+  forge:{       // hated work is NOT taken on willingly: only by the pick-up spell
+    find:c=> willWorkVoluntarily(c,'forge') ? findForgeWork(c) : null,
+    start:(c,job)=>{ const f=getForge(job.room); f.workers=f.workers||[]; f.workers.push({ id:c.id, station:job.station });
+      c.forgeKey=job.key; c.forgeStation=job.station; c.forgeType=job.type; c.forgeProgress=0;
+      c.path=job.path; c.state=c.path.length ? 'goingToForge' : 'forgeWork'; return true; } },
+  smelter:{
+    find:c=> willWorkVoluntarily(c,'smelter') ? findSmelterWork(c) : null,
+    start:(c,work)=>{ getSmelter(work.room).workers[work.station].push(c.id);
+      c.smelterKey=work.key; c.smelterStation=work.station;
+      c.path=work.path; c.state=c.path.length ? 'goingToSmelter' : 'smelterWork'; return true; } },
+  drill:{ find:c=>findDrill(c), start:(c,f)=>startDrill(c,f) },
+  leisure:{ find:c=>findLeisure(c), start:(c,f)=>startLeisure(c,f) },
+  stroll:{ find:c=>findStroll(c), start:(c,f)=>{ c.path=f.path; c.state='strolling'; return true; } },
+});
+// bored: a walk to a room it knows (or anywhere on its own ground), to see what goes on there
+function findStroll(c){
+  const here=roomAt(Math.round(c.x),Math.round(c.y)), rooms=computeRooms().filter(r=>r!==here && ROOM_OFFERS[r.type] && knowsRoom(c,r));
+  if(rooms.length){ const room=rooms[Math.floor(rand()*rooms.length)], t=room.tiles[Math.floor(rand()*room.tiles.length)];
+    if(isWalkable(t.x,t.y)){ const res=bfsFind(c.x,c.y,(x,y)=>x===t.x&&y===t.y); if(res && res.path.length) return res; } }
+  const R=TUNING.memory.explore;
+  for(let i=0;i<6;i++){ const tx=Math.round(c.x)+randInt(-R,R), ty=Math.round(c.y)+randInt(-R,R);
+    if(tx<0||ty<0||tx>=WORLD_COLS||ty>=WORLD_ROWS || !state.grid[ty][tx].owned || !isWalkable(tx,ty)) continue;
+    const res=bfsFind(c.x,c.y,(x,y)=>x===tx&&y===ty); if(res && res.path.length) return res; }
+  return null;
+}
+// a deed that measures can also be tried the plain way (a point without mode 'best'): find it, and begin it if found
+function tryMeasured(c,id){ const D=MEASURED[id], f=D.find(c); return !!f && D.start(c,f); }
 // the antics (ANTICS, game/13-creature-ai.js) are the deeds of the point 'antics', drawn by lot with their weights
 ANTICS.forEach(A=>{ if(TUNING.deeds[A.id]) throw new Error('antic '+A.id+': a deed of that name exists');
   TUNING.deeds[A.id]=A.kinds ? { need:'drive', weight:A.weight, only:A.kinds } : { need:'drive', weight:A.weight }; DEEDS[A.id]=c=>doAntic(c,A); });
 TUNING.points.antics=ANTICS.map(A=>A.id);
 // the weighing as a line for the inspector: "Arena 80 · Freizeit 30 ✓"
-const DEED_LABELS={ wage:'Lohn holen', guard:'Wurzel bewachen', garrison:'Posten halten', scout:'Kundschaften', march:'Zum Banner',
+const DEED_LABELS={ stroll:'Umherstreifen', wage:'Lohn holen', guard:'Wurzel bewachen', garrison:'Posten halten', scout:'Kundschaften', march:'Zum Banner',
   look:'Umschauen', yawn:'Gähnen', ponder:'Grübeln', hum:'Summen', howl:'Heulen', sniff:'Schnüffeln', scuttle:'Huschen', polish:'Polieren', chat:'Plaudern',
   quarrel:'Streiten', follow:'Folgen', flex:'Muskeln zeigen', snicker:'Kichern', rattle:'Klappern', explore:'Erkunden', meal:'Mahlzeit', chicken:'Huhn', carrion:'Aas', eat:'Essen', sleep:'Schlafen', idea:'Idee aufschreiben', research:'Forschen', arena:'Arena', gear:'Ausrüstung holen', forge:'Schmiede', smelter:'Schmelze', drill:'Üben und Wachen', leisure:'Freizeit',
   prisoner:'Gefangenen tragen', gold:'Gold holen', dig:'Graben', build:'Bauen', bridge:'Brücke bauen', ore:'Erz holen', iron:'Eisen holen', smelt:'Erz zur Schmelze', claim:'Erobern', corpse:'Leiche tragen', item:'Gegenstand holen', reinforce:'Verstärken', gem:'Diamanten graben' };

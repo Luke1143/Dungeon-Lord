@@ -2,6 +2,12 @@
 
 Newest version on top.
 
+## December 2026 - Desires, steps 5 and 6: every decision in the framework, the free time by way, boredom
+- Wages owed (`wage`), the antics (`antics`, a new mode 'lottery': the chance per tick, then one deed by its score; every `ANTICS` entry is a deed) and the heroes (`hero`: guard a root, keep a post, scout, march) are decision points; the same bit for bit (golden, twice).
+- The horde's free time is weighed with its way (`free`, mode 'best', a point a tile): the deeds are `MEASURED` entries (find, start); `tryLeisure`/`tryDrill` are split into `findLeisure`/`startLeisure`, `findDrill`/`startDrill`. A deed of a room the creature knows none of is passed over in mode 'best' too.
+- Boredom (`TUNING.needs.boredom`, `c.idle`, saved): after 20 idle ticks the deed `stroll` (state `strolling`, to a known room) and more antics (`boost`). Idle 32.8 % -> 20.0 % in the test scenes; nobody hungers down to 0 any more (strolling finds the taverns).
+- `tools/tune.js`: `measure.*` (how a point weighs), wandering on a path counts as `roam`, not idle.
+
 ## December 2026 - Desires, steps 2 to 4: the imps, what rooms offer, memory, the display
 - The imps' work is the decision point `imp` (mode 'best': weight less way less crowd, as chooseImpJob did; the same bit for bit).
 - `ROOM_OFFERS`: what each room makes possible. Food is the point `food` (mode 'best'): a laid table 80, a chicken 50, carrion 20, less a point a tile.

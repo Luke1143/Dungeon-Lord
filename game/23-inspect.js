@@ -79,6 +79,7 @@ function flyActivityLabel(fly){
     case 'enjoying': return (leisureById(fly.leisureId)||{label:'entspannt'}).label + '.';
     case 'seekingFood': return fly.foodKind==='corpse' ? 'schleppt sich zu einer Leiche.' : 'sucht ein Huhn zum Fressen.';
     case 'exploring': return 'sucht umher, was es hier gibt.';
+    case 'strolling': return 'streift gelangweilt umher.';
     case 'eating': return fly.foodKind==='corpse' ? 'frisst von einer Leiche.' : 'frisst gerade ein Huhn.';
     default: return fly.hunger<=0 ? 'verhungert langsam...' : 'surrt ruhelos durchs Dungeon.';
   }
@@ -104,6 +105,7 @@ function warlockActivityLabel(w){
     case 'seekingFood': return w.foodKind==='corpse' ? 'geht zu einer Leiche.' : w.foodKind==='meal' ? 'geht in die Taverne, um zu essen.' : 'geht zur Hühnerfarm, um zu essen.';
     case 'eating': return w.foodKind==='corpse' ? 'isst von einer Leiche.' : w.foodKind==='meal' ? 'isst an einem Tisch der Taverne.' : 'isst ein Huhn.';
     case 'exploring': return 'erkundet das Dungeon, um zu finden, was es braucht.';
+    case 'strolling': return 'streift gelangweilt umher.';
     case 'headingToLibrary': return 'geht zur Bibliothek.';
     case 'atLibrary': return 'sieht sich in der Bibliothek um.';
     case 'seekingInspiration': return 'wandert durchs Dungeon und sucht nach Inspiration.';

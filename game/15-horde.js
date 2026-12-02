@@ -36,7 +36,7 @@ function tickWarlock(w){
 
   if(tickLeisure(w, WARLOCK_SPEED)) return;
 
-  if(w.state==='wandering'){ decide(w,'free'); return; }       // what to do now: the desires (game/13b-desires.js, TUNING)
+  if(w.state==='wandering'){ if(!decide(w,'free')) w.idle=(w.idle||0)+1; return; }       // what to do now: the desires (game/13b-desires.js, TUNING); idle: boredom grows
 
   if(w.state==='goingToArena'){
     stepAlong(w);

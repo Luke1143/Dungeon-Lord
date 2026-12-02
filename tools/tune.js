@@ -5,6 +5,7 @@
 //   node tools/tune.js need.hunger=0:1,0.6:1,0.9:0,1:0   a need's curve (value:urgency points)
 //   node tools/tune.js ork.need.hunger=0:1,0.8:0,1:0     a kind's own curve for a need
 //   node tools/tune.js memory.on=false memory.radius=6   perception and memory (TUNING.memory)
+//   node tools/tune.js measure.free.dist=2 measure.free.mode=first measure.antics.boost.factor=0   how a point weighs (TUNING.measures)
 // Options: TICKS=3000 (per scene), SCENES=scene,col0,col1 (the test dungeon of tests/lib.js, places of the first columns), WORLD=Testwelt.
 const { open, buildScene }=require('../tests/lib');
 const changes=process.argv.slice(2), TICKS=+(process.env.TICKS||3000), SCENES=(process.env.SCENES||'scene,col0,col1').split(','), WORLD=process.env.WORLD||'Testwelt';
@@ -13,7 +14,7 @@ const ACTIVITY={ eating:'eat', seekingFood:'eat', sleeping:'sleep', flyingHome:'
   goingToForge:'work', forgeWork:'work', goingToSmelter:'work', smelterWork:'work', drilling:'drill', training:'drill', guarding:'drill', goingToDrill:'drill',
   goingToArena:'arena', inArena:'arena', arenaFight:'arena', fighting:'fight', engaging:'fight', fleeing:'fight', brawling:'fight',
   headingToLibrary:'research', atLibrary:'research', seekingInspiration:'research', examining:'research', writing:'research',
-  goingToLeisure:'leisure', enjoying:'leisure', collectingWage:'wage', wandering:'idle', fetchingGear:'gear', exploring:'explore' };
+  goingToLeisure:'leisure', enjoying:'leisure', collectingWage:'wage', wandering:'idle', fetchingGear:'gear', exploring:'explore', strolling:'stroll', antic:'antic', goingToChat:'antic', following:'antic' };
 async function play(sets){
   const { browser, page:p, errs }=await open();
   const time={}, deeds={}; let samples=0;
@@ -26,15 +27,17 @@ async function play(sets){
       // the changes (TUNING is global; a fresh page each run, so nothing stays)
       for(const s of sets){ const [key,val]=s.split('='), parts=key.split('.');
         const curve=v=>v.split(',').map(p=>p.split(':').map(Number));
-        if(parts[0]==='memory') TUNING.memory[parts[1]]=val==='true'?true:val==='false'?false:+val;
-        if(parts[0]==='deed') TUNING.deeds[parts[1]].weight=+val;
+        const v=val==='true'?true:val==='false'?false:isNaN(+val)?val:+val;
+        if(parts[0]==='memory') TUNING.memory[parts[1]]=v;
+        else if(parts[0]==='measure'){ let o=TUNING.measures; for(const q of parts.slice(1,-1)) o=o[q]; o[parts[parts.length-1]]=v; }
+        else if(parts[0]==='deed') TUNING.deeds[parts[1]].weight=+val;
         else if(parts[0]==='need') TUNING.needs[parts[1]].curve=curve(val);
         else if(parts[1]==='need'){ const k=TUNING.kinds[parts[0]]||(TUNING.kinds[parts[0]]={}); (k.needs||(k.needs={}))[parts[2]]={ curve:curve(val) }; }
         else { const k=TUNING.kinds[parts[0]]||(TUNING.kinds[parts[0]]={}); (k.deeds||(k.deeds={}))[parts[1]]=+val; } }
       const time={}, deeds={}; let samples=0; const last=new Map();
       for(let i=0;i<TICKS;i++){ gameTick(); if(state.war&&state.war.over) state.war.over=null;
         for(const c of state.creatures){ if(c.faction!=='evil'||c.kind==='dungeonlord'||c.unconscious) continue;
-          const a=ACTIVITY[c.state]||c.state; time[a]=(time[a]||0)+1; samples++;
+          const a=c.state==='wandering'&&c.path&&c.path.length ? 'roam' : ACTIVITY[c.state]||c.state; time[a]=(time[a]||0)+1; samples++;       // (wandering on a path: roaming, as beasts do)
           const w=c._why; if(w&&w.deed&&w.tick===state.tickCount&&last.get(c.id)!==w.tick){ last.set(c.id,w.tick); deeds[w.deed]=(deeds[w.deed]||0)+1; } } }
       return { time, deeds, samples };
     }, { sc, sets, TICKS, ACTIVITY });

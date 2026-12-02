@@ -110,9 +110,11 @@ function rememberLeisure(c, activityId){
 }
 
 // Looks for the most attractive pastime in reach. Returns true = the creature is busy.
-function tryLeisure(c, speed){
+// (In two steps for the desires, game/13b-desires.js: findLeisure finds the pastime and its way, startLeisure begins it.)
+function tryLeisure(c){ const f=findLeisure(c); return !!f && startLeisure(c,f); }
+function findLeisure(c){
   // Beasts know no contentment: they need (and seek) no entertainment
-  if(c.happiness===undefined) return false;
+  if(c.happiness===undefined) return null;
 
   const options=LEISURE_ACTIVITIES
     .map(a=> ({ activity:a, appeal:leisureAppeal(c, a.id) }))
@@ -123,14 +125,17 @@ function tryLeisure(c, speed){
     const found=opt.activity.locate(c);
     if(!found) continue;
     if(overlooks(c,'L'+opt.activity.id+':'+found.target.x+','+found.target.y)) continue;      // walked past it
-    c.leisureId=opt.activity.id;
-    c.leisureTimer=opt.activity.duration;
-    c.leisureTarget={x:found.target.x, y:found.target.y}; // belegt das Objekt
-    c.path=found.path;
-    c.state = c.path.length ? 'goingToLeisure' : 'enjoying';
-    return true;
+    return { activity:opt.activity, path:found.path, target:found.target };
   }
-  return false;
+  return null;
+}
+function startLeisure(c,f){
+  c.leisureId=f.activity.id;
+  c.leisureTimer=f.activity.duration;
+  c.leisureTarget={ x:f.target.x, y:f.target.y };       // takes the object
+  c.path=f.path;
+  c.state=c.path.length ? 'goingToLeisure' : 'enjoying';
+  return true;
 }
 
 function leisureById(id){
@@ -141,23 +146,30 @@ function leisureById(id){
 // Rooms are foremen: the room offers the spot, the creature takes it when it likes that kind of work (willWorkVoluntarily).
 const GUARD_TICKS=220, GUARD_NOTICE_RADIUS=14;
 function leaveDrill(c){ c.postTile=null; c.dummyTile=null; }
-function tryDrill(c){
-  if(c.drillCd>0){ c.drillCd--; return false; }
+// (In two steps for the desires, game/13b-desires.js: findDrill finds a dummy or a post and its way, startDrill goes there.)
+function tryDrill(c){ const f=findDrill(c); return !!f && startDrill(c,f); }
+function findDrill(c){
+  if(c.drillCd>0){ c.drillCd--; return null; }
   c.drillCd=randInt(25,60);
-  if(c.kind==='priest' || c.category==='worker') return false;
+  if(c.kind==='priest' || c.category==='worker') return null;
   const dummies=dummySpots().filter(s=>!state.creatures.some(o=>o!==c && o.dummyTile && o.dummyTile.x===s.x && o.dummyTile.y===s.y));
   if(dummies.length && willWorkVoluntarily(c,'training') && rand()<0.5){
     const set=new Set(dummies.map(s=>s.x+','+s.y));
     const res=bfsFindBeside(c,(x,y)=>set.has(x+','+y));
-    if(res){ const nb=neighbors(res.target.x,res.target.y).find(([nx,ny])=>set.has(nx+','+ny)); if(!nb) return false; c.dummyTile={ x:nb[0], y:nb[1] }; c.path=res.path; c.state='goingToTraining'; return true; }
+    if(res){ const nb=neighbors(res.target.x,res.target.y).find(([nx,ny])=>set.has(nx+','+ny)); if(!nb) return null; return { path:res.path, target:{ x:nb[0], y:nb[1] }, dummy:true }; }
   }
   const posts=[]; roomsOfType('guardpost',1).forEach(r=>r.tiles.forEach(t=>{ if(!state.creatures.some(o=>o!==c && o.postTile && o.postTile.x===t.x && o.postTile.y===t.y)) posts.push(t); }));
   if(posts.length && willWorkVoluntarily(c,'guardpost') && rand()<0.5){
     const set=new Set(posts.map(s=>s.x+','+s.y));
     const res=bfsFind(c.x,c.y,(x,y)=>set.has(x+','+y));
-    if(res){ c.postTile={ x:res.target.x, y:res.target.y }; c.path=res.path; c.state='goingToPost'; return true; }
+    if(res) return { path:res.path, target:{ x:res.target.x, y:res.target.y }, dummy:false };
   }
-  return false;
+  return null;
+}
+function startDrill(c,f){
+  if(f.dummy){ c.dummyTile={ x:f.target.x, y:f.target.y }; c.state='goingToTraining'; }
+  else { c.postTile={ x:f.target.x, y:f.target.y }; c.state='goingToPost'; }
+  c.path=f.path; return true;
 }
 // The guard post's switch "keep creatures": the room does not dismiss its guard when a need calls; the guard stays at the post with every consequence.
 function guardKeepOn(room){ return !!(state.guardKeep && state.guardKeep[storageKey(room)]); }

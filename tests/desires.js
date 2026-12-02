@@ -1,5 +1,6 @@
 // Desires (game/13b-desires.js): the curves give the urgency they draw; a deed's weight and a kind's factor decide the order the deeds are tried in;
 // food is weighed with its way (what the rooms offer); rooms in sight are remembered, chats tell them on, a deed of an unknown room is passed over;
+// the free time is weighed with its way; boredom sends the idle strolling; antics are drawn by lot; wages owed are a need;
 // a deed that finds nothing gives way to the next; the weighing is kept (c._why) and shown by the inspector. (That the defaults are the old
 // rules was checked once with tools/golden.js; tests/determinism.js keeps the rest from drifting.)
 // Usage: NODE_PATH=$(npm root -g) node tests/desires.js
@@ -9,7 +10,7 @@ const { open, buildScene, finish }=require('./lib');
   await p.click('#menuNew'); await p.waitForTimeout(400);
   await p.evaluate(buildScene);
   const r=await p.evaluate(()=>{
-    setSpeed(0); const bad=[], keep=JSON.stringify({ deeds:TUNING.deeds, kinds:TUNING.kinds });
+    setSpeed(0); const bad=[], keep=JSON.stringify({ deeds:TUNING.deeds, kinds:TUNING.kinds, measures:TUNING.measures });
     const ork=state.creatures.find(c=>c.kind==='ork');
     // the hunger curve: a step at the threshold (eat at or below it, not above)
     ork.hunger=HUNGER_SEEK_THRESHOLD; if(urgency(ork,'hunger')!==1) bad.push('hunger at the threshold: urgency '+urgency(ork,'hunger'));
@@ -18,14 +19,38 @@ const { open, buildScene, finish }=require('./lib');
     TUNING.kinds.ork={ needs:{ hunger:{ curve:[[0,1],[1,0]] } } }; ork.hunger=HUNGER_MAX/4;
     if(Math.abs(urgency(ork,'hunger')-0.75)>1e-9) bad.push('own curve: urgency '+urgency(ork,'hunger')+' instead of 0.75');
     // the order: by weight; a kind's factor puts leisure before the arena for the ork
-    TUNING.kinds={}; TUNING.memory.on=false; const tried=[]; const real=Object.assign({},DEEDS);       // (the order, with everyone knowing every room)
+    TUNING.kinds={}; TUNING.memory.on=false; TUNING.measures.free.mode='first'; const tried=[];       // (the order, tried one by one, with everyone knowing every room)
     for(const id of TUNING.points.free) DEEDS[id]=c=>{ tried.push(id); return id==='drill'; };       // (stand-ins: only drill can be done)
-    ork.state='wandering'; decide(ork,'free');
+    ork.idle=0; ork.state='wandering'; decide(ork,'free');
     if(tried.join()!=='arena,gear,forge,smelter,drill') bad.push('order by weight (idea and research are for warlocks only): '+tried.join());
     if(!ork._why||ork._why.deed!=='drill') bad.push('the deed done is not kept: '+JSON.stringify(ork._why));
     tried.length=0; TUNING.kinds.ork={ deeds:{ leisure:4 } }; decide(ork,'free');
     if(tried[0]!=='leisure') bad.push('a kind\'s factor did not put leisure first: '+tried.join());
-    Object.assign(DEEDS,real); TUNING.memory.on=true;
+    for(const id of TUNING.points.free) delete DEEDS[id]; TUNING.kinds={}; TUNING.measures.free.mode='best';
+    // the free time weighed with the way (mode 'best'): a pastime next door over a pedestal far off, the pedestal when it is near
+    { const real={}, began=[], at={ x:ork.x, y:ork.y };
+      for(const id of TUNING.points.free){ real[id]=MEASURED[id]; MEASURED[id]={ find:()=>null, start:()=>{ began.push(id); return true; } }; }
+      const way=n=>({ path:Array.from({ length:n },()=>at), target:at });
+      MEASURED.leisure.find=()=>way(1); MEASURED.arena.find=()=>way(70); decide(ork,'free');
+      MEASURED.arena.find=()=>way(10); decide(ork,'free');
+      if(began.join()!=='leisure,arena') bad.push('free time with its way: began '+began.join()+' (leisure next door, then the arena when near)');
+      Object.assign(MEASURED,real); }
+    // boredom: no urgency at first, full after BORED_TICKS idle ticks; a bored one with nothing else to do goes strolling (and is no longer bored)
+    { ork.idle=0; if(urgency(ork,'boredom')!==0) bad.push('boredom when just busy: '+urgency(ork,'boredom'));
+      ork.idle=BORED_TICKS; if(urgency(ork,'boredom')!==1) bad.push('boredom after BORED_TICKS: '+urgency(ork,'boredom'));
+      const real={}; for(const id of TUNING.points.free) if(id!=='stroll'){ real[id]=MEASURED[id]; MEASURED[id]={ find:()=>null, start:()=>true }; }
+      ork.state='wandering'; ork.path=[]; const d=decide(ork,'free'); Object.assign(MEASURED,real);
+      if(d!=='stroll' || ork.state!=='strolling' || ork.idle) bad.push('bored with nothing to do: '+d+', '+ork.state+', idle '+ork.idle);
+      ork.state='wandering'; ork.path=[]; ork.idle=0; }
+    // the antics, drawn by lot: with all other antics weighed 0 for the ork, flexing is drawn
+    { const f={}; TUNING.points.antics.forEach(id=>{ f[id]=id==='flex'?1:0; }); TUNING.kinds.ork={ deeds:f }; TUNING.measures.antics.chance=1;
+      ork.state='wandering'; ork.path=[]; const d=decide(ork,'antics');
+      if(d!=='flex' || ork.state!=='antic') bad.push('antics by lot: '+d+', '+ork.state);
+      TUNING.kinds={}; TUNING.measures.antics.chance=ANTIC_CHANCE; ork.state='wandering'; ork.anticTimer=0; }
+    // wages owed are a need
+    { ork.owedWages=0; const s0=deedScore(ork,'wage'); ork.owedWages=5; const s1=deedScore(ork,'wage'); ork.owedWages=0;
+      if(s0!==0 || !(s1>0)) bad.push('wages owed: score '+s0+' without, '+s1+' with'); }
+    TUNING.memory.on=true;
     // memory: rooms within sight are known, far ones not; a chat tells them on; a deed of a room it knows none of is passed over
     { const a=state.creatures.find(c=>c.kind==='ork'), b=state.creatures.find(c=>c.kind==='goblin');
       const lib=computeRooms().find(r=>r.type==='library'), t0=lib.tiles[0];
@@ -46,7 +71,8 @@ const { open, buildScene, finish }=require('./lib');
         TUNING.deeds.carrion.weight=90; const k2=tryEat(); TUNING.deeds.carrion.weight=20; if(k2!=='corpse') bad.push('food: carrion weighing 90 was not chosen ('+whyLine(hungry)+')'); }
       else bad.push('no hatchery in the scene'); }
     // the inspector shows the weighing
-    TUNING.kinds={}; Object.assign(TUNING,JSON.parse(keep));
+    TUNING.kinds={}; const kept=JSON.parse(keep); Object.assign(TUNING.deeds,kept.deeds); TUNING.kinds=kept.kinds;
+    for(const id in kept.measures) Object.assign(TUNING.measures[id],kept.measures[id]);
     ork.state='wandering'; ork.hunger=HUNGER_MAX; ork.energy=ENERGY_MAX; decide(ork,'free');
     const line=whyLine(ork); if(!line.startsWith(Tr('Abwägung')+': ')) bad.push('no weighing for the inspector: '+line);
     selectCreature({ kind:'warlock', obj:ork });

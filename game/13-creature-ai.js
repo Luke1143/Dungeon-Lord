@@ -196,7 +196,7 @@ function tickCreatureNeeds(c, speed){
     return true;
   }
 
-  if(c.state==='exploring'){ stepAlong(c); if(!c.path.length) c.state='wandering'; return true; }       // looking for a room it knows none of (game/13b-desires.js)
+  if(c.state==='exploring' || c.state==='strolling'){ stepAlong(c); if(!c.path.length) c.state='wandering'; return true; }       // looking for a room it knows none of, or bored (game/13b-desires.js)
 
   if(c.state==='seekingFood'){
     stepAlong(c);
