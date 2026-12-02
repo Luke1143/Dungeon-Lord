@@ -29,20 +29,12 @@ const IMP_JOBS=[
   { id:'gem', w:8, find:imp=>findDigJob(imp,true), at:j=>j.digTile, start:(imp,j)=>{ imp.task='dig'; imp.digTile=j.digTile; imp.path=j.path; imp.state=imp.path.length?'walking':'digging'; imp.digProgress=0; return true; } }
 ];
 // how many other imps are at this kind of work near this spot
-function impCrowd(imp,id,at){ return state.imps.filter(o=>o!==imp && o.jobKind===id && o.jobAt && Math.abs(o.jobAt.x-at.x)+Math.abs(o.jobAt.y-at.y)<=IMP_CROWD_R && o.state!=='idle').length; }
-function chooseImpJob(imp){
-  let best=null, bestScore=-Infinity;
-  for(const J of IMP_JOBS){       // (heaviest first: once a kind cannot beat the best score even at no distance, the lighter ones cannot either)
-    if(J.w<=bestScore) break;
-    const j=J.find(imp); if(!j) continue;
-    const at=J.at(j); if(!at) continue;
-    const score=J.w-IMP_DIST_W*(j.path?j.path.length:0)-IMP_CROWD_W*impCrowd(imp,J.id,at);
-    if(score>bestScore){ bestScore=score; best={ J, j, at }; }
-  }
-  if(!best || !best.J.start(imp,best.j)) return false;
-  imp.jobKind=best.J.id; imp.jobAt={ x:best.at.x, y:best.at.y };
-  return true;
-}
+// the imps' work is a decision point of the desires (game/13b-desires.js): each job is a measured deed, weighed as the table says (TUNING.deeds,
+// weight w here), less its way and the imps already at that kind of work nearby (TUNING.measures.imp)
+IMP_JOBS.forEach(J=>{ TUNING.deeds[J.id]={ need:'drive', weight:J.w, only:['imp'] }; MEASURED[J.id]=J; });
+TUNING.points.imp=IMP_JOBS.map(J=>J.id);
+TUNING.measures.imp={ dist:IMP_DIST_W, crowd:IMP_CROWD_W, crowdRadius:IMP_CROWD_R, mode:'best' };
+function chooseImpJob(imp){ return !!decide(imp,'imp'); }
 // An imp without a job holds no tile (code review, December 2026): what it had reserved for its work (a wall to dig or reinforce, ground to
 // claim or build on, a pile to fetch, a hatchery to feed) is freed at once when its job ends or breaks off. Before, those reservations stayed
 // until sweepReservations found them (every 40 ticks). What it carries (a corpse, an item, a prisoner) has its own way and is left to the sweep.

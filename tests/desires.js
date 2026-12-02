@@ -28,7 +28,7 @@ const { open, buildScene, finish }=require('./lib');
     // the inspector shows the weighing
     TUNING.kinds={}; Object.assign(TUNING,JSON.parse(keep));
     ork.state='wandering'; ork.hunger=HUNGER_MAX; ork.energy=ENERGY_MAX; decide(ork,'free');
-    const line=whyLine(ork); if(!/^Abwägung: /.test(line)) bad.push('no weighing for the inspector: '+line);
+    const line=whyLine(ork); if(!line.startsWith(Tr('Abwägung')+': ')) bad.push('no weighing for the inspector: '+line);
     selectCreature({ kind:'warlock', obj:ork });
     return { bad, line };
   });

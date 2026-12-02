@@ -216,7 +216,7 @@ function selectCreature(sel){
     if((imp.level||1)>=HASTE_LEVEL) abilities.push(imp.hasteTicks>0 ? '⏩ Eile (aktiv)' : imp.hasteCooldown>0 ? '⏩ Eile (bereit in '+imp.hasteCooldown+')' : '⏩ Eile');
     if((imp.level||1)>=TELEPORT_LEVEL) abilities.push(imp.teleportCooldown>0 ? '🌀 Teleport (bereit in '+imp.teleportCooldown+')' : '🌀 Teleport');
     const abilityLine = abilities.length ? '\nFähigkeiten: '+abilities.join(' · ') : '';
-    setInspect(`${imp.name} (Imp) — ${imp.flavor}\n${statBlock(imp)}${abilityLine}\n${impActivityLabel(imp)}`);
+    setInspect(`${imp.name} (Imp) — ${imp.flavor}\n${statBlock(imp)}${abilityLine}\n${impActivityLabel(imp)}${whyPart(imp)}`);
   } else if(sel.kind==='fly'){
     const fly=sel.obj;
     setInspect(`Fliege — ernährt sich von Dreck und Unrat.\n${statBlock(fly)}\n${flyMoodLabel(fly)}\n${flyActivityLabel(fly)}${whyPart(fly)}`);

@@ -1640,4 +1640,5 @@ i18nRegister({"Thronsaal":"Throne Room",
 "heizt das Badehaus ein.":"stokes the bathhouse.",
 "badet im Badehaus":"soaks in the bathhouse",
 "Gefangen · Hunger {0}/{1} · Gemüt {2}/100 (bei 0 läuft er über; verhungert er vorher, stirbt er)":"Prisoner · hunger {0}/{1} · mood {2}/100 (at 0 he comes over; if he starves first, he dies)",
-"Abwägung":"Weighing","Essen":"Eat","Schlafen":"Sleep","Idee aufschreiben":"Write the idea down","Forschen":"Research","Ausrüstung holen":"Fetch gear","Üben und Wachen":"Drill and guard","Freizeit":"Pastime"});
+"Abwägung":"Weighing","Essen":"Eat","Schlafen":"Sleep","Idee aufschreiben":"Write the idea down","Forschen":"Research","Ausrüstung holen":"Fetch gear","Üben und Wachen":"Drill and guard","Freizeit":"Pastime",
+"Gefangenen tragen":"Carry a prisoner","Gold holen":"Fetch gold","Erz holen":"Fetch ore","Eisen holen":"Fetch iron","Erz zur Schmelze":"Ore to the smelter","Leiche tragen":"Carry a corpse","Gegenstand holen":"Fetch an item","Diamanten graben":"Dig diamonds","Weg":"way","dort":"there"});

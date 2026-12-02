@@ -33,6 +33,9 @@ const TUNING={
     drill:   { need:'drive',  weight:40 },        // training at a dummy, guarding a post
     leisure: { need:'drive',  weight:30 },        // a pastime
   },
+  // how a point weighs what it measures (mode 'best': every deed that finds a target is scored with its way and crowd, the best is done; without
+  // a measure the deeds are tried by score and the first that can be done is done); the imps' work registers here (game/17-imps.js)
+  measures:{},
   kinds:{},       // e.g. ork:{ deeds:{ arena:1.5 }, needs:{ hunger:{ curve:[...] } } }: a factor on a deed's weight, a curve of its own
 };
 // the urgency of a need for a creature: its value through the curve (no value, e.g. one who never eats: no urgency)
@@ -53,6 +56,8 @@ function deedScore(c,id){
 // a decision: the deeds of the point by score, the first that can be done is done. Returns the deed done (or 'held', a deed that holds the
 // creature without doing anything this tick), else null. The weighing is kept on the creature (c._why) for the inspector.
 function decide(c,pointId){
+  const M=TUNING.measures[pointId];
+  if(M && M.mode==='best') return decideBest(c,pointId,M);
   const ids=TUNING.points[pointId], scored=[];
   for(let i=0;i<ids.length;i++){ const s=deedScore(c,ids[i]); if(s>0) scored.push([ids[i],s,i]); }
   scored.sort((a,b)=>b[1]-a[1]||a[2]-b[2]);
@@ -64,6 +69,31 @@ function decide(c,pointId){
   }
   if(scored.length) c._why={ tick:state.tickCount, point:pointId, deed:null, tried };
   return null;
+}
+// The deeds that measure: find(c) gives a target and its way (or null), at(found) the tile, start(c,found) begins the deed. Each one found is scored
+// with its way and the others already at that deed nearby; the best is begun. (The imps' work, as chooseImpJob weighed it before; the deeds are
+// asked from the highest weight down, and once a weight cannot beat the best score even with no way, the lighter ones are not asked.)
+const MEASURED={};
+function crowdAt(c,id,at,r){ return state.imps.filter(o=>o!==c && o.jobKind===id && o.jobAt && Math.abs(o.jobAt.x-at.x)+Math.abs(o.jobAt.y-at.y)<=r && o.state!=='idle').length; }
+function decideBest(c,pointId,M){
+  const ids=TUNING.points[pointId], order=[];
+  for(let i=0;i<ids.length;i++){ const s=deedScore(c,ids[i]); if(s>0) order.push([ids[i],s,i]); }
+  order.sort((a,b)=>b[1]-a[1]||a[2]-b[2]);
+  let best=null, bestScore=-Infinity; const tried=[];
+  for(const [id,base] of order){
+    if(base<=bestScore) break;
+    const D=MEASURED[id], found=D.find(c); if(!found) continue;
+    const at=D.at(found); if(!at) continue;
+    const way=found.path?found.path.length:0, crowd=crowdAt(c,id,at,M.crowdRadius);
+    const score=base-M.dist*way-M.crowd*crowd;
+    tried.push([id,Math.round(score*100)/100,'-',way,crowd]);
+    if(score>bestScore){ bestScore=score; best={ id, found, at, k:tried.length-1 }; }
+  }
+  if(!best || !MEASURED[best.id].start(c,best.found)){ if(tried.length) c._why={ tick:state.tickCount, point:pointId, deed:null, tried }; return null; }
+  tried[best.k][2]='done';
+  c.jobKind=best.id; c.jobAt={ x:best.at.x, y:best.at.y };
+  c._why={ tick:state.tickCount, point:pointId, deed:best.id, tried };
+  return best.id;
 }
 // What each deed does: try it, and say whether it was done (true), holds the creature this tick ('held'), or found nothing (false).
 const DEEDS={
@@ -116,10 +146,12 @@ const DEEDS={
   leisure:c=> tryLeisure(c, WARLOCK_SPEED),
 };
 // the weighing as a line for the inspector: "Arena 80 · Freizeit 30 ✓"
-const DEED_LABELS={ eat:'Essen', sleep:'Schlafen', idea:'Idee aufschreiben', research:'Forschen', arena:'Arena', gear:'Ausrüstung holen', forge:'Schmiede', smelter:'Schmelze', drill:'Üben und Wachen', leisure:'Freizeit' };
+const DEED_LABELS={ eat:'Essen', sleep:'Schlafen', idea:'Idee aufschreiben', research:'Forschen', arena:'Arena', gear:'Ausrüstung holen', forge:'Schmiede', smelter:'Schmelze', drill:'Üben und Wachen', leisure:'Freizeit',
+  prisoner:'Gefangenen tragen', gold:'Gold holen', dig:'Graben', build:'Bauen', bridge:'Brücke bauen', ore:'Erz holen', iron:'Eisen holen', smelt:'Erz zur Schmelze', claim:'Erobern', corpse:'Leiche tragen', item:'Gegenstand holen', reinforce:'Verstärken', gem:'Diamanten graben' };
 // the line with a line break before it, or nothing (for the inspector's texts)
 const whyPart=c=>{ const l=whyLine(c); return l?'\n'+l:''; };
 function whyLine(c){
   const w=c._why; if(!w || state.tickCount-w.tick>200) return '';
-  return 'Abwägung: '+w.tried.map(([id,s,r])=>(DEED_LABELS[id]||id)+' '+s+(r==='done'?' ✓':'')).join(' · ');
+  // (translated piece by piece: the whole line fits no pattern of the dictionary)
+  return Tr('Abwägung')+': '+w.tried.map(([id,s,r,way,crowd])=>Tr(DEED_LABELS[id]||id)+' '+s+(way!==undefined?' ('+Tr('Weg')+' '+way+(crowd?', '+crowd+' '+Tr('dort'):'')+')':'')+(r==='done'?' ✓':'')).join(' · ');
 }
