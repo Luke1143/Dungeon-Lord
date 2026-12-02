@@ -3,7 +3,8 @@
 function neighbors(x,y){
   return [[x+1,y],[x-1,y],[x,y+1],[x,y-1]].filter(([nx,ny])=>nx>=0&&nx<WORLD_COLS&&ny>=0&&ny<WORLD_ROWS);
 }
-function isWalkable(x,y){ const t=state.grid[y][x]; return t.type==='floor' || (t.type==='water' && (!t.lava || t.room==='bridge')); }   // lava stops everyone but a bridge
+const walkableTile=t=> t.type==='floor' || (t.type==='water' && (!t.lava || t.room==='bridge'));       // lava stops everyone but a bridge
+function isWalkable(x,y){ return walkableTile(state.grid[y][x]); }
 function isDiggable(t){ return t.type==='rock' && !(t.reinforced && t.wallOwner==='good'); }       // the good side's own reinforced walls are not the player's to mark
 // ===== Fog of war =====
 // Everything starts black. Conquered ground (radius 2) and the player's own units (radius 3) light up what is around them;
@@ -57,30 +58,42 @@ const disguised=(x,y)=>{ const t=state.grid[y][x]; return isHidden(x,y) || (!fog
 // a tile of a cave nobody has found yet (its floor or its water)
 const hiddenCave=(x,y)=>inBounds(x,y)&&(state.grid[y][x].type==='floor'||state.grid[y][x].type==='water')&&isHidden(x,y);
 
+// The search for the nearest tile that passes a test, and the way there (breadth first, four neighbours in the order of neighbors(): right, left,
+// down, up). Flat indices and typed arrays reused from call to call instead of "x,y" strings, a Set and an object (code review, December 2026:
+// the search was a third of a tick); a search started inside a test gets buffers of its own. The same tiles in the same order as before.
+const BFS_BUF=[];
+let bfsDepth=0;
 function bfsFind(sx,sy,targetTest,opts){
   const avoidWater = opts && opts.avoidWater, fly = opts && opts.fly;
-  const passable=(x,y)=> (isWalkable(x,y) || (fly && state.grid[y][x].type==='water')) && !(avoidWater && state.grid[y][x].type==='water');   // flyers cross water and lava
   if(!isWalkable(sx,sy) && !fly) return null;
   if(targetTest(sx,sy)) return { target:{x:sx,y:sy}, path:[] };
-  const startKey=sx+','+sy;
-  const visited=new Set([startKey]);
-  const queue=[[sx,sy]];
-  const cameFrom={};
-  for(let qi=0; qi<queue.length; qi++){
-    const [x,y]=queue[qi];
-    for(const [nx,ny] of neighbors(x,y)){
-      const key=nx+','+ny;
-      if(!visited.has(key) && passable(nx,ny)){
-        visited.add(key); cameFrom[key]=x+','+y;
+  const W=WORLD_COLS, H=WORLD_ROWS, N=W*H, g=state.grid;
+  let B=BFS_BUF[bfsDepth];
+  if(!B || B.mark.length!==N){ B=BFS_BUF[bfsDepth]={ mark:new Uint32Array(N), from:new Int32Array(N), queue:new Int32Array(N), stamp:0 }; }
+  if(++B.stamp>=0xFFFFFFFF){ B.mark.fill(0); B.stamp=1; }
+  const mark=B.mark, from=B.from, queue=B.queue, stamp=B.stamp;
+  const passable=(x,y)=>{ const t=g[y][x]; return (walkableTile(t) || (fly && t.type==='water')) && !(avoidWater && t.type==='water'); };   // flyers cross water and lava
+  const start=sy*W+sx; mark[start]=stamp;
+  let head=0, tail=0; queue[tail++]=start;
+  bfsDepth++;
+  try{
+    while(head<tail){
+      const k=queue[head++], x=k%W, y=(k-x)/W;
+      for(let d=0;d<4;d++){
+        const nx= d===0 ? x+1 : d===1 ? x-1 : x, ny= d===2 ? y+1 : d===3 ? y-1 : y;
+        if(nx<0||nx>=W||ny<0||ny>=H) continue;
+        const nk=ny*W+nx;
+        if(mark[nk]===stamp || !passable(nx,ny)) continue;
+        mark[nk]=stamp; from[nk]=k;
         if(targetTest(nx,ny)){
-          const path=[]; let cur=key;
-          while(cur!==startKey){ const [cx,cy]=cur.split(',').map(Number); path.unshift({x:cx,y:cy}); cur=cameFrom[cur]; }
+          const path=[]; for(let c=nk; c!==start; c=from[c]){ const cx=c%W; path.push({ x:cx, y:(c-cx)/W }); }
+          path.reverse();
           return { target:{x:nx,y:ny}, path };
         }
-        queue.push([nx,ny]);
+        queue[tail++]=nk;
       }
     }
-  }
+  } finally { bfsDepth--; }
   return null;
 }
 

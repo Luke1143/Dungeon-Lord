@@ -2,6 +2,9 @@
 
 Newest version on top.
 
+## December 2026 - Code review, stage 4 (begun): speed
+- `bfsFind` (game/10-map.js) searches with flat indices and typed arrays reused from call to call (a search inside a test gets its own), in the same order as before (golden: the same bit for bit). `walkableTile(t)` is the one rule for a walkable tile. A tick of the test scene: 44 ms when the review began, 11 ms now.
+
 ## December 2026 - Code review, stage 3: tables instead of branches
 - **Golden runs** (`tools/golden.js record|compare`): fixed scenarios with fixed seeds, each in a fresh page, their end state compared after a change; every step below was confirmed the same bit for bit (twice).
 - `createCreature(kind,x,y,{id})` is the one maker (the bodies `needsBody`, `wageBody`; the `…At` variants are gone; `arenaMake` calls it). `BRAINS`/`brainOf` (game/13) replace the if-chain of `tickCreatureOnce`, each kind has `SPECIES[kind].brain`. `RECIPES` (game/07): each entry offers (`offer`: undefined, null or the cost) and does (`done`, `first`, sound, effect); `DIG` for both diggers. `TIMED_EFFECTS` counts the lasting effects down. `resetImp` frees the imp's reserved tiles at once (`releaseImpTiles`).
