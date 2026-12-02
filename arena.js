@@ -39,13 +39,7 @@ async function arenaLoadSetup(){ try{ const r=await window.storage.get(ARENA_STO
 
 // ---- building a match ----
 function arenaHash(s){ let h=2166136261; for(const ch of String(s)){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; }
-function arenaMake(kind,x,y){
-  if(kind==='warlock') return createWarlock(x,y);
-  if(kind==='hound') return createHound(x,y);
-  if(kind==='beetle') return createBeetle(x,y);
-  if(HORDE_KINDS.has(kind)||BEAST_KINDS.has(kind)) return createHorde(kind,x,y);
-  return createHero(kind,x,y);
-}
+function arenaMake(kind,x,y){ return createCreature(kind,x,y); }       // (the arena offers no flies: arenaKinds)
 // the look of each piece (blade shape, helm style ...) follows from the entry's seed, so a re-roll of the seed re-rolls the look
 function arenaSeedGear(items,g,i){ if(g.seed!==undefined) items.forEach((it,k)=>{ it.s=arenaHash(g.seed+':'+(i|0)+':'+k); }); return items; }
 function arenaGear(c,g,i){

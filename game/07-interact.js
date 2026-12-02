@@ -34,43 +34,65 @@ function tileWork(t, job, cost){
 
 function clearTileWork(t){ t.work=null; }
 
-// Welches Rezept bietet diese Kachel diesem Akteur? Immer genau eines oder keines.
+// The recipes of the tiles as a table (godhand: "recipes belong to the target"; code review, December 2026: two if-chains before, one for the offer and
+// one for what is done). A tile offers an actor exactly one recipe or none: the entries are asked in order; `offer` answers undefined (not mine,
+// ask the next), null (nothing to do here, ask no further) or the work it costs. `done` is what happens when the work is spent, after the sound and
+// the effect; `first` what happens before them. A new thing to do with a tile is a new entry.
+const ownedFloorNext=(x,y)=>neighbors(x,y).some(([nx,ny])=>state.grid[ny][nx].type==='floor' && state.grid[ny][nx].owned);
+const RECIPES=[
+  { id:'take', offer:(a,t)=> t.type==='floor'&&t.pelt ? (a.faction==='good'?null:24) : undefined,       // anybody on the player's side may lift the pelt
+    done:(a,t,x,y)=>{ t.pelt=false; state.war.peltTaken=true; bossAlarm(`Das Löwenfell ist fort! {0} brüllt auf, und nun kann man ihn verwunden.`, x, y); for(let i=0;i<3;i++) emitFx('claim', x, y); }, early:true },
+  { id:'pull', offer:(a,t)=> t.type==='floor'&&t.sword ? ((a.level>=5||a.isBoss)?24:null) : undefined,       // only the worthy can draw it
+    done:(a,t,x,y)=>{ t.sword=false; state.war.swordPulled=true; bossAlarm(`Excalibur ist gezogen! {0} jagt die Frevler.`, x, y); for(let i=0;i<3;i++) emitFx('claim', x, y); }, early:true },
+  { id:'build', offer:(a,t)=> t.type==='floor'&&t.queuedRoom&&!t.room&&t.owned ? WORK_COST.build : undefined, sound:'build', fx:()=>['build'],
+    done:(a,t,x,y)=>{ t.room=t.queuedRoom; t.queuedRoom=null; t.reserved=null; roomsChanged();
+      if(!state.grid.some(row=>row.some(rt=>rt.queuedRoom))) logEvent('Der Bau eurer Räume wurde abgeschlossen.', x, y); } },
+  { id:'claim', offer:(a,t,x,y)=> t.type!=='floor' ? undefined : (!t.owned&&ownedFloorNext(x,y) ? WORK_COST.claim : null), sound:'claim', fx:()=>['claim'],
+    done:(a,t,x,y,quiet)=>{ const wasEntrance=t.room==='entrance';
+      t.owned=true; t.enemy=false; t.reserved=null;
+      if(t.relic) claimRelic(t,x,y);
+      if(t.goodRoom){ if(state.war.takenTiles) state.war.takenTiles[x+','+y]=t.goodRoom; t.room=t.goodRoom; t.goodRoom=null; roomsChanged(); if(!quiet) logEvent('Ein Raum der Gegner gehört nun euch.', x, y); }   // conquered structures switch to the player
+      if(wasEntrance && entranceFullyClaimed()) logEvent('Ihr habt den Eingang erobert.', x, y); } },
+  { id:'bridge', offer:(a,t)=> t.type==='water'&&t.queuedRoom==='bridge' ? WORK_COST.build : undefined, sound:'build', fx:()=>['build'],
+    done:(a,t,x,y)=>{ t.type='floor'; t.owned=true; t.room='bridge'; t.queuedRoom=null; t.reserved=null; t.natural=false; roomsChanged(); logEvent('Ein Stück Brücke wurde fertiggestellt.', x, y); } },
+  // rock: heroes tunnel through plain rock; a reinforced wall holds against them, as in the original game: it only falls back to rock when no
+  // ground of its owner touches it any more (decayReinforcedWalls); its own walls (a fortress) it may open
+  { id:'dig', offer:(a,t)=> isDiggable(t)&&a.faction==='good' ? ((t.gem || t.reinforced&&t.wallOwner!=='good') ? null : WORK_COST.rock*(t.reinforced?2:1)) : undefined, dig:true },
+  // the player's side: the mark decides between digging out and reinforcing; reinforced walls hold twice as much
+  { id:'dig', offer:(a,t)=> isDiggable(t)&&t.marked ? WORK_COST.rock*(t.reinforced?2:1)*(t.root?2:1) : undefined, dig:true },
+  { id:'reinforce', offer:(a,t,x,y)=> isDiggable(t) ? (!t.reinforced&&!t.root&&ownedFloorNext(x,y) ? WORK_COST.reinforce : null) : undefined,
+    done:(a,t,x,y)=>{ t.reinforced=true; t.reserved=null; if(!anyReinforceableExists()) logEvent('Das Dungeon wurde nun vollständig verstärkt.', x, y); } },
+];
+// what digging does (both entries 'dig'): a root of the world tree is cut first; then the rock opens (a diamond field only gives gold, it never runs dry)
+const DIG={ sound:'break', fx:t=>['dig',{ color: t.root?'#6a4426':(t.gold?'#d4af37':(t.gem?'#9a6ad0':wallBaseSpec(t).color)) }],
+  first:(a,t,x,y)=>{ if(!t.root) return;
+    t.root=false; state.war.roots=(state.war.roots||0)+1;
+    const boss=state.creatures.find(c=>c.isBoss&&c.faction==='good');
+    if(boss && !boss.alert){ boss.alert=true; logEvent(`${boss.name} spürt den Frevel an seinen Wurzeln und jagt eure Diener!`, boss.x, boss.y); }
+    logEvent(`Eine Wurzel des Weltenbaums wurde durchtrennt (${state.war.roots}/${state.war.rootsTotal||8}).`, x, y);
+    if(state.keep) keepOnRootCut();
+    else if(state.war.spawnAt==='grove' && !state.war.over) spawnSortie(2, 'Oberon schickt Krieger, um die Wurzeln zu rächen!');
+    for(let i=0;i<2;i++) emitFx('claim', x, y); },
+  done:(a,t,x,y)=>{
+    if(t.gem){ const firstTime=!t.gemRevealed; t.gemRevealed=true; dropGold(a.x, a.y, 1);
+      if(firstTime) logEvent('Ihr habt ein Diamantenfeld freigelegt - eine unerschoepfliche Goldquelle!', x, y); return; }
+    const hadGold=t.gold, hadOre=t.ore;
+    t.type='floor'; t.gold=false; t.ore=false; t.marked=false; t.reserved=null; t.owned=false; t.reinforced=false;
+    t.enemy = a.faction==='good';   // ground dug by heroes is theirs
+    t.dugBy = factionOf(a);       // (the player's own tunnels count as home even where they cannot be claimed, e.g. beyond water: nearHome)
+    if(hadGold) t.goldPile=t.crystal?2:1;
+    if(hadOre) t.orePile=1;
+    if(!state.grid.some(row=>row.some(rt=>rt.marked)) && a.faction!=='good') logEvent('Alle Grabaufgaben abgeschlossen.', x, y);
+    const cave=neighbors(x,y).find(([nx,ny])=>hiddenCave(nx,ny));
+    if(cave){ const wet=markCaveDiscovered(cave[0], cave[1]);
+      if(factionOf(a)!=='good') logEvent(wet?'Höhle entdeckt: ihr seid in einen Hohlraum mit Wasser durchgebrochen.':'Höhle entdeckt: ihr seid in einen Hohlraum durchgebrochen.', x, y); } } };
+// the good side's boss hears of it (the pelt, the sword): it wakes and may be hurt; {0} in the text is its name
+function bossAlarm(text,x,y){ const boss=state.creatures.find(c=>c.isBoss&&c.faction==='good'); if(boss){ boss.alert=true; logEvent(text.replace('{0}',boss.name), x, y); } }
+// which recipe this tile offers this actor: exactly one or none
 function recipeFor(actor, x, y){
   if(x<0||x>=WORLD_COLS||y<0||y>=WORLD_ROWS) return null;
   const t=state.grid[y][x];
-
-  // Boden: Bauauftrag hat Vorrang, sonst Erobern
-  if(t.type==='floor'){
-    if(t.pelt) return actor.faction==='good' ? null : { id:'take', cost:24, range:1 };          // anybody on the player's side may lift the pelt
-    if(t.sword) return (actor.level>=5 || actor.isBoss) ? { id:'pull', cost:24, range:1 } : null;   // only the worthy can draw it
-    if(t.queuedRoom && !t.room && t.owned) return { id:'build', cost:WORK_COST.build, range:1 };
-    if(!t.owned && neighbors(x,y).some(([nx,ny])=> state.grid[ny][nx].type==='floor' && state.grid[ny][nx].owned)){
-      return { id:'claim', cost:WORK_COST.claim, range:1 };
-    }
-    return null;
-  }
-
-  // Wasser mit Brueckenauftrag
-  if(t.type==='water' && t.queuedRoom==='bridge'){
-    return { id:'bridge', cost:WORK_COST.build, range:1 };
-  }
-
-  // Gestein: die Markierung entscheidet zwischen Abbauen und Verstaerken
-  if(isDiggable(t)){
-    // Verstaerkte Waende halten doppelt so viel aus
-    if(actor.faction==='good'){
-      if(t.gem) return null;
-      // Heroes tunnel through plain rock. A reinforced wall holds against them, as in the original game: it only falls back to rock when no ground
-      // of its owner touches it any more (decayReinforcedWalls); its own walls (a fortress) it may open
-      if(t.reinforced && t.wallOwner!=='good') return null;
-      return { id:'dig', cost:WORK_COST.rock*(t.reinforced?2:1), range:1 };
-    }
-    if(t.marked) return { id:'dig', cost:WORK_COST.rock*(t.reinforced?2:1)*(t.root?2:1), range:1 };
-    if(!t.reinforced && !t.root && neighbors(x,y).some(([nx,ny])=> state.grid[ny][nx].type==='floor' && state.grid[ny][nx].owned)){
-      return { id:'reinforce', cost:WORK_COST.reinforce, range:1 };
-    }
-    return null;
-  }
+  for(const R of RECIPES){ const cost=R.offer(actor,t,x,y); if(cost===undefined) continue; return cost===null ? null : { id:R.id, cost, range:1 }; }
   return null;
 }
 
@@ -118,83 +140,13 @@ function enemyRoomTiles(x,y){
   return out.sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
 }
 function applyRecipe(actor, rec, x, y, quiet){
-  const t=state.grid[y][x];
-  if(rec.id==='take'){
-    t.pelt=false; state.war.peltTaken=true;
-    const boss=state.creatures.find(c=>c.isBoss&&c.faction==='good');
-    if(boss){ boss.alert=true; logEvent(`Das Löwenfell ist fort! ${boss.name} brüllt auf, und nun kann man ihn verwunden.`, x, y); }
-    for(let i=0;i<3;i++) emitFx('claim', x, y);
-  }
-  if(rec.id==='pull'){
-    t.sword=false; state.war.swordPulled=true;
-    const boss=state.creatures.find(c=>c.isBoss&&c.faction==='good');
-    if(boss){ boss.alert=true; logEvent(`Excalibur ist gezogen! ${boss.name} jagt die Frevler.`, x, y); }
-    for(let i=0;i<3;i++) emitFx('claim', x, y);
-  }
-  if(rec.id==='dig' && t.root){
-    t.root=false; state.war.roots=(state.war.roots||0)+1;
-    const boss=state.creatures.find(c=>c.isBoss&&c.faction==='good');
-    if(boss && !boss.alert){ boss.alert=true; logEvent(`${boss.name} spürt den Frevel an seinen Wurzeln und jagt eure Diener!`, boss.x, boss.y); }
-    logEvent(`Eine Wurzel des Weltenbaums wurde durchtrennt (${state.war.roots}/${state.war.rootsTotal||8}).`, x, y);
-    if(state.keep) keepOnRootCut();
-    else if(state.war.spawnAt==='grove' && !state.war.over) spawnSortie(2, 'Oberon schickt Krieger, um die Wurzeln zu rächen!');
-    for(let i=0;i<2;i++) emitFx('claim', x, y);
-  }
-  if(typeof SFX!=='undefined') SFX.play(rec.id==='dig'?'break':rec.id==='claim'?'claim':(rec.id==='build'||rec.id==='bridge')?'build':'tap',{ x, y });
-  if(rec.id==='dig') emitFx('dig', x, y, { color: t.root?'#6a4426':(t.gold?'#d4af37':(t.gem?'#9a6ad0':wallBaseSpec(t).color)) });
-  else if(rec.id==='claim') emitFx('claim', x, y);
-  else if(rec.id==='build'||rec.id==='bridge') emitFx('build', x, y);
-  if(rec.id==='dig'){
-    if(t.gem){
-      const firstTime=!t.gemRevealed;
-      t.gemRevealed=true;
-      dropGold(actor.x, actor.y, 1);
-      if(firstTime) logEvent('Ihr habt ein Diamantenfeld freigelegt - eine unerschoepfliche Goldquelle!', x, y);
-      return;
-    }
-    const hadGold=t.gold, hadOre=t.ore;
-    t.type='floor'; t.gold=false; t.ore=false; t.marked=false; t.reserved=null; t.owned=false; t.reinforced=false;
-    t.enemy = actor.faction==='good';   // ground dug by heroes is theirs
-    t.dugBy = factionOf(actor);       // (the player's own tunnels count as home even where they cannot be claimed, e.g. beyond water: nearHome)
-    if(hadGold) t.goldPile=t.crystal?2:1;
-    if(hadOre) t.orePile=1;
-
-    let anyMarked=false;
-    digCheck: for(const row of state.grid){ for(const rt of row){ if(rt.marked){ anyMarked=true; break digCheck; } } }
-    if(!anyMarked && actor.faction!=='good') logEvent('Alle Grabaufgaben abgeschlossen.', x, y);
-
-    const cave=neighbors(x,y).find(([nx,ny])=>hiddenCave(nx,ny));
-    if(cave){
-      const wet=markCaveDiscovered(cave[0], cave[1]);
-      if(factionOf(actor)!=='good') logEvent(wet?'Höhle entdeckt: ihr seid in einen Hohlraum mit Wasser durchgebrochen.':'Höhle entdeckt: ihr seid in einen Hohlraum durchgebrochen.', x, y);
-    }
-    return;
-  }
-  if(rec.id==='reinforce'){
-    t.reinforced=true; t.reserved=null;
-    if(!anyReinforceableExists()) logEvent('Das Dungeon wurde nun vollständig verstärkt.', x, y);
-    return;
-  }
-  if(rec.id==='claim'){
-    const wasEntrance=t.room==='entrance';
-    t.owned=true; t.enemy=false; t.reserved=null;
-    if(t.relic) claimRelic(t,x,y);
-    if(t.goodRoom){ if(state.war.takenTiles) state.war.takenTiles[x+','+y]=t.goodRoom; t.room=t.goodRoom; t.goodRoom=null; roomsChanged(); if(!quiet) logEvent('Ein Raum der Gegner gehört nun euch.', x, y); }   // conquered structures switch to the player's skin
-    if(wasEntrance && entranceFullyClaimed()) logEvent('Ihr habt den Eingang erobert.', x, y);
-    return;
-  }
-  if(rec.id==='build'){
-    t.room=t.queuedRoom; t.queuedRoom=null; t.reserved=null; roomsChanged();
-    let anyQueued=false;
-    buildCheck: for(const row of state.grid){ for(const rt of row){ if(rt.queuedRoom){ anyQueued=true; break buildCheck; } } }
-    if(!anyQueued) logEvent('Der Bau eurer Räume wurde abgeschlossen.', x, y);
-    return;
-  }
-  if(rec.id==='bridge'){
-    t.type='floor'; t.owned=true; t.room='bridge'; t.queuedRoom=null; t.reserved=null; t.natural=false; roomsChanged();
-    logEvent('Ein Stück Brücke wurde fertiggestellt.', x, y);
-    return;
-  }
+  const t=state.grid[y][x], R=rec.id==='dig' ? DIG : RECIPES.find(r=>r.id===rec.id);
+  if(!R) return;
+  if(R.early) R.done(actor,t,x,y,quiet);       // (the pelt and the sword: their own deed first, then the tap)
+  if(R.first) R.first(actor,t,x,y);
+  if(typeof SFX!=='undefined') SFX.play(R.sound||'tap',{ x, y });
+  if(R.fx){ const [kind,opts]=R.fx(t); emitFx(kind, x, y, opts); }
+  if(!R.early && R.done) R.done(actor,t,x,y,quiet);
 }
 
 // Ein Schwung: wuerfelt Erfolg, vergibt bei Treffer Erfahrung.

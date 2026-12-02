@@ -3,6 +3,9 @@
 const { chromium }=require('playwright'); const path=require('path'), fs=require('fs');
 const GAME=process.env.GAME||path.resolve(__dirname,'..');
 const OUT=process.env.OUT||path.join(__dirname,'out');
+// the world every test plays in (the menu's seed field): a fixed one, so that a test that fails fails again the same way (the simulation is
+// deterministic); SEED=... picks another world, to try a test in more of them
+const SEED=process.env.SEED||'Testwelt';
 const GL_ARGS=['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'];   // WebGL without a GPU, for the 3D view
 
 // a browser with one page on the main menu; errs collects page errors and console errors
@@ -11,6 +14,7 @@ async function open(opts={}){
   const page=await (await browser.newContext({ viewport:opts.viewport||{ width:1440, height:900 }, deviceScaleFactor:opts.scale||1 })).newPage();
   const errs=[]; page.on('pageerror',e=>errs.push('page: '+e.message)); page.on('console',m=>{ if(m.type()==='error') errs.push('console: '+m.text().slice(0,200)); });
   await page.goto('file://'+GAME+'/index.html?dev'); await page.waitForTimeout(800);
+  await page.evaluate(s=>{ const el=document.getElementById('seedInput'); if(el) el.value=s; }, SEED);
   return { browser, page, errs };
 }
 function shot(page,name,clip){ fs.mkdirSync(OUT,{ recursive:true }); const file=path.join(OUT,name+'.png'); return page.screenshot(clip?{ path:file, clip }:{ path:file }).then(()=>file); }
@@ -26,8 +30,11 @@ function buildScene(){
   carve(cx,Math.min(cy,Y),cx,Math.max(cy,Y),null);
   carve(X,Y-1,X+22,Y+1,null); carve(X+1,Y-6,X+6,Y-2,'dormitory'); carve(X+9,Y-6,X+14,Y-2,'hatchery'); carve(X+1,Y+2,X+6,Y+6,'storage'); carve(X+9,Y+2,X+14,Y+6,'forge'); carve(X+17,Y-5,X+22,Y+5,'library'); carve(X+17,Y+6,X+22,Y+10,'smelter');
   state.creatures=state.creatures.filter(c=>c.faction!=='neutral');       // the place's neutral beasts would draw the scene's creatures into fights
-  ['ork','ork','goblin','troll','darkelf','vampire','spider','lizard','skeleton','demon'].forEach((k,i)=>state.creatures.push(createHorde(k,X+2+i*2,Y)));
-  state.creatures.push(createWarlock(X+18,Y));
+  // each on a walkable tile of the corridor (the corridor keeps the bedrock it crosses: a creature put into it stood in the wall for ever, found when
+  // the tavern test failed in some worlds)
+  const walk=(x,y)=>{ for(let d=0;d<12;d++) for(const [dx,dy] of [[d,0],[-d,0],[0,d],[0,-d]]) if(g[y+dy]&&g[y+dy][x+dx]&&isWalkable(x+dx,y+dy)) return [x+dx,y+dy]; return [x,y]; };
+  ['ork','ork','goblin','troll','darkelf','vampire','spider','lizard','skeleton','demon'].forEach((k,i)=>state.creatures.push(createHorde(k,...walk(X+2+i*2,Y))));
+  state.creatures.push(createWarlock(...walk(X+18,Y)));
   for(let i=0;i<120;i++) gameTick();
   jumpCameraTo(X+11,Y);
   return { x:X+11, y:Y, n:state.creatures.length };
@@ -41,6 +48,6 @@ function startArena(layout){
 function finish(name,errs,extraFail){
   const fail=errs.length>0||!!extraFail;
   console.log((fail?'FAIL ':'ok   ')+name+(errs.length?'\n  '+errs.slice(0,8).join('\n  '):'')+(extraFail?'\n  '+extraFail:''));
-  if(fail) process.exitCode=1;
+  if(fail){ process.exitCode=1; console.log('  (world "'+SEED+'": SEED="'+SEED+'" node tests/'+name.split(' ')[0]+'... plays it again)'); }
 }
-module.exports={ open, shot, buildScene, startArena, finish, GAME, OUT };
+module.exports={ open, shot, buildScene, startArena, finish, GAME, OUT, SEED };

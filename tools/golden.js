@@ -3,6 +3,8 @@
 // very same state. For refactoring (the same rules in a new shape); a change of the rules changes the end state on purpose.
 //   node tools/golden.js record [dir]    plays the scenarios and writes their end states to dir (default tests/out/golden)
 //   node tools/golden.js compare [dir]   plays them again and names the first difference of each
+// A difference that does not come again on a second compare is not the change's: once a scenario (place-col4) ended differently about one run in
+// four, with no change at all, and it could not be caught (December 2026, see docs/code-review.md); tests/determinism.js guards the rest.
 const { open, buildScene }=require('../tests/lib'); const fs=require('fs'), path=require('path');
 const mode=process.argv[2]||'compare', dir=process.argv[3]||path.join(__dirname,'..','tests','out','golden');
 // in the page: a scenario played to its end, its state as plain data (the save, what a creature only has for the look left out)
@@ -11,9 +13,9 @@ const SCENARIOS=[
   ...['col0','col1','col2','col3','col4'].map((c,i)=>({ name:'place-'+c, setup:'place', col:i, ticks:1500 })),       // a place of each of the first columns, played alone
 ];
 (async()=>{
-  const { browser, page:p, errs }=await open();
-  const out={};
-  for(const sc of SCENARIOS){
+  const out={}, errs=[];
+  for(const sc of SCENARIOS){       // each in a fresh page: nothing of one scenario can reach the next
+    const { browser, page:p, errs:e }=await open();
     await p.evaluate(()=>{ newCampaign('Golden'); setSpeed(0); });
     let at=null;
     if(sc.setup==='scene') at=await p.evaluate(buildScene);
@@ -24,9 +26,9 @@ const SCENARIOS=[
       for(let i=0;i<sc.ticks;i++){ gameTick(); if(state.war&&state.war.over) break; }
       return saveSnapshot();
     }, { sc, at });
-    out[sc.name]=snap;
+    out[sc.name]=snap; errs.push(...e);
+    await browser.close();
   }
-  await browser.close();
   if(errs.length){ console.log('FAIL page errors:\n  '+errs.slice(0,5).join('\n  ')); process.exitCode=1; return; }
   if(mode==='record'){
     fs.mkdirSync(dir,{ recursive:true });

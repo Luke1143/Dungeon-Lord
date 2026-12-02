@@ -19,6 +19,8 @@ Browser game. `index.html` holds the page and loads the scripts in order; the le
 - A field on a creature that is only for the look and must not be saved begins with `_` or goes into `SAVE_LOOK_FIELDS`. Everything else in `state` is saved as it is (`saveSnapshot`).
 - Where a tile's `room` is set, call `roomsChanged()` (rooms are cached, `computeRooms`/`roomAt`).
 - `?dev` in the address (every test uses it): an error stops the game instead of being played past.
+- New creatures through `createCreature` (game/08), how a kind thinks in `BRAINS` (game/13), what a tile offers and does in `RECIPES` (game/07), lasting effects in `TIMED_EFFECTS` (game/13). The simulation never reads what the drawing sets (ESLint checks).
+- A change that should not change the game (a refactor): `node tools/golden.js record` before, `compare` after (twice; a difference that does not come again is not the change's).
 
 ## Roadmap
 Gesamtbild und Ausbaustufen stehen in `docs/design.md` (zuerst lesen). Kurzfassung:

@@ -17,7 +17,7 @@ function weaponPhysics(info, p, mode){
 }
 const WEAPON_TYPICAL=new Map();
 function weaponTypical(name,mat,mode){
-  const key=name+'|'+mat; if(WEAPON_TYPICAL.has(key)) return WEAPON_TYPICAL.get(key);
+  const key=name+'|'+mat+'|'+mode; if(WEAPON_TYPICAL.has(key)) return WEAPON_TYPICAL.get(key);       // (the mode too: without it the first family asked set the typical weapon for all that share its shape, for the rest of the session)
   const info=TOOLGEN.parts(name), ph=weaponPhysics(info,{ head:0, len:Math.floor(info.lens/2), shaft:'wood', pommel:0, mat },mode);
   WEAPON_TYPICAL.set(key,ph); return ph;
 }

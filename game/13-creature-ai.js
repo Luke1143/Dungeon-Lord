@@ -1,16 +1,21 @@
 // Dungeon Lord, the level game: a creature's tick: needs, rally, bosses, own life and bonds, flies, beetles, hounds, perception, research, demolishing.
 // (Part of what was the inline script of index.html, split in order in December 2026: the files load one after another and share their names.)
+// What lasts a while on a creature, counted down each tick, and what happens when it runs out (code review, December 2026: a line each before).
+// A new lasting effect is an entry here (and whatever reads it). The stun is not here: a stunned creature loses its whole tick (tickCreature).
+const TIMED_EFFECTS=[
+  { key:'rootedTicks' },       // held by roots (cannot walk)
+  { key:'rallyTicks' },        // rallied by a war cry
+  { key:'weakTicks' },         // weakened
+  { key:'charmedTicks', end:c=>{ c.faction=c.charmedFrom||'good'; c.fightTarget=null; c.path=[]; } },       // charmed: back to its own side
+  { key:'tempDefenseTicks', end:c=>{ c.tempDefense=0; } },       // a shield wall or the like
+  { key:'hastedTicks' },       // hasted
+  { key:'rageTicks' },         // in a rage
+];
 function tickCreature(c){
   if(c.held) return;
   if(c.captive){ tickCaptive(c); return; }
   if(c.imprisoned){ tickPrisoner(c); return; }
-  if(c.rootedTicks>0) c.rootedTicks--;
-  if(c.rallyTicks>0) c.rallyTicks--;
-  if(c.weakTicks>0) c.weakTicks--;
-  if(c.charmedTicks>0 && --c.charmedTicks===0){ c.faction=c.charmedFrom||'good'; c.fightTarget=null; c.path=[]; }
-  if(c.tempDefenseTicks>0 && --c.tempDefenseTicks===0) c.tempDefense=0;
-  if(c.hastedTicks>0) c.hastedTicks--;
-  if(c.rageTicks>0) c.rageTicks--;
+  for(const T of TIMED_EFFECTS){ if(c[T.key]>0 && --c[T.key]===0 && T.end) T.end(c); }
   tickStamina(c);
   tickStatuses(c);
   if(c.stunTicks>0){ c.stunTicks--; return; }                // stunned: nothing happens this tick
@@ -30,14 +35,18 @@ function tickCreatureOnce(c){
   if(state.arena) return;          // in the arena creatures only fight
   if(c.faction==='neutral'){ tickNeutral(c); return; }       // neutral: roams and attacks everyone (combat above)
   if(tickRally(c)) return;         // a banner of its side calls it (combat above: it fights whatever it meets on the way)
-  if(c.kind==='fly') tickFly(c);
-  else if(BEAST_KINDS.has(c.kind)) tickHound(c);
-  else if(c.kind==='warlock' || HORDE_KINDS.has(c.kind) || c.corrupted) tickWarlock(c);
-  else if(c.kind==='beetle') tickBeetle(c);
-  else if(c.kind==='hound') tickHound(c);
-  else if(c.category==='hero') tickHero(c);
-  else if(c.category==='worker') keepTickWorker(c);
-  else if(c.category==='boss') tickBoss(c);
+  const brain=BRAINS[brainOf(c)]; if(brain) brain(c);
+}
+// How a creature thinks, as a table (code review, December 2026; an if-chain by kind before): its kind's brain (SPECIES[kind].brain, see
+// game/08-creature-make.js), else its category. Flies and the horde's beasts keep their own even when corrupted; any other corrupted creature
+// thinks as the horde. A new kind of mind is an entry here and a brain on its kinds.
+const BRAINS={ fly:c=>tickFly(c), beast:c=>tickHound(c), hound:c=>tickHound(c), beetle:c=>tickBeetle(c), horde:c=>tickWarlock(c),
+  hero:c=>tickHero(c), worker:c=>keepTickWorker(c), boss:c=>tickBoss(c) };
+function brainOf(c){
+  const own=(SPECIES[c.kind]||{}).brain;
+  if(own==='fly' || own==='beast') return own;
+  if(c.corrupted) return 'horde';
+  return own || c.category;
 }
 
 // Who answers a banner: a creature that wants to fight (it can fight, is no worker, keeps its courage, is not starving or worn out); not the Dungeon Lord

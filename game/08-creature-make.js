@@ -7,12 +7,13 @@ function createImp(x,y){
     name: IMP_NAMES[randInt(0,IMP_NAMES.length-1)], flavor: IMP_FLAVORS[randInt(0,IMP_FLAVORS.length-1)], hasteTicks:0, hasteCooldown:0, teleportCooldown:0 }, 'imp');
 }
 
-function createFly(x,y){
-  return applySpecies({ id: creatureIdCounter++, x, y, state:'seekingLair', path:[], claimProgress:0, lairTile:null, lairTargetTile:null, held:false,
-    hunger:HUNGER_MAX, hungerTick:0, eatProgress:0, foodTile:null, energy:ENERGY_MAX, energyTick:0, leisureId:null, leisureTimer:0 }, 'fly');
-}
+// What every creature of the dungeon has (code review, December 2026: five makers built it each on their own): a body of needs (a lair, food,
+// sleep, free time), and for those who work for a wage, the wage. A creature is applySpecies over these, its kind's own fields on top.
+const needsBody=()=>({ state:'seekingLair', path:[], claimProgress:0, lairTile:null, lairTargetTile:null, held:false,
+  hunger:HUNGER_MAX, hungerTick:0, eatProgress:0, foodTile:null, energy:ENERGY_MAX, energyTick:0, leisureId:null, leisureTimer:0 });
+const wageBody=()=>({ earnedWage:false, owedWages:0, wageTile:null, workLog:{}, lastPayslip:null });
 
-function createFlyAt(id,x,y){ const f=createFly(x,y); f.id=id; return f; }
+function createFly(x,y){ return applySpecies({ id:creatureIdCounter++, x, y, ...needsBody() }, 'fly'); }
 
 // Setzt alle Framework-Felder auf eine neue Kreatur
 // Stellt gespeicherte Framework-Werte wieder her (fehlende bleiben auf dem Wuerfelergebnis)
@@ -72,27 +73,14 @@ function inventorySlots(c){
   return base;
 }
 
-function createBeetle(x,y){
-  return applySpecies({ id: creatureIdCounter++, x, y, state:'seekingLair', path:[], claimProgress:0,
-    lairTile:null, lairTargetTile:null, held:false,
-    hunger:HUNGER_MAX, hungerTick:0, eatProgress:0, foodTile:null, energy:ENERGY_MAX, energyTick:0, leisureId:null, leisureTimer:0 }, 'beetle');
-}
-function createBeetleAt(id,x,y){ const b=createBeetle(x,y); b.id=id; return b; }
-
-function createHound(x,y){
-  return applySpecies({ id: creatureIdCounter++, x, y, state:'seekingLair', path:[], claimProgress:0,
-    lairTile:null, lairTargetTile:null, held:false,
-    hunger:HUNGER_MAX, hungerTick:0, eatProgress:0, foodTile:null, energy:ENERGY_MAX, energyTick:0, leisureId:null, leisureTimer:0 }, 'hound');
-}
-function createHoundAt(id,x,y){ const h=createHound(x,y); h.id=id; return h; }
+function createBeetle(x,y){ return applySpecies({ id:creatureIdCounter++, x, y, ...needsBody() }, 'beetle'); }
+function createHound(x,y){ return applySpecies({ id:creatureIdCounter++, x, y, ...needsBody() }, 'hound'); }
 
 const WARLOCK_NAMES=['Malachar','Vexis','Ordanus','Thessaly','Grimwold','Nefaria','Ashkarion','Morvane'];
 
 function createWarlock(x,y){
-  return applySpecies({ id: creatureIdCounter++, x, y, state:'seekingLair', path:[], claimProgress:0, lairTile:null, lairTargetTile:null, held:false,
-    hunger:HUNGER_MAX, hungerTick:0, eatProgress:0, foodTile:null, energy:ENERGY_MAX, energyTick:0, leisureId:null, leisureTimer:0,
-    earnedWage:false, owedWages:0, wageTile:null, workLog:{}, lastPayslip:null,
-    name: WARLOCK_NAMES[randInt(0,WARLOCK_NAMES.length-1)], pendingTopic:null, lookTimer:0, writeProgress:0 }, 'warlock');
+  return applySpecies({ id:creatureIdCounter++, x, y, ...needsBody(), ...wageBody(),
+    name:WARLOCK_NAMES[randInt(0,WARLOCK_NAMES.length-1)], pendingTopic:null, lookTimer:0, writeProgress:0 }, 'warlock');       // (the name is rolled before the values: the order of the draws)
 }
 
 // A boss: a strong named unit that guards a place (home). Good side = the level's boss; evil side = corrupted, fights for the player.
@@ -111,15 +99,25 @@ const HORDE_NAMES={ ork:['Gruk','Brak','Mogor','Ulzak','Dreg','Hakka'], goblin:[
   lizard:['Schuppe','Zisch','Moorfuß','Glibber','Kriech'], spider:['Webe','Achtbein','Seide','Knirps','Lauer'], brood:['Funke','Brandt','Zünd','Glut','Ruß'], darkknight:['Ser Mortain','Ser Grimm','Ser Vael','Ser Ostrik'], succubus:['Lilitha','Nyssa','Sorrel','Velvet'], demon:['Azrakul','Baal-Dor','Morzug','Ignaros'], banshee:['Klage','Wehe','Moira','Keen'], zombie:['Modrig','Fauler','Schlurfi','Matsch','Brocken'], ghost:['Hauch','Nebel','Irrlicht-Nick','Flüster'], werewolf:['Fenrir','Graufell','Lykos','Zahn'], lich:['Vorlag der Alte','Mortigan','Kelthar','Ossuar'], dragon:['Smaragdor','Glutschwinge','Vyrnax','Sengrath'] };
 const HORDE_KINDS=new Set(['ork','goblin','troll','skeleton','ghoul','priest','darkelf','vampire','darkknight','succubus','demon','banshee','zombie','ghost','werewolf','lich','dragon']);
 const BEAST_KINDS=new Set(['lizard','brood','spider']);       // beasts of the horde: they roam like hounds and take no work
+// each kind's brain (how it thinks, BRAINS in game/13-creature-ai.js); kinds without one think as their category (hero, worker, boss)
+SPECIES.fly.brain='fly'; SPECIES.beetle.brain='beetle'; SPECIES.hound.brain='hound'; SPECIES.warlock.brain='horde';
+BEAST_KINDS.forEach(k=>{ SPECIES[k].brain='beast'; }); HORDE_KINDS.forEach(k=>{ SPECIES[k].brain='horde'; });
 const HORDE_START_GEAR={ darkknight:['sword_plain','heavyArmor_plain','kite_plain'], lich:['wandIce_plain'], zombie:['sword_crude'], ork:['axe_crude'], goblin:['sword_crude'], troll:['hammer_crude'], skeleton:['sword_crude'], priest:['wandBolt_crude'], darkelf:['bow_plain'], vampire:['sword_plain'] };
 function createHorde(kind,x,y){
   const names=HORDE_NAMES[kind];
-  const c=applySpecies({ id: creatureIdCounter++, x, y, state:(SPECIES[kind].category==='undead')?'wandering':'seekingLair', path:[], claimProgress:0, lairTile:null, lairTargetTile:null, held:false,
-    hunger:HUNGER_MAX, hungerTick:0, eatProgress:0, foodTile:null, energy:ENERGY_MAX, energyTick:0, leisureId:null, leisureTimer:0,
-    earnedWage:false, owedWages:0, wageTile:null, workLog:{}, lastPayslip:null, name:names[randInt(0,names.length-1)] }, kind);
+  const c=applySpecies({ id:creatureIdCounter++, x, y, ...needsBody(), state:(SPECIES[kind].category==='undead')?'wandering':'seekingLair', ...wageBody(),
+    name:names[randInt(0,names.length-1)] }, kind);
   if(SPECIES[kind].category==='undead' || BEAST_KINDS.has(kind)){ delete c.happiness; }
   const sg=HORDE_START_GEAR[kind]; if(sg) c.inventory=sg.map(id=>({ id, q:+(0.92+rand()*0.12).toFixed(3), s:Math.floor(rand()*1e9) }));
   return c;
 }
-function createWarlockAt(id,x,y){ const w=createWarlock(x,y); w.id=id; return w; }
+// The one maker for a creature of any kind (not an imp at work: createImp; nor a boss: createBoss): the dungeon's own kinds with their bodies,
+// everyone else as the good side makes them (createHero). opts.id: an id of its own (a creature brought back from a save).
+// ('imp' here is a fighting imp, as a spell of the Ludus summons it: it is made as the good side makes its kinds.)
+function createCreature(kind,x,y,opts){
+  const c= kind==='fly' ? createFly(x,y) : kind==='warlock' ? createWarlock(x,y) : kind==='hound' ? createHound(x,y) : kind==='beetle' ? createBeetle(x,y)
+    : (HORDE_KINDS.has(kind)||BEAST_KINDS.has(kind)) ? createHorde(kind,x,y) : createHero(kind,x,y);
+  if(opts && opts.id!==undefined) c.id=opts.id;
+  return c;
+}
 

@@ -89,7 +89,7 @@ async function load(){
         level: i.level||1, xp: i.xp||0 }, 'imp'), i));
       const creatures=(data.creatures||[]).map(c=>{
         if(c.kind==='fly'){
-          const fly=restoreStats(createFlyAt(c.id, c.x, c.y), c);
+          const fly=restoreStats(createCreature('fly', c.x, c.y, { id:c.id }), c);
           if(c.hp!==undefined) fly.hp=c.hp;
           if(c.maxHp!==undefined) fly.maxHp=c.maxHp;
           if(c.level!==undefined) fly.level=c.level;
@@ -99,7 +99,7 @@ async function load(){
           return fly;
         }
         if(c.kind==='warlock'){
-          const w=restoreStats(createWarlockAt(c.id, c.x, c.y), c);
+          const w=restoreStats(createCreature('warlock', c.x, c.y, { id:c.id }), c);
           if(c.hp!==undefined) w.hp=c.hp;
           if(c.maxHp!==undefined) w.maxHp=c.maxHp;
           if(c.level!==undefined) w.level=c.level;
@@ -124,7 +124,7 @@ async function load(){
           return h;
         }
         if(c.kind==='beetle' || c.kind==='hound'){
-          const n = restoreStats(c.kind==='beetle' ? createBeetleAt(c.id,c.x,c.y) : createHoundAt(c.id,c.x,c.y), c);
+          const n = restoreStats(createCreature(c.kind, c.x, c.y, { id:c.id }), c);
           if(c.hp!==undefined) n.hp=c.hp;
           if(c.maxHp!==undefined) n.maxHp=c.maxHp;
           if(c.level!==undefined) n.level=c.level;

@@ -43,7 +43,16 @@ function chooseImpJob(imp){
   imp.jobKind=best.J.id; imp.jobAt={ x:best.at.x, y:best.at.y };
   return true;
 }
+// An imp without a job holds no tile (code review, December 2026): what it had reserved for its work (a wall to dig or reinforce, ground to
+// claim or build on, a pile to fetch, a hatchery to feed) is freed at once when its job ends or breaks off. Before, those reservations stayed
+// until sweepReservations found them (every 40 ticks). What it carries (a corpse, an item, a prisoner) has its own way and is left to the sweep.
+function releaseImpTiles(imp){
+  for(const at of [imp.digTile,imp.claimTile,imp.buildTile,imp.wallTile,imp.cargoTile,imp.targetPile,imp.feedTile]){
+    const t=at&&state.grid[at.y]&&state.grid[at.y][at.x]; if(t && t.reserved===imp.id) t.reserved=null; }
+  if(imp.feedTile){ const h=state.hatcheries[hatcheryKey(imp.feedTile.x,imp.feedTile.y)]; if(h && h.reservedBy===imp.id) h.reservedBy=null; }
+}
 function resetImp(imp){
+  releaseImpTiles(imp);
   imp.jobKind=null; imp.jobAt=null;
   imp.state='idle'; imp.task=null; imp.path=[]; imp.digTile=null; imp.wallTile=null; imp.claimTile=null; imp.buildTile=null; imp.feedTile=null; imp.corpseTile=null; imp.itemTile=null; imp.shelfTile=null; imp.cargoKind=null; imp.cargoTile=null; imp.digRequired=null; imp.digProgress=0;
   imp.targetPile=null; imp.targetStorage=null;
