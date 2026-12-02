@@ -40,7 +40,7 @@ const { open, buildScene, finish }=require('./lib');
     const play=async()=>{ if(!await load()) return null; for(let i=0;i<300;i++){ gameTick(); if(i%50===0) draw(); } return JSON.parse(saveSnapshot()); };       // (drawing between ticks must change nothing)
     const a=await play(), b=await play();
     if(!a||!b) out.push('loading failed');
-    else { const d=diff(a.state,b.state,'played'); if(d) out.push('two runs from the same save differ: '+d); }
+    else { const d=diff(a.state,b.state,'played'); if(d) out.push('two runs from the same save differ: '+Object.keys(a.state).map(k=>diff(a.state[k],b.state[k],k)).filter(Boolean).map(x=>x.slice(0,200)).join(' | ')); }
     return { out, ticks:a&&a.state.tickCount };
   }, at);
   // a tick touches no page (the page follows the simulation, flushUI): every way into the page is watched while ticks run, with a fight going on

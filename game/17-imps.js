@@ -50,9 +50,6 @@ function resetImp(imp){
 }
 
 // Gold-Stufen: 1 Muenze, 2 Geldsack, 3 Diamant
-// Gezeichnete Position (weich nachlaufend), faellt auf die logische zurueck
-function rx(e){ return e.renderX!==undefined ? e.renderX : e.x; }
-function ry(e){ return e.renderY!==undefined ? e.renderY : e.y; }
 
 const GOLD_DISPLAY_FACTOR=100; // rein kosmetisch: 1 interne Einheit = 100 angezeigtes Gold
 function gd(amount){ return (amount*GOLD_DISPLAY_FACTOR).toLocaleString(typeof LANG!=='undefined'&&LANG==='en'?'en-US':'de-DE'); }

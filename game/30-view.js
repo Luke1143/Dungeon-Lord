@@ -212,7 +212,7 @@ async function init(){
   showScreen('menu');
   setSpeed(1); setMinimap(true);
   { let on=true; try{ on=localStorage.getItem('dungeon-lord-3d')!=='0'; }catch(e){ /* storage blocked (a private window): the default stays */ } if(on) setView3d(true); else applyLook(); }       // 3D is the default view; 2D stays a choice in the options
-  tickLoop();
+  tickLoop(); requestAnimationFrame(renderLoop);       // (both start here, once every file of game/ has loaded: between two script files the browser may already draw a frame)
   setInterval(()=>{ if(dirty && screen==='level'){ dirty=false; save(); } }, 2000);
 }
 init();

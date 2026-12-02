@@ -401,7 +401,11 @@ function aimTile(c,t,spec){
 }
 function strikeDir(c,aim){
   const dx=aim.x-c.x, dy=aim.y-c.y;
-  if(!dx && !dy) return { ux:c._faceRight?1:-1, uy:0 };
+  if(!dx && !dy){       // aimed at its own tile: towards its foe, else a side of its own (it read _faceRight, which the drawing sets: a blow went
+    const t=c.fightTarget;       // left or right by when the picture was drawn, found by tests/determinism.js)
+    if(t && (t.x!==c.x || t.y!==c.y)) return strikeDir(c,{ x:t.x, y:t.y });
+    return { ux:(c.id||0)%2?1:-1, uy:0 };
+  }
   return Math.abs(dx)>=Math.abs(dy) ? { ux:sgn(dx), uy:0 } : { ux:0, uy:sgn(dy) };
 }
 // the tiles a blow covers: the line out to its reach, widened to the sides by its breadth; a wall ends the line

@@ -1,5 +1,8 @@
 // Dungeon Lord, the level game: drawing: tiles, sprites, creatures, effects, the 2D picture and what the 3D view takes from it.
 // (Part of what was the inline script of index.html, split in order in December 2026: the files load one after another and share their names.)
+// the drawn position (it follows the logical one smoothly, see updateRenderPositions), or the logical one
+function rx(e){ return e.renderX!==undefined ? e.renderX : e.x; }
+function ry(e){ return e.renderY!==undefined ? e.renderY : e.y; }
 // ===== Darstellung =====
 // Zwei Ebenen fuer alle Kreaturen: ein Gedanke ueber dem Kopf, ein Schwung auf der Kachel.
 

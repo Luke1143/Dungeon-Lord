@@ -116,7 +116,6 @@ function moodLevel(){
   if(!heroes.length) return 0;
   return state.creatures.some(c=>c.state==='fighting'||c.state==='engaging') ? 2 : 1;
 }
-requestAnimationFrame(renderLoop);
 
 // Kleine Materialvorschau: zeigt Erzhaeufchen und die eingefaerbten Barren-Stufen
 function drawMaterialPreview(){
