@@ -12,6 +12,7 @@ const TIMED_EFFECTS=[
   { key:'rageTicks' },         // in a rage
 ];
 function tickCreature(c){
+  perceive(c);       // looks around (the desires' memory, game/13b-desires.js)
   if(c.held) return;
   if(c.captive){ tickCaptive(c); return; }
   if(c.imprisoned){ tickPrisoner(c); return; }
@@ -165,7 +166,7 @@ function tickCreatureNeeds(c, speed){
       return true;
     }
     const dest=findFreeDormitoryTile(c);
-    if(!dest){ c.state='wandering'; return true; } // no free place to sleep: it goes about its own business for now
+    if(!dest){ c.state='wandering'; if(!knowsKind(c,'dormitory')) exploreStep(c); return true; }       // no free bed it knows of: it goes and looks (desires, memory) // no free place to sleep: it goes about its own business for now
     c.path=dest.path; c.lairTargetTile=dest.target;
     if(!c.path.length) c.state='claimingLair';
     return true;
@@ -194,6 +195,8 @@ function tickCreatureNeeds(c, speed){
     if(!c.path.length){ c.state='sleeping'; }
     return true;
   }
+
+  if(c.state==='exploring'){ stepAlong(c); if(!c.path.length) c.state='wandering'; return true; }       // looking for a room it knows none of (game/13b-desires.js)
 
   if(c.state==='seekingFood'){
     stepAlong(c);
@@ -280,7 +283,7 @@ function addBond(a,b,d){
 }
 function friendsOf(c){ return state.creatures.filter(o=>o!==c && !o.removed && bondOf(c,o)>=BOND_FRIEND); }
 function rivalsOf(c){ return state.creatures.filter(o=>o!==c && !o.removed && bondOf(c,o)<=BOND_RIVAL); }
-function startAntic(o,id,icon,ticks){ o.state='antic'; o.anticId=id; o.anticIcon=icon; o.anticTimer=ticks; o.path=[]; }
+function startAntic(o,id,icon,ticks){ if(id==='chat' && o.chatPartner) shareMemory(o,o.chatPartner); o.state='antic'; o.anticId=id; o.anticIcon=icon; o.anticTimer=ticks; o.path=[]; }
 function tickAntics(c){
   if(c.bonds && state.tickCount%150===(c.id%150)){ Object.keys(c.bonds).forEach(k=>{ const v=c.bonds[k]; c.bonds[k]=v>0?v-1:(v<0?v+1:0); }); }      // bonds fade without company
   if(c.state==='goingToChat' || c.state==='following'){

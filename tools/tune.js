@@ -4,6 +4,7 @@
 //   node tools/tune.js deed.arena=85 ork.arena=1.5       a deed's weight; a kind's factor on a deed
 //   node tools/tune.js need.hunger=0:1,0.6:1,0.9:0,1:0   a need's curve (value:urgency points)
 //   node tools/tune.js ork.need.hunger=0:1,0.8:0,1:0     a kind's own curve for a need
+//   node tools/tune.js memory.on=false memory.radius=6   perception and memory (TUNING.memory)
 // Options: TICKS=3000 (per scene), SCENES=scene,col0,col1 (the test dungeon of tests/lib.js, places of the first columns), WORLD=Testwelt.
 const { open, buildScene }=require('../tests/lib');
 const changes=process.argv.slice(2), TICKS=+(process.env.TICKS||3000), SCENES=(process.env.SCENES||'scene,col0,col1').split(','), WORLD=process.env.WORLD||'Testwelt';
@@ -12,7 +13,7 @@ const ACTIVITY={ eating:'eat', seekingFood:'eat', sleeping:'sleep', flyingHome:'
   goingToForge:'work', forgeWork:'work', goingToSmelter:'work', smelterWork:'work', drilling:'drill', training:'drill', guarding:'drill', goingToDrill:'drill',
   goingToArena:'arena', inArena:'arena', arenaFight:'arena', fighting:'fight', engaging:'fight', fleeing:'fight', brawling:'fight',
   headingToLibrary:'research', atLibrary:'research', seekingInspiration:'research', examining:'research', writing:'research',
-  goingToLeisure:'leisure', enjoying:'leisure', collectingWage:'wage', wandering:'idle', fetchingGear:'gear' };
+  goingToLeisure:'leisure', enjoying:'leisure', collectingWage:'wage', wandering:'idle', fetchingGear:'gear', exploring:'explore' };
 async function play(sets){
   const { browser, page:p, errs }=await open();
   const time={}, deeds={}; let samples=0;
@@ -25,6 +26,7 @@ async function play(sets){
       // the changes (TUNING is global; a fresh page each run, so nothing stays)
       for(const s of sets){ const [key,val]=s.split('='), parts=key.split('.');
         const curve=v=>v.split(',').map(p=>p.split(':').map(Number));
+        if(parts[0]==='memory') TUNING.memory[parts[1]]=val==='true'?true:val==='false'?false:+val;
         if(parts[0]==='deed') TUNING.deeds[parts[1]].weight=+val;
         else if(parts[0]==='need') TUNING.needs[parts[1]].curve=curve(val);
         else if(parts[1]==='need'){ const k=TUNING.kinds[parts[0]]||(TUNING.kinds[parts[0]]={}); (k.needs||(k.needs={}))[parts[2]]={ curve:curve(val) }; }

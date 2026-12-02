@@ -2,6 +2,12 @@
 
 Newest version on top.
 
+## December 2026 - Desires, steps 2 to 4: the imps, what rooms offer, memory, the display
+- The imps' work is the decision point `imp` (mode 'best': weight less way less crowd, as chooseImpJob did; the same bit for bit).
+- `ROOM_OFFERS`: what each room makes possible. Food is the point `food` (mode 'best'): a laid table 80, a chicken 50, carrion 20, less a point a tile.
+- Memory (`TUNING.memory`, `perceive`, `c.mem.rooms`): the horde knows the rooms it has seen or been told of in a chat; food, beds and room deeds count only known rooms; the lost go exploring (state `exploring`). Imps and heroes know all.
+- The inspector shows the weighing for imps and creatures (with way and crowd, "knows no room for it") and what a creature knows; the walk to a laid table is no longer called a walk to the hatchery.
+
 ## December 2026 - Code review, stage 6, begun: desires (a utility AI to tune)
 - `game/13b-desires.js`: needs with curves (value -> urgency), deeds with weights, decision points (`TUNING.points`), a kind's own factors and curves (`TUNING.kinds`); `decide(c, point)` tries the deeds by score and does the first that can be done. Used where a free creature eats or sleeps (`tickCreatureNeeds`) and where the horde chooses its free time (`tickWarlock`). The defaults are the old thresholds and order: the same bit for bit (golden).
 - The inspector shows the weighing (`c._why`, `whyLine`); `tools/tune.js` measures how the horde spends its time with changed numbers; `tests/desires.js`; the guide is `docs/desires.md`.

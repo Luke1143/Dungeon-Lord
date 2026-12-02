@@ -15,10 +15,11 @@ const TUNING={
     hunger:{ value:c=>c.needsFood ? c.hunger/HUNGER_MAX : NaN, curve:[[0,1],[HUNGER_SEEK_THRESHOLD/HUNGER_MAX,1],[HUNGER_SEEK_THRESHOLD/HUNGER_MAX+DESIRE_STEP,0],[1,0]] },
     sleep: { value:c=>c.energy/ENERGY_MAX, curve:[[0,1],[ENERGY_SEEK_THRESHOLD/ENERGY_MAX,1],[ENERGY_SEEK_THRESHOLD/ENERGY_MAX+DESIRE_STEP,0],[1,0]] },
     drive: { value:()=>1, curve:[[0,1],[1,1]] },       // what a creature does of its own accord when nothing presses (its work, its pastimes)
+    lost:  { value:c=>isLost(c)?0:1, curve:[[0,1],[1,0]] },       // hungry or tired and knowing no room for it (the memory)
   },
   // the decision points and their deeds, best first (the order counts where scores are equal)
   points:{
-    needs:['eat','sleep'],                                                                  // a free, awake creature (tickCreatureNeeds)
+    needs:['eat','sleep','explore'],                                                                  // a free, awake creature (tickCreatureNeeds)
     food:['meal','chicken','carrion'],                                                       // what a hungry one eats: what the rooms offer (ROOM_OFFERS), and corpses
     free:['idea','research','arena','gear','forge','smelter','drill','leisure'],          // the horde when nothing else holds it (tickWarlock)
   },
@@ -28,6 +29,7 @@ const TUNING={
     chicken: { need:'hunger', weight:50 },        // a chicken from a hatchery
     carrion: { need:'hunger', weight:20 },        // a corpse, when nothing better is near (not 'corpse': that is the imps' hauling)
     sleep:   { need:'sleep',  weight:1 },
+    explore: { need:'lost',   weight:0.5 },       // hungry or tired and knowing no room for it: go and look
     idea:    { need:'drive',  weight:100, only:['warlock'] },       // a warlock with an idea goes to write it down (only: the kinds it is for)
     research:{ need:'drive',  weight:90, only:['warlock'] },        // a warlock looks for something to study
     arena:   { need:'drive',  weight:80 },        // who loves fighting steps onto a free pedestal
@@ -39,7 +41,11 @@ const TUNING={
   },
   // how a point weighs what it measures (mode 'best': every deed that finds a target is scored with its way and crowd, the best is done; without
   // a measure the deeds are tried by score and the first that can be done is done); the imps' work registers here (game/17-imps.js)
-  measures:{ food:{ mode:'best', dist:1, crowd:0 } },       // food: the weight less a point a tile of way
+  measures:{ food:{ mode:'best', dist:1, crowd:0 } },
+  // what a creature of the horde knows: the rooms it has seen (within `radius` tiles, every `every` ticks) or been told of (`share`: when two
+  // chat they tell each other). Food, beds and the deeds of rooms count only known rooms; who needs a room it knows of none goes exploring.
+  // Imps know the whole dungeon (they work the player's marks), heroes have their own ways. on:false: everyone knows every room (as before).
+  memory:{ on:true, radius:10, every:5, share:true, explore:15 },       // food: the weight less a point a tile of way
   kinds:{},       // e.g. ork:{ deeds:{ arena:1.5 }, needs:{ hunger:{ curve:[...] } } }: a factor on a deed's weight, a curve of its own
 };
 // the urgency of a need for a creature: its value through the curve (no value, e.g. one who never eats: no urgency)
@@ -67,11 +73,13 @@ function decide(c,pointId){
   scored.sort((a,b)=>b[1]-a[1]||a[2]-b[2]);
   const tried=[];
   for(const [id,s] of scored){
+    const rooms=roomsOffering(id);
+    if(rooms.length && !rooms.some(t=>knowsKind(c,t))){ tried.push([id,Math.round(s*100)/100,'unknown']); continue; }       // it knows no room for it
     const r=DEEDS[id](c);
     tried.push([id,Math.round(s*100)/100,r?'done':'-']);
     if(r){ c._why={ tick:state.tickCount, point:pointId, deed:id, tried }; return r===true?id:r; }
   }
-  if(scored.length) c._why={ tick:state.tickCount, point:pointId, deed:null, tried };
+  if(scored.length && (!c._why || c._why.point===pointId || !c._why.deed)) c._why={ tick:state.tickCount, point:pointId, deed:null, tried };       // (a weighing that did nothing does not hide a deed done at another point)
   return null;
 }
 // The deeds that measure: find(c) gives a target and its way (or null), at(found) the tile, start(c,found) begins the deed. Each one found is scored
@@ -106,19 +114,61 @@ const ROOM_OFFERS={ tavern:['meal'], hatchery:['chicken'], dormitory:['sleep'], 
 const roomsOffering=deed=>Object.keys(ROOM_OFFERS).filter(r=>ROOM_OFFERS[r].includes(deed));
 // food, measured: a laid table, a grown chicken, a corpse; each with its way
 Object.assign(MEASURED,{
-  meal:{ find:c=>{ const meals=new Set(); tavernRooms().forEach(r=>Object.keys(tavernOf(r).meals).forEach(k=>{ if(!state.creatures.some(o=>o!==c && o.foodKind==='meal' && o.foodTile && o.foodTile.x+','+o.foodTile.y===k)) meals.add(k); }));
+  meal:{ find:c=>{ const meals=new Set(); tavernRooms().forEach(r=>{ if(!knowsRoom(c,r)) return; Object.keys(tavernOf(r).meals).forEach(k=>{ if(!state.creatures.some(o=>o!==c && o.foodKind==='meal' && o.foodTile && o.foodTile.x+','+o.foodTile.y===k)) meals.add(k); }); });
       if(!meals.size) return null; const res=bfsFindBeside(c,(x,y)=>meals.has(x+','+y)); if(!res) return null;
       const t=neighbors(res.target.x,res.target.y).concat([[res.target.x,res.target.y]]).find(([x,y])=>meals.has(x+','+y)); if(!t) return null;
       res.table={ x:t[0], y:t[1] }; return res; },
     at:f=>f.table, start:(c,f)=>beginEating(c,f.path,f.table,'meal') },
-  chicken:{ find:c=>findFoodTile(c), at:f=>f.source, start:(c,f)=>beginEating(c,f.path,f.source,'chicken') },
+  chicken:{ find:c=>findFoodTile(c,(x,y)=>knowsRoomAt(c,x,y)), at:f=>f.source, start:(c,f)=>beginEating(c,f.path,f.source,'chicken') },
   carrion:{ find:c=>findCorpseFoodTile(c), at:f=>f.target, start:(c,f)=>beginEating(c,f.path,f.target,'corpse') },
 });
 function beginEating(c,path,tile,kind){ c.state='seekingFood'; c.path=path; c.foodTile={ x:tile.x, y:tile.y }; c.foodKind=kind; if(!c.path.length){ c.state='eating'; c.eatProgress=0; } return true; }
+// ===== Perception and memory =====
+// A room is known by its first tile (its top left), the type with it: c.mem.rooms["x,y"]=type (saved with the creature).
+const roomKeyOf=room=>room.tiles[0].x+','+room.tiles[0].y;
+const remembers=c=> TUNING.memory.on && c.kind!=='imp' && c.faction==='evil' && c.category!=='hero';
+function knowsRoom(c,room){ return !remembers(c) || !!(c.mem && c.mem.rooms[roomKeyOf(room)]); }
+function knowsRoomAt(c,x,y){ const room=roomAt(x,y); return !room || knowsRoom(c,room); }
+function knowsKind(c,type){ if(!remembers(c)) return true; if(!c.mem) return false; for(const k in c.mem.rooms) if(c.mem.rooms[k]===type) return true; return false; }
+// looks around: the rooms within its radius are known (and a known room that is no longer there, where it looks, is forgotten)
+function perceive(c){
+  if(!remembers(c)) return;
+  const M=TUNING.memory, mem=c.mem||(c.mem={ rooms:{} });
+  if(mem.seen!==undefined && (state.tickCount+(c.id||0))%M.every) return;
+  mem.seen=state.tickCount;
+  const r=M.radius, cx=Math.round(c.x), cy=Math.round(c.y), here=new Set();
+  for(let y=Math.max(0,cy-r);y<=Math.min(WORLD_ROWS-1,cy+r);y++) for(let x=Math.max(0,cx-r);x<=Math.min(WORLD_COLS-1,cx+r);x++){
+    const room=roomAt(x,y); if(!room || !ROOM_OFFERS[room.type]) continue;
+    const k=roomKeyOf(room); if(!here.has(k)){ here.add(k); mem.rooms[k]=room.type; } }
+  for(const k in mem.rooms){ const [x,y]=k.split(',').map(Number);
+    if(Math.abs(x-cx)<=r && Math.abs(y-cy)<=r && !here.has(k)) delete mem.rooms[k]; }       // gone (or grown into another shape): forgotten
+}
+// lost: hungry and knowing no place with food (and no corpse lies about), or tired with no bed and knowing no dormitory
+function isLost(c){
+  if(!remembers(c) || !c.mem) return false;
+  return (urgency(c,'hunger')>0 && !roomsOffering('meal').concat(roomsOffering('chicken')).some(t=>knowsKind(c,t)) && !state.corpses.length)
+    || (urgency(c,'sleep')>0 && !c.lairTile && !knowsKind(c,'dormitory'));
+}
+// two who chat tell each other what they know
+function shareMemory(a,b){
+  if(!TUNING.memory.share || !remembers(a) || !remembers(b)) return;
+  const ma=a.mem||(a.mem={ rooms:{} }), mb=b.mem||(b.mem={ rooms:{} });
+  Object.assign(ma.rooms,mb.rooms); Object.assign(mb.rooms,ma.rooms);
+}
+// going to look: a walkable tile of its own ground some way off, chosen from a few tries
+function exploreStep(c){
+  const R=TUNING.memory.explore;
+  for(let i=0;i<12;i++){ const tx=Math.round(c.x)+randInt(-R,R), ty=Math.round(c.y)+randInt(-R,R);
+    if(tx<0||ty<0||tx>=WORLD_COLS||ty>=WORLD_ROWS) continue; const t=state.grid[ty][tx];
+    if(!t.owned || !isWalkable(tx,ty) || Math.abs(tx-c.x)+Math.abs(ty-c.y)<R/2) continue;
+    const res=bfsFind(c.x,c.y,(x,y)=>x===tx&&y===ty); if(res && res.path.length){ c.path=res.path; c.state='exploring'; return true; } }
+  return false;
+}
 // What each deed does: try it, and say whether it was done (true), holds the creature this tick ('held'), or found nothing (false).
 const DEEDS={
   eat:c=> nudgeEat(c),
   sleep:c=> nudgeSleep(c),
+  explore:c=> exploreStep(c),
   idea:c=>{       // an idea in its head: back to the desk (and nothing else this tick, even when no desk is reached)
     if(c.kind!=='warlock' || !c.pendingTopic || c.shelfWait>state.tickCount) return false;
     const dest=findAnyLibraryTile(c);
@@ -166,12 +216,19 @@ const DEEDS={
   leisure:c=> tryLeisure(c, WARLOCK_SPEED),
 };
 // the weighing as a line for the inspector: "Arena 80 · Freizeit 30 ✓"
-const DEED_LABELS={ meal:'Mahlzeit', chicken:'Huhn', carrion:'Aas', eat:'Essen', sleep:'Schlafen', idea:'Idee aufschreiben', research:'Forschen', arena:'Arena', gear:'Ausrüstung holen', forge:'Schmiede', smelter:'Schmelze', drill:'Üben und Wachen', leisure:'Freizeit',
+const DEED_LABELS={ explore:'Erkunden', meal:'Mahlzeit', chicken:'Huhn', carrion:'Aas', eat:'Essen', sleep:'Schlafen', idea:'Idee aufschreiben', research:'Forschen', arena:'Arena', gear:'Ausrüstung holen', forge:'Schmiede', smelter:'Schmelze', drill:'Üben und Wachen', leisure:'Freizeit',
   prisoner:'Gefangenen tragen', gold:'Gold holen', dig:'Graben', build:'Bauen', bridge:'Brücke bauen', ore:'Erz holen', iron:'Eisen holen', smelt:'Erz zur Schmelze', claim:'Erobern', corpse:'Leiche tragen', item:'Gegenstand holen', reinforce:'Verstärken', gem:'Diamanten graben' };
-// the line with a line break before it, or nothing (for the inspector's texts)
-const whyPart=c=>{ const l=whyLine(c); return l?'\n'+l:''; };
+// the lines with a line break before each, or nothing (for the inspector's texts): the weighing, and what it knows
+const whyPart=c=>{ const l=whyLine(c), m=memoryLine(c); return (l?'\n'+l:'')+(m?'\n'+m:''); };
+// "Kennt: Bibliothek, Schlafsaal ×2": the rooms it knows of (the desires' memory)
+function memoryLine(c){
+  if(!remembers(c) || !c.mem) return '';
+  const n={}; for(const k in c.mem.rooms){ const t=c.mem.rooms[k]; n[t]=(n[t]||0)+1; }
+  const parts=Object.keys(n).map(t=>Tr((ROOM_TYPES[t]||{label:t}).label)+(n[t]>1?' ×'+n[t]:''));
+  return Tr('Kennt')+': '+(parts.length?parts.join(', '):Tr('noch keinen Raum'));
+}
 function whyLine(c){
   const w=c._why; if(!w || state.tickCount-w.tick>200) return '';
   // (translated piece by piece: the whole line fits no pattern of the dictionary)
-  return Tr('Abwägung')+': '+w.tried.map(([id,s,r,way,crowd])=>Tr(DEED_LABELS[id]||id)+' '+s+(way!==undefined?' ('+Tr('Weg')+' '+way+(crowd?', '+crowd+' '+Tr('dort'):'')+')':'')+(r==='done'?' ✓':'')).join(' · ');
+  return Tr('Abwägung')+': '+w.tried.map(([id,s,r,way,crowd])=>Tr(DEED_LABELS[id]||id)+' '+s+(way!==undefined?' ('+Tr('Weg')+' '+way+(crowd?', '+crowd+' '+Tr('dort'):'')+')':'')+(r==='done'?' ✓':r==='unknown'?' ('+Tr('kein Raum bekannt')+')':'')).join(' · ');
 }

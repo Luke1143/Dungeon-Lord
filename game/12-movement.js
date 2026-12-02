@@ -93,13 +93,13 @@ function isValidLairSpot(x,y){
 }
 
 function findFreeDormitoryTile(entity){
-  return bfsFind(entity.x, entity.y, (x,y)=> state.grid[y][x].room==='dormitory' && !state.grid[y][x].lairOwner && isValidLairSpot(x,y));
+  return bfsFind(entity.x, entity.y, (x,y)=> state.grid[y][x].room==='dormitory' && !state.grid[y][x].lairOwner && isValidLairSpot(x,y) && knowsRoomAt(entity,x,y));       // (only dormitories it knows of)
 }
 
 const hasAdultChicken=(x,y)=>{ const h=state.hatcheries[hatcheryKey(x,y)]; return !!h && h.chickens.some(c=>c.stage==='adult'); };
 // path to a spot next to (or on) a hatchery with an adult chicken; `source` is the hatchery tile itself (target is only where the creature stands)
-function findFoodTile(entity){
-  const res=bfsFindBeside(entity, hasAdultChicken);
+function findFoodTile(entity,known){       // known(x,y): only hatcheries the creature knows of (the desires' memory)
+  const res=bfsFindBeside(entity, known ? (x,y)=>hasAdultChicken(x,y)&&known(x,y) : hasAdultChicken);
   if(!res) return null;
   const spots=[[res.target.x,res.target.y]].concat(neighbors(res.target.x,res.target.y));
   const src=spots.find(([x,y])=>hasAdultChicken(x,y));

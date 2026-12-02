@@ -24,7 +24,7 @@ function shot(page,name,clip){ fs.mkdirSync(OUT,{ recursive:true }); const file=
 
 // runs in the page: a campaign level with a corridor and rooms next to the throne, creatures in it, 120 ticks played; returns the camera spot
 function buildScene(){
-  startLevel(0);
+  startLevel(0); setSpeed(0);       // (paused: between two steps of a test the game's own clock must not play a few ticks more or less, as the machine is quick or slow)
   const th=tilesOfRoom('throne'), cx=Math.round(th.reduce((a,t)=>a+t.x,0)/th.length), cy=Math.round(th.reduce((a,t)=>a+t.y,0)/th.length), g=state.grid;
   const carve=(x0,y0,x1,y1,room)=>{ for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const t=g[y]&&g[y][x]; if(!t||t.type==='bedrock'||t.room==='throne') continue;
     t.type='floor'; t.owned=true; t.owner='evil'; t.natural=false; t.gold=false; t.ore=false; t.gem=false; t.discovered=true; t.seen=true; t.room=room||null; } };
