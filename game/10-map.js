@@ -106,8 +106,12 @@ function findDigJob(imp,gem){
   // Keine Reservierung mehr: Arbeitspunkte liegen an der Wand, mehrere Imps
   // duerfen gemeinsam daran arbeiten. Nur der Standplatz muss frei sein.
   // the Dungeon Lord (who stands about wherever the player leaves him) never blocks a place to work from: the imp simply stands next to him
+  // the tiles someone else stands on, once per search (it was a look over every creature and imp for every tile the search passed)
+  const W=WORLD_COLS, taken=new Set();
+  for(const o of state.creatures) if(o!==imp && o.kind!=='dungeonlord' && !o.held) taken.add(o.y*W+o.x);
+  for(const o of state.imps) if(o!==imp && !o.held) taken.add(o.y*W+o.x);
   const test=(x,y)=>{
-    if(state.creatures.some(o=>o!==imp && o.kind!=='dungeonlord' && !o.held && o.x===x && o.y===y) || state.imps.some(o=>o!==imp && !o.held && o.x===x && o.y===y)) return false;
+    if(taken.has(y*W+x)) return false;
     return neighbors(x,y).some(([nx,ny])=>{
       const t=state.grid[ny][nx];
       return isDiggable(t) && t.marked && (gem || !t.gem);
