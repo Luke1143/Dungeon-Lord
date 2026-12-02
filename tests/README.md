@@ -30,7 +30,7 @@ NODE_PATH=$(npm root -g) node tests/shots.js arena,ludus   # only some pictures 
 | `shots.js` | screenshots: menu, world map (also revealed), dungeon 2D/3D, toolbar, panel, bedrock, gold and ore piles from two camera turns, the creature list, portal, arena layouts, Ludus, options |
 
 Every test opens the game with `?dev` (developer mode): an error stops the game where it happened instead of being reported and played past.
-Every test plays in the same world (`Testwelt`, the menu's seed): the simulation is deterministic, so a test that fails fails again the same way. `SEED=Moorhafen tests/run.sh` tries another world (a failing test names its world). The Ludus still rolls with `Math.random`: `ludus.js` can fail now and then ("no offer from a rich team").
+Every test plays in the same world (`Testwelt`, the menu's seed): the simulation is deterministic, so a test that fails fails again the same way. `SEED=Moorhafen tests/run.sh` tries another world (a failing test names its world). The Ludus still rolls with `Math.random`: `ludus.js` opens the page with `open({ seedRandom })`, which seeds `Math.random` before the page loads (test only; the level's simulation has its own stream).
 
 `lib.js` holds what they share: `open()` (browser, page, collected errors), `buildScene()` (a test dungeon with rooms and creatures next to the throne),
 `startArena(layout)`, `shot()`, `finish()`. Any page error or console error fails a test.

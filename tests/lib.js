@@ -12,6 +12,9 @@ const GL_ARGS=['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gp
 async function open(opts={}){
   const browser=await chromium.launch({ args:GL_ARGS });
   const page=await (await browser.newContext({ viewport:opts.viewport||{ width:1440, height:900 }, deviceScaleFactor:opts.scale||1 })).newPage();
+  // opts.seedRandom: Math.random from a seed, set before the page loads (only for tests of what still rolls with Math.random, the Ludus;
+  // the level's simulation has its own stream and does not need it)
+  if(opts.seedRandom!==undefined) await page.addInitScript(seed=>{ let a=seed>>>0; Math.random=()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^t>>>15,1|t); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }, opts.seedRandom);
   const errs=[]; page.on('pageerror',e=>errs.push('page: '+e.message)); page.on('console',m=>{ if(m.type()==='error') errs.push('console: '+m.text().slice(0,200)); });
   await page.goto('file://'+GAME+'/index.html?dev'); await page.waitForTimeout(800);
   await page.evaluate(s=>{ const el=document.getElementById('seedInput'); if(el) el.value=s; }, SEED);

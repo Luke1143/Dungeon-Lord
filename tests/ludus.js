@@ -3,7 +3,7 @@
 // Usage: NODE_PATH=$(npm root -g) node tests/ludus.js
 const { open, finish }=require('./lib');
 (async()=>{
-  const { browser, page:p, errs }=await open();
+  const { browser, page:p, errs }=await open({ seedRandom:20261202 });       // (the Ludus rolls with Math.random: a fixed seed, so that the test does not fail now and then)
   await p.evaluate(()=>{ STORE.set=async()=>{}; showScreen('ludus'); });
   const r=await p.evaluate(async()=>{
     const out={ problems:[] }, bad=t=>out.problems.push(t), sleep=ms=>new Promise(r=>setTimeout(r,ms));
