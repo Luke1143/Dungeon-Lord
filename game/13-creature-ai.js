@@ -92,20 +92,11 @@ function tickBoss(c){
   c.state='guarding';
 }
 
+// a hungry creature looks for food: the desires weigh what there is (game/13b-desires.js, the decision point 'food': a laid table, a chicken,
+// a corpse, each by its weight less its way)
 function nudgeEat(c){
-  if(!c.needsFood) return false;
-  if(c.hunger>=HUNGER_MAX) return false;
-  { const meals=new Set(); tavernRooms().forEach(r=>Object.keys(tavernOf(r).meals).forEach(k=>{ if(!state.creatures.some(o=>o!==c && o.foodKind==='meal' && o.foodTile && o.foodTile.x+','+o.foodTile.y===k)) meals.add(k); }));
-    const res=meals.size?bfsFindBeside(c,(x,y)=>meals.has(x+','+y)):null;       // a laid table first
-    if(res){ const t=neighbors(res.target.x,res.target.y).concat([[res.target.x,res.target.y]]).find(([x,y])=>meals.has(x+','+y));
-      c.state='seekingFood'; c.path=res.path; c.foodTile={ x:t[0], y:t[1] }; c.foodKind='meal'; if(!c.path.length){ c.state='eating'; c.eatProgress=0; } return true; } }
-  let food=findFoodTile(c);
-  let kind='chicken';
-  if(!food){ food=findCorpseFoodTile(c); kind='corpse'; }
-  if(!food) return false;
-  c.state='seekingFood'; c.path=food.path; c.foodTile=kind==='chicken'?food.source:food.target; c.foodKind=kind;
-  if(!c.path.length){ c.state='eating'; c.eatProgress=0; }
-  return true;
+  if(!c.needsFood || c.hunger>=HUNGER_MAX) return false;
+  return !!decide(c,'food');
 }
 
 function nudgeSleep(c){

@@ -31,9 +31,9 @@ const IMP_JOBS=[
 // how many other imps are at this kind of work near this spot
 // the imps' work is a decision point of the desires (game/13b-desires.js): each job is a measured deed, weighed as the table says (TUNING.deeds,
 // weight w here), less its way and the imps already at that kind of work nearby (TUNING.measures.imp)
-IMP_JOBS.forEach(J=>{ TUNING.deeds[J.id]={ need:'drive', weight:J.w, only:['imp'] }; MEASURED[J.id]=J; });
+IMP_JOBS.forEach(J=>{ if(TUNING.deeds[J.id]) throw new Error('desires: the deed id '+J.id+' is taken twice'); TUNING.deeds[J.id]={ need:'drive', weight:J.w, only:['imp'] }; MEASURED[J.id]=J; });
 TUNING.points.imp=IMP_JOBS.map(J=>J.id);
-TUNING.measures.imp={ dist:IMP_DIST_W, crowd:IMP_CROWD_W, crowdRadius:IMP_CROWD_R, mode:'best' };
+TUNING.measures.imp={ dist:IMP_DIST_W, crowd:IMP_CROWD_W, crowdRadius:IMP_CROWD_R, mode:'best', job:true };
 function chooseImpJob(imp){ return !!decide(imp,'imp'); }
 // An imp without a job holds no tile (code review, December 2026): what it had reserved for its work (a wall to dig or reinforce, ground to
 // claim or build on, a pile to fetch, a hatchery to feed) is freed at once when its job ends or breaks off. Before, those reservations stayed

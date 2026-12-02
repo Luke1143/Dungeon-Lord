@@ -1,4 +1,5 @@
 // Desires (game/13b-desires.js): the curves give the urgency they draw; a deed's weight and a kind's factor decide the order the deeds are tried in;
+// food is weighed with its way (what the rooms offer);
 // a deed that finds nothing gives way to the next; the weighing is kept (c._why) and shown by the inspector. (That the defaults are the old
 // rules was checked once with tools/golden.js; tests/determinism.js keeps the rest from drifting.)
 // Usage: NODE_PATH=$(npm root -g) node tests/desires.js
@@ -25,6 +26,14 @@ const { open, buildScene, finish }=require('./lib');
     tried.length=0; TUNING.kinds.ork={ deeds:{ leisure:4 } }; decide(ork,'free');
     if(tried[0]!=='leisure') bad.push('a kind\'s factor did not put leisure first: '+tried.join());
     Object.assign(DEEDS,real);
+    // food is weighed with its way (the rooms offer it, ROOM_OFFERS): a chicken over a corpse at its feet by default, the corpse when carrion weighs more
+    { const hungry=state.creatures.find(c=>c.kind==='ork'&&c!==ork)||ork; const chicken=state.hatcheries&&Object.values(state.hatcheries)[0];
+      Object.values(state.hatcheries).forEach(h=>{ h.chickens=[{ id:900, stage:'adult', meals:9, mealCooldown:0 }]; });
+      state.corpses.push({ id:950, x:hungry.x, y:hungry.y, kind:'barbarian', level:1, decayTimer:CORPSE_DECAY_TICKS, reservedBy:null });
+      const tryEat=()=>{ hungry.state='wandering'; hungry.hunger=HUNGER_SEEK_THRESHOLD-1; hungry.foodKind=null; nudgeEat(hungry); return hungry.foodKind; };
+      if(chicken){ const k1=tryEat(); if(k1!=='chicken') bad.push('food: chose '+k1+' over a chicken ('+whyLine(hungry)+')');
+        TUNING.deeds.carrion.weight=90; const k2=tryEat(); TUNING.deeds.carrion.weight=20; if(k2!=='corpse') bad.push('food: carrion weighing 90 was not chosen ('+whyLine(hungry)+')'); }
+      else bad.push('no hatchery in the scene'); }
     // the inspector shows the weighing
     TUNING.kinds={}; Object.assign(TUNING,JSON.parse(keep));
     ork.state='wandering'; ork.hunger=HUNGER_MAX; ork.energy=ENERGY_MAX; decide(ork,'free');
