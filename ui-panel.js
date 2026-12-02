@@ -148,7 +148,7 @@ function itemIconCanvas(v,px){
   return cv;
 }
 function itemIconURL(v,px){
-  const inst=asInstance(v), key=inst.id+'|'+inst.s+'|'+(inst.pp?JSON.stringify(inst.pp):'')+'|'+px;
+  const inst=asInstance(v), key=inst.id+'|'+instSeed(inst)+'|'+(inst.pp?JSON.stringify(inst.pp):'')+'|'+px;
   if(ITEM_ICON_CACHE.has(key)) return ITEM_ICON_CACHE.get(key);
   let url=''; try{ const cv=itemIconCanvas(inst,px); url=cv?cv.toDataURL():''; }catch(e){ /* no picture: the fallback */ }
   ITEM_ICON_CACHE.set(key,url); return url;

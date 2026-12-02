@@ -207,8 +207,7 @@ function equipLook(c){
     else if(d.type==='armor' && !e.chest){
       const w=d.family==='heavyArmor'?3:(d.family==='mediumArmor'?2:1), step=d.tier==='epic'?2:(d.tier==='fine'?1:(d.tier==='crude'?-1:0));
       e.chest=w; e.helm=w; e.legs=w>=3?2:1;
-      if(inst.s===undefined) inst.s=Math.floor(rand()*1e9);
-      e.hstyle=Math.floor(seededRng(inst.s)()*3);      // procedural armour: the helm's style is rolled per piece (plain, crested, horned)
+      e.hstyle=Math.floor(seededRng(instSeed(inst))()*3);      // procedural armour: the helm's style is rolled per piece (plain, crested, horned)
       e.mat=['leder','bronze','eisen','stahl'][Math.max(0,Math.min(3,w-1+step))];   // fine pieces are one material better, crude ones one worse
       any=true;
     }
@@ -500,7 +499,9 @@ function drawOverlay3d(){
     trace(quad(x0,y0,x1-x0+1,y1-y0+1,WALLH)); g.strokeStyle = (dragMode==='unmark'||dragMode==='demolish') ? 'rgba(198,90,90,0.9)' : 'rgba(212,175,55,0.9)'; g.lineWidth=2; g.stroke();
   }
 }
-function draw(){
+// a picture of the level (2D, or what the 3D view takes from it); `drawing` marks it, so that nothing drawn draws from the simulation's stream
+function draw(){ drawing++; try{ return drawPicture(); } finally{ drawing--; } }
+function drawPicture(){
   if(window.DLAgent&&DLAgent.noDraw&&!DLAgent.drawing) return;       // the agent mode draws only when asked (DLAgent.draw)
   if(!view3dOn || !View3D.ready){
     // in 2D the hand is the mouse cursor itself: a still picture of what a click would do (hand.js)

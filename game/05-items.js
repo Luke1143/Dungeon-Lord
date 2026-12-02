@@ -64,7 +64,7 @@ function buildItems(){
     ['strength','defense','dex','speed','tempo'].forEach(k=>{
       if(fam[k]) scaled[k]= +(fam[k]*tier.mult).toFixed(2);
     });
-    const flavour = fam.names ? fam.names[Math.floor(Math.random()*fam.names.length)] : fam.label;
+    const flavour = fam.names ? fam.names[hashSeed(id)%fam.names.length] : fam.label;       // (from the item's id: the same name in every session; it was rolled anew on each page load)
     out[id]=Object.assign({
       label: (tier.prefix ? tier.prefix+' ' : '') + (fam.names ? flavour : fam.label),
       baseLabel: fam.label,
@@ -132,6 +132,10 @@ function instQuality(v){ return asInstance(v).q || 1; }
 
 // ----- Procedural gear: a weapon is head + shaft + pommel, rolled from the item's seed `s` (design.md, "Ausrüstung") -----
 function seededRng(seed){ return ()=>{ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+// the seed of an item's parts and look: its own (s), or a fixed one from its kind when it was made without one (a boss's gear, an artifact).
+// Never drawn while it is looked at: equipLook and partsOf drew a missing seed from rand() while the picture was drawn, so the drawing changed the
+// simulation's stream (found by tools/golden.js, December 2026)
+function instSeed(inst){ return inst.s!==undefined ? inst.s : hashSeed(String(inst.id)); }
 function looseInst(it){ return { id:it.itemId, q:it.q||1, s:it.s, pp:it.pp }; }
 function looseOf(inst, x, y){
   if(inst.s===undefined) inst.s=Math.floor(rand()*1e9);
@@ -143,10 +147,9 @@ function partsOf(v){
   const inst=asInstance(v), d=instDef(inst);
   if(!d || d.type!=='weapon' || typeof TOOLGEN==='undefined') return null;
   const name=WEAPON_SPRITE[d.family], info=TOOLGEN.parts(name); if(!info) return null;
-  if(inst.s===undefined) inst.s=Math.floor(rand()*1e9);
-  const key=inst.id+'|'+inst.s+'|'+(inst.pp?JSON.stringify(inst.pp):'');
+  const s=instSeed(inst), key=inst.id+'|'+s+'|'+(inst.pp?JSON.stringify(inst.pp):'');
   if(PARTS_CACHE.has(key)) return PARTS_CACHE.get(key);
-  const r=seededRng(inst.s), pick=a=>a[Math.floor(r()*a.length)];
+  const r=seededRng(s), pick=a=>a[Math.floor(r()*a.length)];
   const rareP=d.tier==='epic'?0.2:(d.tier==='fine'?0.12:0.06), rareHeads=info.heads.length-info.commonHeads, rareLens=info.lensAll-info.lens;
   // mostly ordinary parts; now and then an extreme one (a giant blade, a boulder of a hammer, a very long shaft)
   const head=(rareHeads&&r()<rareP)?info.commonHeads+Math.floor(r()*rareHeads):Math.floor(r()*info.commonHeads);

@@ -94,7 +94,8 @@ function renderLoop(now){
   requestAnimationFrame(renderLoop);      // first: a failing frame must not end the loop
   try{ renderFrame(now); }catch(e){ reportError('render',e); if(DEV) throw e; }
 }
-function renderFrame(now){
+function renderFrame(now){ drawing++; try{ return renderFrameNow(now); } finally{ drawing--; } }       // (drawing: see rand)
+function renderFrameNow(now){
   if(window.DLAgent&&DLAgent.noDraw) return;       // the agent mode draws only when asked (DLAgent.draw)
   flushUI();
   if(lastFrameTime===null) lastFrameTime=now;

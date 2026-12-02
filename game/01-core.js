@@ -6,15 +6,30 @@ let state=null;        // the level being played (or an arena match): everything
 // way. While a level is made, rand() draws from the place's seed instead (withRandom in startLevel), so a place always comes out the same. What is
 // only for the look (sparks, the jitter of numbers, blinking) keeps Math.random, and so never shifts the simulation. Nothing overrides Math.random
 // any more, except the agent mode, which seeds the whole page for its replays (agent.js).
-let rngOverride=null;
+let rngOverride=null, drawing=0;       // drawing: inside draw() or a frame (the developer mode watches that nothing drawn draws from the simulation's stream)
 function rand(){
   if(rngOverride) return rngOverride();
+  if(drawing && DEV) reportError('rand', new Error('rand() while drawing: the picture would change the simulation (use Math.random for the look)'));
   if(state && typeof state.rng==='number'){
     let t=state.rng=(state.rng+0x6D2B79F5)>>>0;
     t=Math.imul(t^t>>>15,1|t); t=t+Math.imul(t^t>>>7,61|t)^t;
     return ((t^t>>>14)>>>0)/4294967296;
   }
   return Math.random();
+}
+// a seed from a word (FNV-1a) and a stream from a seed (mulberry32): the place's seed, an item's name, the world map
+function hashSeed(str){
+  let h=2166136261;
+  for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); }
+  return h>>>0;
+}
+function mulberry32(a){
+  return function(){
+    a|=0; a=a+0x6D2B79F5|0;
+    let t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return ((t^t>>>14)>>>0)/4294967296;
+  };
 }
 // runs fn with rand() drawing from rng (a function giving numbers in [0,1)), then puts the stream back
 function withRandom(rng,fn){ const keep=rngOverride; rngOverride=rng; try{ return fn(); } finally{ rngOverride=keep; } }
