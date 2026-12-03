@@ -52,48 +52,68 @@ const BOSS_GEAR={ herakles:['hammer_epic','mediumArmor_epic'], dwarfking:['mace_
 const LEVEL_SETUPS={ dwarf_hoard:()=>setupDwarfHoard(), elf_grove:()=>setupElfGrove(), camelot:()=>setupCamelot(), capital_hall:()=>setupCapitalHall() };
 function setupDwarfHoard(){
   const g=state.grid, portal=tilesOfRoom('portal')[0]||{x:99,y:99};
-  for(let attempt=0;attempt<600;attempt++){
+  let spot=null;
+  for(let attempt=0;attempt<600&&!spot;attempt++){
     const x0=randInt(10,WORLD_COLS-11), y0=randInt(2,WORLD_ROWS-9);   // 9 x 7 block
     // phases: solid rock far from everything, then solid rock anywhere, then also through caves (never water, bedrock, gems or rooms)
-    const phase=attempt<300?0:(attempt<450?1:2);
-    let ok=true;
-    for(let y=y0;y<y0+7&&ok;y++) for(let x=x0;x<x0+9;x++){
-      const t=g[y][x];
-      if(t.room||t.gem||t.type==='bedrock'||t.type==='water'){ ok=false; break; }
-      if(phase<2 && (t.type!=='rock'||t.gold||t.ore||t.natural)){ ok=false; break; }
-    }
-    if(!ok) continue;
-    const cx=x0+4, cy=y0+3;
+    const phase=attempt<300?0:(attempt<450?1:2), cx=x0+4, cy=y0+3;
+    if(!structureFits(cx,cy,4,3,phase<2?0:1)) continue;
     if(phase===0 && (Math.abs(cx-throneAt.x)+Math.abs(cy-throneAt.y)<18 || Math.abs(cx-portal.x)+Math.abs(cy-portal.y)<7)) continue;
-    for(let y=y0+1;y<=y0+5;y++) for(let x=x0+1;x<=x0+7;x++){
-      const t=g[y][x], inHall=(y>=y0+2&&y<=y0+4&&x>=x0+2&&x<=x0+6);
-      if(inHall){ t.type='floor'; t.owned=false; t.natural=false; t.goldPile=3; t.hoard=true; t.gold=false; t.ore=false; }
-      else { t.type='rock'; t.gold=false; t.ore=false; t.natural=false; t.reinforced=true; t.fixed=true; }
-    }
-    const king=createBoss('dwarfking', cx, cy, { name:'Alberich', level:4, extraHp:40, gear:BOSS_GEAR.dwarfking });
-    state.creatures.push(king);
-    return true;
+    spot={ cx, cy };
   }
-  return false;
+  spot=spot||structureFallback(4,3,18,7);
+  if(!spot) return false;
+  const { cx, cy }=spot, x0=cx-4, y0=cy-3;
+  for(let y=y0+1;y<=y0+5;y++) for(let x=x0+1;x<=x0+7;x++){
+    const t=g[y][x], inHall=(y>=y0+2&&y<=y0+4&&x>=x0+2&&x<=x0+6);
+    if(inHall){ t.type='floor'; t.owned=false; t.natural=false; t.goldPile=3; t.hoard=true; t.gold=false; t.ore=false; }
+    else { t.type='rock'; t.gold=false; t.ore=false; t.natural=false; t.reinforced=true; t.fixed=true; }
+    if(t.lava) t.lava=false;       // (built over a lava lake: only when no other place was left)
+  }
+  const king=createBoss('dwarfking', cx, cy, { name:'Alberich', level:4, extraHp:40, gear:BOSS_GEAR.dwarfking });
+  state.creatures.push(king);
+  return true;
 }
 
 // ---- level setups of the gates (one function per boss; registered in LEVEL_SETUPS) ----
+// Whether a walled structure (half sizes hx, hy around a centre) may stand there. loose 0: only solid plain rock; 1: caves and veins too;
+// 2: water and bedrock too (the structure is built over them). Never over a room, a diamond field or another structure.
+function structureFits(cx,cy,hx,hy,loose){
+  const g=state.grid;
+  for(let y=cy-hy;y<=cy+hy;y++) for(let x=cx-hx;x<=cx+hx;x++){
+    if(y<1||x<1||y>=WORLD_ROWS-1||x>=WORLD_COLS-1) return false;
+    const t=g[y][x];
+    if(t.room||t.gem||t.hoard||t.grove||t.castle) return false;
+    if(loose<2 && (t.type==='bedrock'||t.type==='water')) return false;
+    if(loose<1 && (t.type!=='rock'||t.gold||t.ore||t.natural)) return false;
+  }
+  return true;
+}
 // Finds a block of the map (half sizes hx, hy around a centre) for a walled structure; returns { cx, cy } or null.
 function findStructureSpot(hx,hy,minThrone,minPortal){
-  const g=state.grid, portal=tilesOfRoom('portal')[0]||{x:99,y:99};
+  const portal=tilesOfRoom('portal')[0]||{x:99,y:99};
   for(let attempt=0;attempt<700;attempt++){
     const cx=randInt(hx+3,WORLD_COLS-hx-4), cy=randInt(hy+2,WORLD_ROWS-hy-3);
     const phase=attempt<350?0:(attempt<550?1:2);
-    let ok=true;
-    for(let y=cy-hy;y<=cy+hy&&ok;y++) for(let x=cx-hx;x<=cx+hx;x++){
-      if(y<1||x<1||y>=WORLD_ROWS-1||x>=WORLD_COLS-1){ ok=false; break; }
-      const t=g[y][x];
-      if(t.room||t.gem||t.type==='bedrock'||t.type==='water'||t.hoard||t.grove||t.castle){ ok=false; break; }
-      if(phase<2 && (t.type!=='rock'||t.gold||t.ore||t.natural)){ ok=false; break; }
-    }
-    if(!ok) continue;
+    if(!structureFits(cx,cy,hx,hy,phase<2?0:1)) continue;
     if(phase===0 && (Math.abs(cx-throneAt.x)+Math.abs(cy-throneAt.y)<minThrone || Math.abs(cx-portal.x)+Math.abs(cy-portal.y)<minPortal)) continue;
     return { cx, cy };
+  }
+  return structureFallback(hx,hy,minThrone,minPortal);
+}
+// No place found at random (a map of halls, caves and lakes leaves few blocks: Alpha's capital had 46 of 6144, the hall was not built and
+// the level could not be won, December 2026): every block in turn, first as the last random phase takes them, then over water and bedrock
+// too; of those, one far enough from the portal, the farthest from the throne.
+function structureFallback(hx,hy,minThrone,minPortal){
+  const portal=tilesOfRoom('portal')[0]||{x:99,y:99};
+  for(const loose of [1,2]){
+    let best=null, bestScore=-1;
+    for(let cy=hy+2;cy<=WORLD_ROWS-hy-3;cy++) for(let cx=hx+3;cx<=WORLD_COLS-hx-4;cx++){
+      if(!structureFits(cx,cy,hx,hy,loose)) continue;
+      const score=Math.abs(cx-throneAt.x)+Math.abs(cy-throneAt.y)+(Math.abs(cx-portal.x)+Math.abs(cy-portal.y)>=minPortal?1000:0);
+      if(score>bestScore){ best={ cx, cy }; bestScore=score; }
+    }
+    if(best) return best;
   }
   return null;
 }
@@ -123,7 +143,7 @@ function setupElfGrove(){
   const { cx, cy }=spot, [ox,oy]=gateSide(cx,cy);
   for(let dy=-5;dy<=5;dy++) for(let dx=-5;dx<=5;dx++){
     const t=g[cy+dy][cx+dx], d=Math.max(Math.abs(dx),Math.abs(dy));
-    t.gold=false; t.ore=false; t.natural=false; t.marked=false;
+    t.gold=false; t.ore=false; t.natural=false; t.marked=false; if(t.lava) t.lava=false;
     if(d===5){ t.type='rock'; t.reinforced=true; t.fixed=true; }
     else if(d<=1){ t.type='bedrock'; t.tree=true; }
     else { t.type='floor'; t.owned=false; t.grove=true; }
@@ -153,7 +173,7 @@ function setupCapitalHall(){
   const { cx, cy }=spot, [ox,oy]=gateSide(cx,cy);
   for(let dy=-6;dy<=6;dy++) for(let dx=-8;dx<=8;dx++){
     const t=g[cy+dy][cx+dx], wall=Math.abs(dx)===8||Math.abs(dy)===6;
-    t.gold=false; t.ore=false; t.natural=false; t.marked=false; t.castle=true;
+    t.gold=false; t.ore=false; t.natural=false; t.marked=false; if(t.lava) t.lava=false; t.castle=true;
     if(wall){ t.type='rock'; t.reinforced=true; t.fixed=true; }
     else { t.type='floor'; t.owned=false; }
   }
@@ -179,7 +199,7 @@ function setupCamelot(){
   const { cx, cy }=spot, [ox,oy]=gateSide(cx,cy);
   for(let dy=-5;dy<=5;dy++) for(let dx=-7;dx<=7;dx++){
     const t=g[cy+dy][cx+dx], wall=Math.abs(dx)===7||Math.abs(dy)===5;
-    t.gold=false; t.ore=false; t.natural=false; t.marked=false; t.castle=true;
+    t.gold=false; t.ore=false; t.natural=false; t.marked=false; if(t.lava) t.lava=false; t.castle=true;
     if(wall){ t.type='rock'; t.reinforced=true; t.fixed=true; }
     else { t.type='floor'; t.owned=false; }
   }
@@ -337,7 +357,7 @@ function startLevelSeeded(nodeId){
   if(recipe.beasts) spawnNeutralBeasts(recipe.beasts);
   placeSites(recipe.sites);
   state.allowCorpseFeeding=document.getElementById('corpseFeedToggle').checked;
-  state.gold+=150*skillRank('startGold');
+  state.gold+=SKILLS.find(s=>s.id==='startGold').gold*skillRank('startGold');       // (it gave 150 units a point, 15,000 shown, where its text said 150: a level's whole economy is some 50 units)
   spawnDungeonLord();
   applyCarry();
   updateFog();

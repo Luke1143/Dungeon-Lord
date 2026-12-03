@@ -329,7 +329,7 @@ const SKILLS=[
   { id:'creatureHp',  group:'Dungeon',      label:'Kreaturen: Leben',  step:1.05, text:'+5 % Leben für alle Kreaturen pro Punkt' },
   { id:'creatureStr', group:'Dungeon',      label:'Kreaturen: Stärke', step:1.05, text:'+5 % Stärke für alle Kreaturen pro Punkt' },
   { id:'impTempo',    group:'Dungeon',      label:'Imps: Eifer',       step:1.04, text:'+4 % Tempo der Imps pro Punkt' },
-  { id:'startGold',   group:'Dungeon',      label:'Startgold',         step:null, text:'+150 Gold zu Levelbeginn pro Punkt' }
+  { id:'startGold',   group:'Dungeon',      label:'Startgold',         step:null, gold:2, text:'+200 Gold zu Levelbeginn pro Punkt' }       // (gold: units, shown ×100; whole units, a store holds whole coins)
 ];
 function skillRank(id){ return ((typeof campaign!=='undefined' && campaign && campaign.skills && campaign.skills[id]) || 0) + (typeof artifactRanks==='function'&&typeof campaign!=='undefined'?artifactRanks(campaign,id):0); }
 function skillMult(id){ const s=SKILLS.find(x=>x.id===id); return s&&s.step ? DMath.pow(s.step, skillRank(id)) : 1; }

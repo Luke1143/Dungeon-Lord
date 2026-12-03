@@ -67,18 +67,27 @@ const { open, buildScene, finish }=require('./lib');
       startLevel(0); let gold=0; for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){ const t=state.grid[y][x]; if(t.type==='rock'&&t.gold&&Math.abs(x-throneAt.x)+Math.abs(y-throneAt.y)<=12) gold++; } out.gold.push(gold); }
     return out; });
   // the entrance lies where the throne reaches it by digging alone (autoplay, December 2026: beyond water, lava, bedrock or diamonds nobody could ever
-  // claim it, and the warlock who would bring the bridge comes through it); every playable place of two worlds (Alpha had a gate locked so)
-  const reach=await p.evaluate(()=>{ const bad=[]; let n=0;
+  // claim it, and the warlock who would bring the bridge comes through it); every playable place of two worlds (Alpha had a gate locked so).
+  // A gate and the capital have their boss, and the throne reaches him by digging and bridging (Alpha's capital found no place for the hall
+  // among its caves and lakes: no Herakles, and the level could not be won, December 2026)
+  const reach=await p.evaluate(()=>{ const bad=[], boss=[]; let n=0, bosses=0;
     for(const seed of ['Alpha','Delta']){ newCampaign(seed);
       for(const node of world.nodes.filter(nd=>LOCATION_TYPES[nd.type].playable)){ newCampaign(seed); startLevel(node.id); n++;
-        const g=state.grid, W=WORLD_COLS, H=WORLD_ROWS, seen=new Uint8Array(W*H), q=[throneAt.x+throneAt.y*W]; seen[q[0]]=1; let ok=false;
-        while(q.length&&!ok){ const i=q.pop(), x=i%W, y=(i-x)/W; if(g[y][x].room==='entrance'){ ok=true; break; }
-          for(const [nx,ny] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){ if(nx<1||ny<1||nx>=W-1||ny>=H-1) continue; const j=ny*W+nx, t=g[ny][nx];
-            if(seen[j]||t.type==='water'||t.type==='bedrock'||t.gem) continue; seen[j]=1; q.push(j); } }
-        if(!ok) bad.push(seed+' '+node.name); } }
-    return { n, bad }; });
+        const g=state.grid, W=WORLD_COLS, H=WORLD_ROWS;
+        const flood=wet=>{ const seen=new Uint8Array(W*H), q=[throneAt.x+throneAt.y*W]; seen[q[0]]=1;
+          while(q.length){ const i=q.pop(), x=i%W, y=(i-x)/W;
+            for(const [nx,ny] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){ if(nx<1||ny<1||nx>=W-1||ny>=H-1) continue; const j=ny*W+nx, t=g[ny][nx];
+              if(seen[j]||(t.type==='water'&&!wet)||t.type==='bedrock'||t.gem) continue; seen[j]=1; q.push(j); } }
+          return seen; };
+        const dry=flood(false); let ok=false;
+        for(let y=0;y<H&&!ok;y++) for(let x=0;x<W;x++) if(dry[y*W+x]&&g[y][x].room==='entrance'){ ok=true; break; }
+        if(!ok) bad.push(seed+' '+node.name);
+        if(LOCATION_TYPES[node.type].goals){ const b=state.creatures.find(c=>c.isBoss&&c.faction==='good'); bosses++;
+          if(!b) boss.push(seed+' '+node.name+': no boss'); else if(!flood(true)[b.y*W+b.x]) boss.push(seed+' '+node.name+': '+b.name+' out of reach'); } } }
+    return { n, bad, boss, bosses }; });
   if(!reach.n||reach.bad.length) fail+='an entrance the throne cannot reach by digging: '+reach.bad.join(', ')+'; ';
-  console.log('  entrance in reach: '+(reach.n-reach.bad.length)+' of '+reach.n+' places');
+  if(!reach.bosses||reach.boss.length) fail+='gates and capital: '+reach.boss.join(', ')+'; ';
+  console.log('  entrance in reach: '+(reach.n-reach.bad.length)+' of '+reach.n+' places; bosses in reach '+(reach.bosses-reach.boss.length)+' of '+reach.bosses);
   if(!st.vanilla) fail+='a first place has modifiers; ';
   if(st.gold.some(g=>g<12)) fail+='too little gold near the throne: '+st.gold.join(',')+'; ';
   console.log('  start '+JSON.stringify(st));

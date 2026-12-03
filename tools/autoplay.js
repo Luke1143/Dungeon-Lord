@@ -19,17 +19,26 @@
 //   DEFEND=1: it never digs to the portal nor plants its banner, it only builds and defends (how long the throne stands against the keep);
 //   TRACE=1: a line every 500 ticks for each level; ONLY=name,name: only the places whose seed and name hold one of these. Every level plays without a browser in a page of its own, all cores at once
 //   (tools/headless.js; JOBS=n limits them); BROWSER=1 plays in Chromium, one after another.
+// RUN=1: whole runs instead (roadmap stage 2), one for each seed: the campaign from its first place on, through the buttons of the world map, until
+//   the capital falls, a level is lost (the run is over) or a level is not over after maxTicks. Between the levels it reads the messages, spends
+//   its skill points (SKILLS=id,id,...: the order, round after round; default the creatures' strength and life, then the Lord's) and goes forward:
+//   the farthest column it reaches, a place not yet taken, one without an army, then the one where the fewest heroes wait, event places last.
+//   In a gate and in the capital (the portal wins nothing there) it digs to the boss and plants its banner on him. MOVES=n: at most n moves (30).
 const { open }=process.env.BROWSER ? require('../tests/lib') : require('./headless');
 const { runJobs }=require('./headless');
 
 // The player and the level, in the page (the function is sent there as text: it must not use any name from out here).
 function playLevel(cfg){
-  newCampaign(cfg.seed);
-  const node=world.nodes.find(n=>n.id===cfg.node);
-  campaign.round=cfg.round;
-  campaign.conquered=world.nodes.filter(n=>n.id!==node.id&&n.type!=='capital'&&!OW.REGION_TYPES[n.type].gate).slice(0,cfg.conquered).map(n=>n.id);
-  startLevel(node.id); setSpeed(0);
+  if(!cfg.inRun){       // one level: a new campaign with the progress asked for (in a run, the run has entered the place already)
+    newCampaign(cfg.seed);
+    campaign.round=cfg.round;
+    campaign.conquered=world.nodes.filter(n=>n.id!==cfg.node&&n.type!=='capital'&&!OW.REGION_TYPES[n.type].gate).slice(0,cfg.conquered).map(n=>n.id);
+    startLevel(cfg.node);
+  }
+  setSpeed(0);
+  const node=world.nodes[campaign.levelNode];
   const g=state.grid, W=WORLD_COLS, H=WORLD_ROWS, w=state.war, k0=state.keep;
+  const lord0=state.creatures.find(c=>c.kind==='dungeonlord');
   const ev={}, at=(name)=>{ if(ev[name]===undefined) ev[name]=state.tickCount; };
   const trace=[], built=[];
   // ---- what the player knows and does ----
@@ -177,12 +186,26 @@ function playLevel(cfg){
   }
   const fighters=()=>state.creatures.filter(c=>factionOf(c)==='evil'&&!c.removed&&!c.unconscious&&c.kind!=='dungeonlord'&&c.kind!=='fly'&&!isLaborer(c)&&(SPECIES[c.kind]||{}).canFight);
   const portal=tilesOfRoom('portal'), portalMid=portal[Math.floor(portal.length/2)];
+  // the target of the attack: the enemy's portal; in a level with goals of its own (a gate, the capital: there the portal wins nothing) its boss,
+  // wherever he stands (the way leads to a tile beside him, the banner goes onto him)
+  const enemyBoss=()=>w.goals?state.creatures.find(c=>c.isBoss&&c.faction==='good'&&!c.unconscious&&!c.removed):null;
+  if(w.goals&&!enemyBoss()) at('no_boss');
+  function target(){
+    const b=enemyBoss();
+    return b ? { at:b, boss:b, is:(x,y)=>Math.max(Math.abs(x-b.x),Math.abs(y-b.y))<=1 } : { at:portalMid, is:(x,y)=>g[y][x].room==='portal' };
+  }
+  const targetRoute=tg=>route(tg.is, false)||route(tg.is, true);       // (over water only where there is no other way)
+  const planted=p=>{ const e=state.banners&&state.banners.evil; return !!e&&e.x===p.x&&e.y===p.y; };       // (a banner elsewhere, at the front, does not count)
   let tunnelOn=false, bannerUp=false, calmSince=0;
   function attack(){
     const ready=planned>=3||state.tickCount>=cfg.tunnelAt*2;
     if(!tunnelOn&&state.tickCount>=cfg.tunnelAt&&ready){ tunnelOn=true; at('tunnel_start'); }
     if(!tunnelOn) return;
-    const isPortal=(x,y)=>g[y][x].room==='portal', r=route(isPortal, false)||route(isPortal, true);       // (over water only where there is no other way)
+    const tg=target(), r=targetRoute(tg);
+    // the banner follows the boss when he leaves it (he comes out to fight, or flees)
+    if(bannerUp&&tg.boss){ const b=state.banners&&state.banners.evil;
+      if(b&&Math.abs(b.x-tg.at.x)+Math.abs(b.y-tg.at.y)>3&&bannerTargetOk(tg.at.x,tg.at.y)&&state.gold>=GOD_SPELLS.banner.cost){
+        godSpellSet('banner'); godCast(tg.at.x,tg.at.y); if(planted(tg.at)) at('banner_follow'); else godSpellSet(null); } }
     if(!r){ at('tunnel_blocked'); return; }
     const open=r.every(p=>{ const t=g[p.y][p.x]; return t.type==='floor'||t.room==='bridge'; });       // (the whole way dug, the water bridged: the imps can take it)
     if(open) at('tunnel_open');
@@ -211,8 +234,8 @@ function playLevel(cfg){
       const army=fighters();
       if(army.length>=cfg.army||state.tickCount>=cfg.bannerAt){
         if(state.gold<GOD_SPELLS.banner.cost) return;
-        godSpellSet('banner'); godCast(portalMid.x,portalMid.y);
-        if(state.banners&&state.banners.evil){ bannerUp=true; at('banner'); ev.armyAtBanner=army.length; ev.armyLevels=army.reduce((s,c)=>s+(c.level||1),0); ev.garrisonAtBanner=state.creatures.filter(c=>c.category==='hero'&&!c.unconscious&&!c.removed).length; }
+        godSpellSet('banner'); godCast(tg.at.x,tg.at.y);
+        if(planted(tg.at)){ bannerUp=true; at('banner'); ev.armyAtBanner=army.length; ev.armyLevels=army.reduce((s,c)=>s+(c.level||1),0); ev.garrisonAtBanner=state.creatures.filter(c=>c.category==='hero'&&!c.unconscious&&!c.removed).length; }
         else godSpellSet(null);
       }
     }
@@ -253,14 +276,14 @@ function playLevel(cfg){
     observe(); breakIn();
     if(!entranceFullyClaimed()){ const r=route((x,y)=>g[y][x].room==='entrance', false); if(r) markWay(r, 40); }
     imps(); rooms(); gold(); if(!cfg.defend) attack();
-    if(cfg.trace&&state.tickCount%500===0){ const k=state.keep, isP=(x,y)=>g[y][x].room==='portal', r=tunnelOn&&(route(isP,false)||route(isP,true));
+    if(cfg.trace&&state.tickCount%500===0){ const k=state.keep, r=tunnelOn&&targetRoute(target());
       const block=r&&r.find(p=>{ const t=g[p.y][p.x]; return !(t.type==='floor'&&t.owned)&&t.room!=='bridge'; });
       const bt=block&&g[block.y][block.x], why=!tunnelOn?'':!r?' no-way':!block?' all-own':` first-not-own ${block.x},${block.y}:${bt.type}${bt.lava?'(lava)':''}${bt.marked?'(marked)':''}${bt.queuedRoom?'(queued)':''}${bt.goodRoom?'(enemy room '+bt.goodRoom+')':''}${bt.room?'('+bt.room+')':''}${bt.enemy?'(enemy ground)':''} of ${r.length}, bridge ${roomOpen('bridge')?'known':'unknown'}`;
       trace.push(`  t${state.tickCount} gold ${state.gold} imps ${state.imps.length} rooms ${built.length} site ${site?site.type:'-'} marks ${marks()} army ${fighters().length} flies ${state.creatures.filter(c=>c.kind==='fly'&&!c.removed).length} keep ${k?k.recruited+'/'+k.total:'-'} heroes ${state.creatures.filter(c=>c.category==='hero'&&!c.removed&&!c.unconscious).length} throne ${Math.round(w.throneHp)} tunnel ${tunnelOn?'on':'-'}${why}${bannerUp?' BANNER':(state.banners&&state.banners.evil?' FRONT':'')}`); }
   }
   const k=state.keep;
   return { place:node.name, type:node.type, ai:k0?k0.profileId:'-', size:W+'x'+H, mods:`w${w.mods.waves} s${w.mods.size} l${w.mods.levelBonus} g${w.mods.gearTier} z${w.mods.wizards}`,
-    over:w.over||'timeout', lostBy:w.lostBy||'', tick:state.tickCount, ev, minThrone:Math.round(minThrone), lordFalls, maxArmy, kinds:[...kinds].sort().join(','), built, gold:state.gold, imps:state.imps.length,
+    over:w.over||'timeout', lostBy:w.lostBy||'', wonBy:w.wonBy||'', tick:state.tickCount, lordLevel:lord0?lord0.level:0, ev, minThrone:Math.round(minThrone), lordFalls, maxArmy, kinds:[...kinds].sort().join(','), built, gold:state.gold, imps:state.imps.length,
     pool:k0?k0.total:0, recruited:k?k.recruited:0, heroKills:w.heroKills||0, keepRooms:k?k.roomsBuilt:0, attacks, trace };
 }
 
@@ -271,7 +294,90 @@ async function job(c){
   await browser.close();
   return Object.assign(res, { errs });
 }
-module.exports={ job, playLevel };
+
+// ---- a whole run (RUN=1): the campaign from its first place to the capital, on the world map through the player's own buttons ----
+// One move on the world map (in the page): the messages read (the OK button), the skill points spent (the skill dialog, one button after
+// another in the order cfg.skills, round after round), then the next place: forward (the farthest column it can reach), a place not yet taken,
+// of those one without an army, then where the fewest heroes wait (event places last), and the attack button.
+function runMove(cfg){
+  const modal=document.getElementById('owModal'), read=()=>{ for(let i=0;i<50&&!modal.hidden;i++) document.getElementById('owModalOk').click(); };
+  read();
+  if(!campaign) return { end:'lost' };
+  if((campaign.ng||0)>0) return { end:'capital' };
+  if(campaign.skillPoints>0){
+    owOpenSkills();
+    while(campaign.skillPoints>0){
+      const spent=Object.values(campaign.skills).reduce((s,v)=>s+v,0), id=cfg.skills[spent%cfg.skills.length];
+      document.querySelector(`#owModalText button[data-skill="${id}"]`).click();
+    }
+    read();
+  }
+  const reach=owReachable().map(id=>world.nodes[id]);
+  if(!reach.length) return { end:'stuck' };
+  const fresh=reach.filter(n=>!owWasVisited(n.id)), pool=fresh.length?fresh:reach, col=Math.max(...pool.map(n=>n.col));
+  const army=n=>(campaign.armies||[]).some(a=>a.at===n.id)?1:0, playable=n=>!!OW.REGION_TYPES[n.type].playable;
+  const heroes=n=>playable(n)?keepPoolTotal(OW.levelMods(world,campaign,n)):Infinity;
+  const pick=pool.filter(n=>n.col===col).sort((a,b)=>army(a)-army(b)||heroes(a)-heroes(b)||a.id-b.id)[0];
+  const pw=OW.power(world,campaign).stats;
+  const mv={ node:pick.id, place:pick.name, type:pick.type, col:pick.col, round:campaign.round, conquered:campaign.conquered.length, army:!!army(pick),
+    skills:Object.assign({}, campaign.skills), artifacts:campaign.artifacts.length, allies:(campaign.allies||[]).length,
+    power:OW.STAT_KEYS.map(k=>k.slice(0,4)+' '+Math.round(pw[k]*10)/10).join(', '), travel:owWasVisited(pick.id) };
+  owSelected=pick.id; document.getElementById('owAttack').click();
+  mv.level=screen==='level';
+  return mv;
+}
+// the level over: the end screen as the player sees it (it settles the reward), and its button back to the world map
+function runFinish(){
+  updateWarUI();
+  const reward=state.war.reward||null;
+  document.getElementById('endBtn').click();
+  return { reward, alive:!!campaign };
+}
+async function runJob(c){
+  const { browser, page:p, errs }=await open();
+  await p.evaluate(seed=>newCampaign(seed), c.seed);
+  const steps=[]; let end='moves';
+  try{
+    for(let i=0;i<c.maxMoves;i++){
+      const mv=await p.evaluate(runMove, c);
+      if(mv.end){ end=mv.end; break; }
+      steps.push(mv);
+      if(!mv.level) continue;
+      mv.lv=await p.evaluate(playLevel, Object.assign({}, c, { inRun:true }));
+      if(mv.lv.over==='timeout'){ end='timeout'; break; }
+      Object.assign(mv, await p.evaluate(runFinish));
+    }
+  }catch(e){ end='error'; errs.push(String(e.stack||e.message).split('\n').slice(0,6).join('\n    ')); }       // (with ?dev an error stops the game: the run ends there, the others go on)
+  await browser.close();
+  return { seed:c.seed, end, steps, errs };
+}
+module.exports={ job, runJob, playLevel };
+
+// RUN=1: one run for each seed, all at once; a line for each move and the end of the run
+async function runMain(base, seeds, env){
+  const order=(env.SKILLS||'creatureStr,creatureHp,lordHp,lordStr,lordReserve,impTempo,startGold').split(',');
+  const cases=seeds.map(seed=>Object.assign({}, base, { seed, skills:order, maxMoves:Number(env.MOVES)||30 })), t0=Date.now();
+  const runs=await runJobs(__filename,'runJob',cases), errs=[];
+  const T=v=>v===undefined?'    -':String(v).padStart(5), pts=s=>Object.values(s).reduce((a,v)=>a+v,0);
+  runs.forEach(run=>{
+    errs.push(...run.errs);
+    const last=run.steps[run.steps.length-1], won=run.steps.filter(s=>s.lv&&s.lv.over==='won').length;
+    console.log(`${run.seed}: ${run.end}${last?' at column '+last.col+' ('+last.type+')':''}, ${won} levels won, round ${last?last.round:0}`);
+    console.log('  col type           place            round army heroes mods             lord pts art  end                  banner army throne attacks  power');
+    run.steps.forEach(s=>{
+      const head=`  ${String(s.col).padStart(3)} ${s.type.slice(0,14).padEnd(14)} ${s.place.slice(0,16).padEnd(16)} ${String(s.round).padStart(5)} ${s.army?'  yes':'    -'}`;
+      if(!s.lv){ console.log(head+'   ('+(s.level?'the level ended in an error':s.travel?'travel':'event place')+')'); return; }
+      const r=s.lv, e=r.ev;
+      console.log(head+` ${String(r.pool).padStart(6)} ${r.mods.padEnd(16)} ${String(r.lordLevel).padStart(4)} ${String(pts(s.skills)).padStart(3)} ${String(s.artifacts).padStart(3)}  ${(r.over+(r.lostBy?'/'+r.lostBy:'')+(r.wonBy&&r.wonBy!=='standard'?'/'+r.wonBy:'')+' '+r.tick+' ('+Math.round(r.tick*0.35/60)+'m)').padEnd(20)} ${T(e.banner)} ${String(e.armyAtBanner??r.maxArmy).padStart(4)} ${String(r.minThrone).padStart(6)} ${String(r.attacks.length).padStart(7)}  ${s.power}${e.no_boss!==undefined?'  NO BOSS':''}`);
+      if(base.trace){ console.log(`      rooms ${r.built.join(' ')} · kinds ${r.kinds} · keep ${r.recruited}/${r.pool} · heroes beaten ${r.heroKills}`); r.trace.forEach(l=>console.log('    '+l)); }
+    });
+  });
+  const ends={}; runs.forEach(r=>{ ends[r.end]=(ends[r.end]||0)+1; });
+  const levels=runs.flatMap(r=>r.steps.filter(s=>s.lv)), won=levels.filter(s=>s.lv.over==='won');
+  console.log(`runs ${runs.length}: ${Object.keys(ends).map(k=>k+' '+ends[k]).join(', ')}; levels played ${levels.length}, won ${won.length}; ${Math.round(levels.reduce((s,l)=>s+l.lv.tick,0)*0.35/60)} minutes of play`);
+  if(errs.length){ console.log('page errors:\n  '+[...new Set(errs)].slice(0,8).join('\n  ')); process.exitCode=1; }
+  console.log(`(${runs.length} runs in ${((Date.now()-t0)/1000).toFixed(1)} s; times are ticks, about 0.35 s each at speed 1)`);
+}
 
 if(require.main===module) (async()=>{
   const maxTicks=Number(process.argv[2])||9000;
@@ -280,6 +386,7 @@ if(require.main===module) (async()=>{
   const env=process.env, num=(k,d)=>env[k]!==undefined?Number(env[k]):d;
   const base={ maxTicks, round:num('ROUND',0), conquered:num('CONQUERED',0), army:num('ARMY',6), tunnelAt:num('TUNNEL',2000), bannerAt:num('BANNER',7000),
     maxImps:num('IMPS',6), frontCalm:num('CALM',500), maxMarks:24, every:10, trace:!!env.TRACE, defend:!!env.DEFEND };
+  if(env.RUN){ await runMain(base, seeds, env); return; }
   // the places: in each seed's world, the ordinary places (no gate, not the capital) of the chosen columns
   const { browser, page }=await open();
   const places=await page.evaluate(({ seeds, cols })=>seeds.flatMap(seed=>{ const wd=buildWorld(seed); return wd.nodes.filter(n=>cols.includes(n.col)&&n.type!=='capital'&&!OW.REGION_TYPES[n.type].gate).map(n=>({ seed, node:n.id, name:n.name, col:n.col })); }), { seeds, cols });
