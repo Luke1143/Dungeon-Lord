@@ -152,10 +152,10 @@ function tickPrisoner(c){
   const way=prisonWayToChicken(c); if(!way) return;
   const food=way.food;
   if(way.path.length){ if((state.tickCount+(c.id||0))%2) return;       // a step towards it, inside the cells
-    const [nx,ny]=way.path[0]; c.faceYaw=Math.atan2(nx-c.x,ny-c.y); c.x=nx; c.y=ny; return; }
+    const [nx,ny]=way.path[0]; c.faceYaw=Math.atan2(nx-c.x,ny-c.y); c.x=nx; c.y=ny; return; }       // eslint-disable-line no-restricted-syntax -- (faceYaw is only for the look)
   // at the chicken: another hungry prisoner beside it is a fight; alone, he eats
   const rival=state.creatures.find(o=>o!==c && o.imprisoned && !o.unconscious && o.hunger<HUNGER_MAX-PRISON_MEAL/2 && Math.abs(food.x-o.x)+Math.abs(food.y-o.y)<=1);
-  if(rival){ P.eat=0; if((state.tickCount+(c.id||0))%3===0){ c.faceYaw=Math.atan2(rival.x-c.x,rival.y-c.y); c.state='brawling'; if(rand()<hitChance(c)) resolveAttack(c,rival); addGrudge(rival,c); } return; }
+  if(rival){ P.eat=0; if((state.tickCount+(c.id||0))%3===0){ c.faceYaw=Math.atan2(rival.x-c.x,rival.y-c.y); c.state='brawling'; if(rand()<hitChance(c)) resolveAttack(c,rival); addGrudge(rival,c); } return; }       // eslint-disable-line no-restricted-syntax -- (faceYaw is only for the look)
   c.state='eating'; P.eat=(P.eat||0)+1; if(P.eat<PRISON_EAT_TICKS) return;       // eating takes a while: time for a rival to come
   P.eat=0; state.looseItems=state.looseItems.filter(it=>it!==food); c.hunger=Math.min(HUNGER_MAX,c.hunger+PRISON_MEAL);
 }

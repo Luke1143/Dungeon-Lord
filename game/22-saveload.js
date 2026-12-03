@@ -10,7 +10,7 @@ const SAVE_VERSION=2;
 const SAVE_SKIP=new Set(['vis','dbg','effects','storageWarnings']);
 // fields of a creature that are only for the look: clock times of the last hit, dodge, lunge and swing, the running animation, the drawn position
 // and the way the drawn figure faces (svg-figures.js turns it as it draws)
-const SAVE_LOOK_FIELDS=new Set(['anim','hitAt','dodgeAt','lungeAt','lastSwingAt','renderX','renderY','faceYaw']);
+const SAVE_LOOK_FIELDS=new Set(['anim','hitAt','dodgeAt','lungeAt','lastSwingAt','renderX','renderY','faceYaw','kbx','kby']);       // (kbx, kby: a hit's knockback, from where the figures were drawn)
 function encodeTile(t,base){ const o={}; for(const k in t){ const v=t[k]; if(v!==undefined && v!==base[k]) o[k]=v; } return o; }
 function saveSnapshot(){
   const ents=new Map(); state.creatures.forEach(c=>ents.set(c,'c')); state.imps.forEach(i=>ents.set(i,'i'));

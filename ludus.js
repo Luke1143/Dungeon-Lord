@@ -96,7 +96,7 @@ function ludusNewRun(kind,name){
   if(ludus&&ludus.mode==='tour'&&!ludus.over) ludusRivalSync();       // a run left unfinished: its rivals are written back as they are
   ludusRivalGrow();
   const seed=String(Math.floor(Math.random()*1e9));
-  ludus={ seed, mode:'tour', day:1, gold:LUDUS_START_GOLD, fame:0, wins:0, losses:0, over:false, cause:'', log:[], opp:null, options:null, rooms:{ inn:1, pit:1, forge:1 }, renown:0, cats:{}, world:[], forced:null, event:null, followup:null, giftChoice:null, lastFight:1,
+  ludus={ seed, worldGen:WORLD_GEN, mode:'tour', day:1, gold:LUDUS_START_GOLD, fame:0, wins:0, losses:0, over:false, cause:'', log:[], opp:null, options:null, rooms:{ inn:1, pit:1, forge:1 }, renown:0, cats:{}, world:[], forced:null, event:null, followup:null, giftChoice:null, lastFight:1,
     scrolls:{}, sel:0, pick:[], team:[{ id:'m0', gifts:[], kind, name:name||LUDUS_NAMES[Math.floor(Math.random()*LUDUS_NAMES.length)], level:1, xp:0, hp:undefined, inventory:[], learned:[], books:[], seed:Math.floor(Math.random()*1e9), honor:0, job:'fight' }] };
   ludusLink(ludus); ludusMapInit(); ludusLegacyStart();
   ludusMeta.runs++; ludusTab='map'; ludusNote=ludus.heirloom?`${ludus.team[0].name} trägt das Erbstück: ${ludus.heirloom}.`:'';

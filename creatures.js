@@ -203,7 +203,7 @@ function lordAbilityIds(){
 }
 // what the player aims at in first person with an ability: the foe under the crosshair, the nearest hurt ally, the tile ahead
 function abilityAim(c,id){
-  const a=ABILITIES[id], dx=Math.cos(c.fpYaw||0), dy=Math.sin(c.fpYaw||0), ctx={};
+  const a=ABILITIES[id], dx=Math.cos(c.fpYaw||0), dy=Math.sin(c.fpYaw||0), ctx={};       // eslint-disable-line no-restricted-syntax -- (the player's own aim, from the mouse: no seed plays it)
   const foes=bossFoesNear(c,a.range||6).sort((p,q)=>nearD(p,c)-nearD(q,c));
   const tg=typeof fpPickTarget==='function'?fpPickTarget(c):null;
   ctx.foe=(tg&&tg.foe)||foes[0];

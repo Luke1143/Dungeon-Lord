@@ -13,7 +13,7 @@ const SWING_COST=3;
 // a blow with a dagger comes quick, one with a war hammer slow: the weapon in hand scales the wind-up (work with tools keeps the plain cost)
 function swingFactorOf(c){
   const inst=activeWeapon(c); if(!inst) return 1;
-  const w=instDef(inst), p=partsOf(inst), strongF=Math.max(0.6,Math.min(1.8,Math.pow(WIELDER_STR_REF/Math.max(1,wielderStrength(c)),WEAPON_WIELD_EXP)));
+  const w=instDef(inst), p=partsOf(inst), strongF=Math.max(0.6,Math.min(1.8,DMath.pow(WIELDER_STR_REF/Math.max(1,wielderStrength(c)),WEAPON_WIELD_EXP)));
   return (w.swing||1)*(p?p.swingF:1)*(w.cat==='melee'?strongF:1);     // the wielder's strength: a strong arm swings the same weapon quicker
 }
 function swingCostOf(c){ return SWING_COST*((c.verb==='attack'||c.state==='fighting')?swingFactorOf(c)/giftMul(c,'atkSpeed'):1); }

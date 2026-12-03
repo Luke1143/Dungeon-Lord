@@ -22,6 +22,8 @@ Browser game. `index.html` holds the page and loads the scripts in order; the le
 - New creatures through `createCreature` (game/08), how a kind thinks in `BRAINS` (game/13), what a tile offers and does in `RECIPES` (game/07), lasting effects in `TIMED_EFFECTS` (game/13). The simulation never reads what the drawing sets (ESLint checks).
 - A change that should not change the game (a refactor): `node tools/golden.js record` before, `compare` after.
 - Never sort with a random comparator (`sort(()=>rand()-0.5)`): use `shuffle()` (ESLint checks).
+- The simulation and the making of worlds and levels compute with `DMath` (`dmath.js`), not `Math.pow`/`exp`/`log`/`hypot`/`sin`/`cos`/... or `**`: each engine approximates those its own way, and a seed must play the same game in every browser (ESLint checks; `tests/headless.js` compares Node with Chromium).
+- The world map is made from the seed at every load, never saved, and a save holds its places by number: a change to `buildWorld` that changes maps raises `WORLD_GEN` and keeps the old way for the saves made with it (`campaignWorld`, `ludus.worldGen`).
 - What a creature chooses to do goes through the desires (`decide`, `TUNING`, game/13b-desires.js; how to tune: `docs/desires.md`, measure with `tools/tune.js`). Behaviour is tuned there, by numbers, not by new branches.
 
 ## Roadmap
@@ -33,6 +35,7 @@ Gesamtbild und Ausbaustufen stehen in `docs/design.md` (zuerst lesen). Kurzfassu
 
 ## Tests
 Browser tests in `tests/` (Playwright) and ESLint: `tests/run.sh` after every change to game code (it runs `npm ci` first in a fresh checkout), `tests/run.sh shots` for screenshots into `tests/out/`. New checks go there, not into throwaway scripts (see `tests/README.md`).
+The measuring tools (`tools/tune.js`, `golden.js`, `balance-sim.js`, `balance-campaign.js`) play without a browser (`tools/headless.js`: the game in Node, the same bit for bit, on all cores; `BROWSER=1` plays in Chromium).
 
 ## Git
 Develop on the branch given by the session; push when done so the user can `git pull`.

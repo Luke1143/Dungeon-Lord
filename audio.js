@@ -10,8 +10,9 @@ const SFX=(()=>{
 
   function ensure(){
     if(ac){ if(ac.state==='suspended') ac.resume(); return ac; }
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null;       // no Web Audio (no browser: tools/headless.js): silence, at no cost
     try{
-      ac=new (window.AudioContext||window.webkitAudioContext)();
+      ac=new AC();
       master=ac.createGain(); master.gain.value=muted?0:vol; master.connect(ac.destination);
       noiseBuf=ac.createBuffer(1,ac.sampleRate*1.5,ac.sampleRate); const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=rnd()*2-1;
       startAmbient();

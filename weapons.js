@@ -26,8 +26,8 @@ function weaponModel(name,p,mode){
   const info=TOOLGEN.parts(name), ph=weaponPhysics(info,p,mode), ty=weaponTypical(name,p.mat,mode);
   const over=(x)=>Math.max(0,x.b-x.target);
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const strengthF=clamp(Math.pow(ph.I/ty.I,WEAPON_STRESS)*(1+0.10*ph.bal)/(1+0.10*ty.bal)*(1+0.6*over(ph))/(1+0.6*over(ty)),0.45,3.2);
-  const swingF=clamp(Math.pow(ph.I/ty.I,WEAPON_SWING_EXP)*(1-0.15*ph.bal)/(1-0.15*ty.bal),0.5,3);
+  const strengthF=clamp(DMath.pow(ph.I/ty.I,WEAPON_STRESS)*(1+0.10*ph.bal)/(1+0.10*ty.bal)*(1+0.6*over(ph))/(1+0.6*over(ty)),0.45,3.2);
+  const swingF=clamp(DMath.pow(ph.I/ty.I,WEAPON_SWING_EXP)*(1-0.15*ph.bal)/(1-0.15*ty.bal),0.5,3);
   return Object.assign(ph,{ strengthF, swingF });
 }
 // reach in tiles of a melee weapon in the hands of a creature of a given size (1 = next to the foe)

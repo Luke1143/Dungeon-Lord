@@ -2,7 +2,9 @@
 // - the same place, started again and again in one page with play between, comes out the same (map, creatures, the simulation's stream);
 // - a saved level played on twice from the same save ends in the same state (nothing the simulation does may depend on Math.random, the clock
 //   or the drawing);
-// - a tick touches no page (the panels follow the simulation once per picture, flushUI).
+// - a tick touches no page (the panels follow the simulation once per picture, flushUI);
+// - a campaign and a Ludus run keep the world maker they began with (WORLD_GEN: a world is made from its seed again at every load, and a save made
+//   before December 2026 has its places by the numbers of the old maker's map).
 // Usage: NODE_PATH=$(npm root -g) node tests/determinism.js
 const { open, buildScene, finish }=require('./lib');
 (async()=>{
@@ -58,7 +60,26 @@ const { open, buildScene, finish }=require('./lib');
     return [...hits.entries()].map(([k,v])=>v+'x '+k);
   }, at);
   if(r3.length) r2.out.push('a tick touched the page: '+r3.slice(0,4).join(' | '));
-  console.log('  '+JSON.stringify({ ticks:r2.ticks }));
-  finish('determinism: a place from its seed, a run from a save', errs, r.out.concat(r2.out).join('; '));
+  // the world maker: a new campaign takes today's (WORLD_GEN); one saved without worldGen (begun before December 2026) is shown the map of the maker
+  // it was made with (1), also after the page is loaded again; the same for a Ludus run
+  const g1=await p.evaluate(()=>{ const out=[];
+    if(campaign.worldGen!==WORLD_GEN) out.push('a new campaign has the world maker '+campaign.worldGen+', not '+WORLD_GEN);
+    const old=OW.initCampaign({ seed:'Testwelt', pos:0, levelNode:null, inLevel:false, conquered:[0] });
+    localStorage.setItem(CAMPAIGN_KEY, JSON.stringify(old));
+    ludusNewRun('ork','Probe');
+    if(ludus.worldGen!==WORLD_GEN) out.push('a new Ludus run has the world maker '+ludus.worldGen);
+    if(JSON.stringify(ludusMapWorld().nodes)!==JSON.stringify(buildWorld('lm'+ludus.seed).nodes)) out.push('a new Ludus run is not shown the map of today\'s maker');
+    delete ludus.worldGen;       // a run begun before
+    if(JSON.stringify(ludusMapWorld().nodes)!==JSON.stringify(buildWorld('lm'+ludus.seed,1).nodes)) out.push('an old Ludus run is not shown the map of its maker');
+    return out; });
+  await p.reload(); await p.waitForTimeout(800);
+  const g2=await p.evaluate(()=>{ const m=w=>JSON.stringify({ t:w.terrain, n:w.nodes, e:w.edges }), out=[];
+    if(!campaign||campaign.worldGen!==undefined) out.push('the old campaign was not loaded as it was saved');
+    else if(m(world)!==m(buildWorld('Testwelt',1))) out.push('an old campaign is not shown the map of its maker');
+    return { out, differ:m(buildWorld('Testwelt',1))!==m(buildWorld('Testwelt')) }; });
+  await p.click('#menuContinue'); await p.waitForTimeout(300);
+  const g3=await p.evaluate(()=>screen==='overworld' ? [] : ['the old campaign does not open its world map']);
+  console.log('  '+JSON.stringify({ ticks:r2.ticks, oldMapDiffers:g2.differ }));       // (in Chromium the two makers' maps of Testwelt differ: 18 places and 22)
+  finish('determinism: a place from its seed, a run from a save, a campaign keeps its world', errs, r.out.concat(r2.out,g1,g2.out,g3).join('; '));
   await browser.close();
 })();

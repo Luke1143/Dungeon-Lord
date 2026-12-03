@@ -175,7 +175,7 @@ function hitChance(actor){
 }
 
 function xpForLevel(level){
-  return level<=TABLE_LEVELS ? XP_THRESHOLDS[level-1] : XP_THRESHOLDS[TABLE_LEVELS-1]*Math.pow(2, level-TABLE_LEVELS);
+  return level<=TABLE_LEVELS ? XP_THRESHOLDS[level-1] : XP_THRESHOLDS[TABLE_LEVELS-1]*DMath.pow(2, level-TABLE_LEVELS);
 }
 
 function actorLabel(actor){

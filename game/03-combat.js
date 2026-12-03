@@ -442,7 +442,7 @@ function doStrikeOnce(c,spec,aim){
   }
   // a shot: the line from the shooter through the aim tile out to its range; it flies on whether or not anyone is there
   let dx=aim.x-c.x, dy=aim.y-c.y; if(!dx && !dy){ const u=strikeDir(c,aim); dx=u.ux; dy=u.uy; }
-  const len=Math.hypot(dx,dy), line=[], seen=new Set([c.x+','+c.y]);
+  const len=DMath.hypot(dx,dy), line=[], seen=new Set([c.x+','+c.y]);
   for(let s=0.5;s<=spec.range+0.01;s+=0.5){ const x=Math.round(c.x+dx/len*s), y=Math.round(c.y+dy/len*s), k=x+','+y; if(seen.has(k)) continue; seen.add(k); line.push({ x, y }); }
   if(!line.length) return res;
   (state.projectiles||(state.projectiles=[])).push({ owner:c, line, i:0, acc:1, speed:spec.speed, drop:spec.drop, from:{ x:c.x, y:c.y } });

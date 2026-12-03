@@ -332,7 +332,7 @@ const SKILLS=[
   { id:'startGold',   group:'Dungeon',      label:'Startgold',         step:null, text:'+150 Gold zu Levelbeginn pro Punkt' }
 ];
 function skillRank(id){ return ((typeof campaign!=='undefined' && campaign && campaign.skills && campaign.skills[id]) || 0) + (typeof artifactRanks==='function'&&typeof campaign!=='undefined'?artifactRanks(campaign,id):0); }
-function skillMult(id){ const s=SKILLS.find(x=>x.id===id); return s&&s.step ? Math.pow(s.step, skillRank(id)) : 1; }
+function skillMult(id){ const s=SKILLS.find(x=>x.id===id); return s&&s.step ? DMath.pow(s.step, skillRank(id)) : 1; }
 // strength without equipment: what the arm brings (the weapon's own bonus comes on top)
 function wielderStrength(c){ return Math.max(1,(c.baseStrength||1)*levelScale(c.level)); }
 function statStrength(c){

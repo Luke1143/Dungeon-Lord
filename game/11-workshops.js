@@ -188,14 +188,18 @@ function getArena(room){
   if(!state.arenas[key]) state.arenas[key]={ fighters:[null,null], waitTimer:0, cheer:0 };
   return state.arenas[key];
 }
+// what the drawing and a question read (peekArena, peekForge, peekSmelter): the room's record if it has one, else an empty one that is not kept.
+// Only what plays may make the record: the picture made it, so a save differed by whether a frame had been drawn (found when the game first ran
+// without a browser, December 2026)
+function peekArena(room){ return state.arenas[arenaKey(room)]||{ fighters:[null,null], waitTimer:0, cheer:0 }; }
 
 function activeArenas(){
   return computeRooms().filter(r=> r.type==='arena' && arenaLayout(r));
 }
 
-// Laeuft in dieser Arena gerade ein Kampf?
+// is a fight going on in this arena?
 function arenaFightRunning(room){
-  const a=getArena(room);
+  const a=peekArena(room);
   const both=a.fighters.filter(Boolean);
   if(both.length<2) return false;
   return both.every(f=> !f.unconscious && state.creatures.includes(f));
@@ -389,6 +393,7 @@ function getForge(room){
   f.shelves=f.shelves||{weapon:[], armor:[], shield:[]};
   return f;
 }
+function peekForge(room){ return state.forges[forgeKey(room)]||{ limits:{weapon:1, armor:1, shield:1}, shelves:{weapon:[], armor:[], shield:[]}, workers:[], progress:0 }; }
 
 function activeForges(){
   return computeRooms().filter(r=> r.type==='forge' && forgeStations(r).length>0);
@@ -403,8 +408,9 @@ function getSmelter(room){
   }
   return state.smelters[key];
 }
+function peekSmelter(room){ return state.smelters[smelterKey(room)]||{ ore:0, heatProgress:0, heatWindow:0, bloom:null, ironReady:0, batchSize:1, workers:{bellows:[], anvil:[], bench:[]} }; }
 
-// Wie viele Stuecke darf diese Schmelze gleichzeitig verarbeiten? Stufe = Obergrenze.
+// how many pieces this smelter may work at once: its tier is the limit
 function smelterMaxBatch(room){ return roomTier(room); }
 function smelterBatch(room){
   const s=getSmelter(room);

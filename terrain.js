@@ -142,7 +142,7 @@ function growCrystalCave(g,count){
     let cx,cy,tries=0; do{ cx=randInt(10,WORLD_COLS-10); cy=randInt(10,WORLD_ROWS-10); tries++; } while(!farFromThrone(cx,cy,16) && tries<60);
     const r=randInt(4,6);
     for(let y=cy-r;y<=cy+r;y++) for(let x=cx-r;x<=cx+r;x++){
-      if(!terrainInZone(x,y)) continue; const d=Math.hypot(x-cx,y-cy); if(d>r) continue;
+      if(!terrainInZone(x,y)) continue; const d=DMath.hypot(x-cx,y-cy); if(d>r) continue;
       const t=g[y][x];
       if(d<r-1.5){ if(t.type==='rock' && !t.room){ t.type='floor'; t.natural=true; t.owned=false; t.gold=false; t.ore=false; t.crystalFloor=true; } else if(t.type==='floor' && t.natural) t.crystalFloor=true; }
       else if(t.type==='rock' && !t.room && !t.gem && rand()<0.75){ t.gold=true; t.crystal=true; t.ore=false; }

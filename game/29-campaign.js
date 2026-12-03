@@ -31,8 +31,8 @@ async function loadCampaign(){
 }
 
 function newCampaign(seed){
-  campaign=OW.initCampaign({ seed, pos:-1, levelNode:null, inLevel:false });
-  world=buildWorld(seed); owTerrainCache=null; owSelected=null;
+  campaign=OW.initCampaign({ seed, worldGen:WORLD_GEN, pos:-1, levelNode:null, inLevel:false });
+  world=campaignWorld(campaign); owTerrainCache=null; owSelected=null;
   saveCampaign();
   showScreen('overworld');
   offerVault(()=>{});
@@ -359,9 +359,9 @@ function startLevelSeeded(nodeId){
 function startNewGamePlus(w){
   const prev=campaign, ng=(prev.ng||0)+1, base=prev.baseSeed||prev.seed;
   const text=(w.ally ? `Die Hauptstadt des Guten ist gefallen, und ${w.ally.name}, der Held der Welt, dient nun dem Dunkel.` : 'Die Hauptstadt des Guten ist gefallen. Der Held der Welt liegt am Boden.')+`\n\nDoch das Gute gibt nicht auf: eine neue, härtere Welt (Neues Spiel+ ${ng}) wartet. Euer Dungeon Lord behält Fertigkeiten, Artefakte und Verbündete.`;
-  const next=OW.initCampaign({ seed:base+'|NG'+ng, baseSeed:base, ng, pos:-1, levelNode:null, inLevel:false, round:prev.round, skills:prev.skills, artifacts:prev.artifacts, curse:prev.curse,
+  const next=OW.initCampaign({ seed:base+'|NG'+ng, baseSeed:base, ng, worldGen:WORLD_GEN, pos:-1, levelNode:null, inLevel:false, round:prev.round, skills:prev.skills, artifacts:prev.artifacts, curse:prev.curse,
     allies:(prev.allies||[]).concat(w.ally?[w.ally]:[]), skillPoints:(prev.skillPoints||0)+3 });
-  campaign=next; world=buildWorld(next.seed); owTerrainCache=null; owSelected=null; owLiveCache=null;
+  campaign=next; world=campaignWorld(next); owTerrainCache=null; owSelected=null; owLiveCache=null;
   saveCampaign(); showScreen('overworld');
   owModal('Die Welt gehört euch – vorerst', text.replace(/\n/g,'<br>'), ()=>{});
 }
@@ -417,7 +417,7 @@ document.getElementById('owCanvas').addEventListener('click', e=>{
   const mx=(e.clientX-r.left)*c.width/r.width, my=(e.clientY-r.top)*c.height/r.height;
   let best=null, bd=20;
   world.nodes.forEach(n=>{
-    const d=Math.hypot(n.x*OW_TILE+OW_TILE/2-mx, n.y*OW_TILE+OW_TILE/2-my);
+    const d=DMath.hypot(n.x*OW_TILE+OW_TILE/2-mx, n.y*OW_TILE+OW_TILE/2-my);
     if(d<bd){ bd=d; best=n.id; }
   });
   owSelected=best;

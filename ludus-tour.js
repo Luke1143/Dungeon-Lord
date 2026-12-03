@@ -17,9 +17,9 @@ const LUDUS_TOUR={
 // ---- the map ----
 let ludusMapCache=null, ludusMapTerrain=null, ludusMapSeed=null;
 function ludusMapWorld(){
-  if(!ludusMapCache||ludusMapSeed!==ludus.seed){
+  if(!ludusMapCache||ludusMapSeed!==ludus.seed+'/'+(ludus.worldGen||1)){
     const prev=world, prevT=owTerrainCache;
-    try{ world=buildWorld('lm'+ludus.seed); owTerrainCache=null; owRenderTerrain(); ludusMapTerrain=owTerrainCache; ludusMapCache=world; ludusMapSeed=ludus.seed; }
+    try{ world=buildWorld('lm'+ludus.seed, ludus.worldGen||1); owTerrainCache=null; owRenderTerrain(); ludusMapTerrain=owTerrainCache; ludusMapCache=world; ludusMapSeed=ludus.seed+'/'+(ludus.worldGen||1); }       // (a run keeps the world maker it began with: see WORLD_GEN)
     finally{ world=prev; owTerrainCache=prevT; }
   }
   return ludusMapCache;

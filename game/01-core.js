@@ -31,10 +31,12 @@ function mulberry32(a){
     return ((t^t>>>14)>>>0)/4294967296;
   };
 }
-// mixes an array in place with the simulation's stream and returns it (Fisher-Yates). Never sort with a random comparator (sort(()=>rand()-0.5)):
-// how often sort asks the comparator is up to the browser, and it asked a different number of times depending on what the page had run before,
-// so the same place came out differently (the one non-determinism left, found December 2026; ESLint forbids it now)
-function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(rand()*(i+1)), t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+// mixes an array in place with the simulation's stream (or the stream rng, a function giving numbers in [0,1)) and returns it (Fisher-Yates). Never
+// sort with a random comparator (sort(()=>rand()-0.5)): how often sort asks the comparator is up to the browser, and it asked a different number
+// of times depending on what the page had run before, so the same place came out differently (the one non-determinism left, found December 2026;
+// ESLint forbids it now). The world map had one too, under another name (its gates' order): Chrome 158 asks three times where Node asks two to
+// four, so a seed made a different world in each (found when the game first ran in Node, tools/headless.js).
+function shuffle(a,rng){ const r=rng||rand; for(let i=a.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)), t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
 // runs fn with rand() drawing from rng (a function giving numbers in [0,1)), then puts the stream back
 function withRandom(rng,fn){ const keep=rngOverride; rngOverride=rng; try{ return fn(); } finally{ rngOverride=keep; } }
 let throneAt={ x:2, y:2 };   // centre of the throne room (top-left unless the level was mirrored, see mirrorLevel)

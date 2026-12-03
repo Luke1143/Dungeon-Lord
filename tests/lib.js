@@ -1,6 +1,6 @@
 // Shared helpers for the browser tests: start Chromium, open the game, collect page errors, build a test dungeon.
 // The game runs from this checkout (or $GAME); pictures go to tests/out (not in git).
-const { chromium }=require('playwright'); const path=require('path'), fs=require('fs');
+const path=require('path'), fs=require('fs');
 const GAME=process.env.GAME||path.resolve(__dirname,'..');
 const OUT=process.env.OUT||path.join(__dirname,'out');
 // the world every test plays in (the menu's seed field): a fixed one, so that a test that fails fails again the same way (the simulation is
@@ -10,6 +10,7 @@ const GL_ARGS=['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gp
 
 // a browser with one page on the main menu; errs collects page errors and console errors
 async function open(opts={}){
+  const { chromium }=require('playwright');       // (here, not above: a tool that plays without a browser takes buildScene from here without Playwright)
   const browser=await chromium.launch({ args:GL_ARGS });
   const page=await (await browser.newContext({ viewport:opts.viewport||{ width:1440, height:900 }, deviceScaleFactor:opts.scale||1 })).newPage();
   // opts.seedRandom: Math.random from a seed, set before the page loads (only for tests of what still rolls with Math.random, the Ludus;

@@ -24,8 +24,8 @@ const OW_TERRAIN={
   swamp:   {base:[74,107,82]}
 };
 
-let campaign=null;      // { seed, pos, levelNode, inLevel }
-let world=null;         // generated from campaign.seed, never saved
+let campaign=null;      // { seed, worldGen, pos, levelNode, inLevel }
+let world=null;         // generated from campaign.seed, never saved (campaignWorld)
 let screen='menu';
 let owSelected=null;
 let owTerrainCache=null;
@@ -44,7 +44,16 @@ function makeNoise(rnd, cells){
   };
 }
 
-function buildWorld(seed){
+// The world maker's version, kept with each campaign (campaign.worldGen) and Ludus run (ludus.worldGen). A world is never saved but made from its
+// seed again at every load, so a change to the maker would move a running campaign's places under its feet: the places it took and where it
+// stands are numbers of the map, and a new maker may make more or fewer places (it did, December 2026). A save made before the field keeps the
+// maker it was made with:
+//  1: until December 2026: the gates' order by the browser's own sort with a random comparator, distances by Math.hypot (each browser its own way,
+//     so one seed made other maps in other browsers; in the same browser the same, which is what a running campaign needs);
+//  2: shuffle and DMath: the same map in every browser and in Node (tests/headless.js).
+const WORLD_GEN=2;
+const campaignWorld=c=>buildWorld(c.seed, c.worldGen||1);
+function buildWorld(seed, gen=WORLD_GEN){
   const rnd=mulberry32(hashSeed(String(seed)));
   const rInt=(a,b)=>a+Math.floor(rnd()*(b-a+1));
   const n1=makeNoise(rnd,5), n2=makeNoise(rnd,11), n3=makeNoise(rnd,23), moist=makeNoise(rnd,7);
@@ -71,7 +80,7 @@ function buildWorld(seed){
 
   // Gates: 2 or 3 natural chokepoints (a column with a single place); every road to the capital passes through them.
   const gateCols=(rnd()<0.5 ? [3,7] : [2,5,8]).slice(0,GATE_TYPES.length);
-  const gateOrder=GATE_TYPES.slice().sort(()=>rnd()-0.5);
+  const gateOrder=gen<2 ? GATE_TYPES.slice().sort(()=>rnd()-0.5) : shuffle(GATE_TYPES.slice(),rnd);       // eslint-disable-line no-restricted-syntax -- (maker 1, for the campaigns made with it: see WORLD_GEN)
   const isGateCol=c=>gateCols.includes(c);
   // Nodes: one column per turn, left to right.
   const nodes=[];
@@ -144,7 +153,7 @@ function buildWorld(seed){
   // Roads (two-way): forward to the next column, sideways between neighbours of a column, now and then a shortcut over a column.
   const edges=[];
   const byCol=c=>nodes.filter(n=>n.col===c);
-  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const dist=gen<2 ? (a,b)=>Math.hypot(a.x-b.x,a.y-b.y) : (a,b)=>DMath.hypot(a.x-b.x,a.y-b.y);       // eslint-disable-line no-restricted-syntax -- (as above)
   const addEdge=(a,b)=>{ if(a.id===b.id||edges.some(e=>(e.a===a.id&&e.b===b.id)||(e.a===b.id&&e.b===a.id))) return; edges.push({a:a.id,b:b.id}); };
   for(let c=0;c<OW_TURNS-1;c++){
     const from=byCol(c), to=byCol(c+1);

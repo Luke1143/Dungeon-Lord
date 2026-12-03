@@ -207,7 +207,7 @@ async function init(){
   ensurePortal();
   vault=await loadVault();
   campaign=await loadCampaign();
-  if(campaign) world=buildWorld(campaign.seed);
+  if(campaign) world=campaignWorld(campaign);       // (with the maker it was made with: see WORLD_GEN)
   drawMaterialPreview();
   showScreen('menu');
   setSpeed(1); setMinimap(true);

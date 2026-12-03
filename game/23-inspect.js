@@ -307,8 +307,8 @@ function describeLibrary(room){
 
 function describeSmelter(room){
   if(room.tiles.length<SMELTER_MIN_SIZE) return 'Schmelze — noch zu klein, benötigt mindestens 3×3 zusammenhängende Fläche.';
-  const s=getSmelter(room);
-  const parts=[`Stufe ${roomTier(room)} · Charge ${smelterBatch(room)}/${smelterMaxBatch(room)}`, `Roherz im Ofen: ${s.ore}`];
+  const s=peekSmelter(room);       // (a description reads: it makes no record)
+  const parts=[`Stufe ${roomTier(room)} · Charge ${Math.max(1,Math.min(s.batchSize||1,smelterMaxBatch(room)))}/${smelterMaxBatch(room)}`, `Roherz im Ofen: ${s.ore}`];
   if(s.bloom){
     parts.push(`${s.bloom.count||1} glühende Luppe(n) auf dem Amboss (${s.bloom.hits}/${HAMMER_REQUIRED*(s.bloom.count||1)} Schläge, noch ${s.bloom.heat} Ticks warm)`);
   } else if(s.heatWindow>0){

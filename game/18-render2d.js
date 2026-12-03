@@ -716,7 +716,7 @@ function draw2d(){
   allRooms.filter(r=>r.type==='arena').forEach(room=>{
     const lay=arenaLayout(room);
     if(!lay) return;
-    const a=getArena(room);
+    const a=peekArena(room);
     const running=arenaFightRunning(room);
     // seats as benches, pedestals marked
     lay.seats.forEach(s=> drawEmojiFx('🪑', s.x, s.y, { scale:0.6, alpha:0.5 }));
@@ -729,7 +729,7 @@ function draw2d(){
   });
 
   allRooms.filter(r=>r.type==='forge' && r.tiles.length>=FORGE_MIN_SIZE).forEach(room=>{
-    const f=getForge(room);
+    const f=peekForge(room);
     forgeStations(room).forEach(st=>{
       st.bricks.forEach(b=> drawEmojiSeamTint(INGOT_EMOJI, b.x, b.y, SEAM_COLOR, INGOT_TINTS[0]));
       // Das Feuer lodert, solange dort jemand arbeitet
@@ -751,7 +751,7 @@ function draw2d(){
   allRooms.filter(r=>r.type==='smelter' && r.tiles.length>=SMELTER_MIN_SIZE).forEach(room=>{
     const st=smelterStations(room);
     if(!st) return;
-    const s=getSmelter(room);
+    const s=peekSmelter(room);
     // Bloomery: burns visibly while heat builds up
     drawEmoji(s.heatWindow>0 && blinkOn(250) ? '🔥' : '🗼', st.kiln.x, st.kiln.y, false);
     if(s.ore>0) drawSlots(Array(Math.min(3,s.ore)).fill(ORE_EMOJI), st.kiln.x, st.kiln.y, false);
