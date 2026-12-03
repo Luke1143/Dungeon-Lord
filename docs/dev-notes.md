@@ -2,6 +2,11 @@
 
 Newest version on top.
 
+## December 2026 - Desires, step 8: a free time for the kinds without preferences
+- The undead (no happiness, so no pastime) belong to the graveyard (`game/14-leisure.js`): its ground mends an undead of the horde standing on it (`MEND_EVERY`; the undead healed nowhere else), and a grave with an undead beside it ages faster (`VIGIL_STIR`), so its dead rise sooner within the old cap. Two deeds of the free time: `mend` (need `wounds`, a new need: hp of max hp) and `vigil` (keep watch beside a grave, a full one first), states `goingToGrave`, `mending`, `vigil`; `ROOM_OFFERS.graveyard`. Both effects depend on where the undead stands, not on the deed (a possessed one does the same).
+- The demon and the dragon (they do no work) got pastimes: the demon warms itself at the dungeon's lava (`baskLava`), the dragon rests on the hoard in the throne room (`hoard`), plus pastimes of the others they like (`LEISURE_PREFS`).
+- Measured in the town (three worlds, 2000 ticks): idle banshee 44 % -> 5 %, demon 35 % -> 3 %, zombie 29 % -> 1 %, skeleton 25 % -> 8 %, ghoul 25 % -> 2 %, vampire 24 % -> 8 %; strolling of these kinds 18-50 % -> 0-6 %. `tests/pastimes.js`.
+
 ## December 2026 - Fix: arena duels went on outside the arena, and a hunt never ended
 - A blow in an arena duel gave the struck one a grudge (220 ticks, renewed by every blow); after the duel the winner hunted the loser through the dungeon, and others were drawn in (imps too). And `areHostile` counted a creature's own aim (`a.fightTarget===b`, meant for the duel the arena assigns): once set on a foe, the foe stayed one for good, after every grudge had run out (an ork chased an imp for 1600 ticks; orks, trolls and dark knights spent half their time running after someone).
 - Now a blow at the foe the arena assigned leaves no grudge (`strikeFoe`), and whether a target is still a foe is asked without one's own aim (`areHostile(a,b,true)` in `tickCombat`). In the fuller test dungeon orks, trolls and dark knights now spend that time in their pastimes and in arena duels. `tests/hostility.js`.

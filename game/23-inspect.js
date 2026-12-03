@@ -116,6 +116,9 @@ function warlockActivityLabel(w){
     case 'training': return 'drischt auf eine Übungspuppe ein.';
     case 'goingToPost': return 'geht auf Wachposten.';
     case 'guarding': return 'hält Wache.';
+    case 'goingToGrave': return 'geht zum Friedhof.';
+    case 'mending': return 'ruht auf dem Friedhof, die Wunden schließen sich.';
+    case 'vigil': return 'hält Totenwache an einem Grab.';
     case 'fleeing': return 'flieht vor einer Bedrohung!';
     case 'engaging': return 'stürmt auf einen Gegner zu.';
     case 'fighting': return 'kämpft!';

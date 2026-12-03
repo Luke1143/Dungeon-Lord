@@ -4,7 +4,7 @@ Seit Dezember 2026 (Code-Review, Stufe 6) entscheiden Kreaturen über ein gemein
 
 ## Die Idee in drei Sätzen
 
-1. Eine Kreatur hat **Bedürfnisse** (Hunger, Schlaf, Antrieb, Langeweile, ausstehender Lohn …). Jedes Bedürfnis macht aus einem Wert der Kreatur eine **Dringlichkeit** zwischen 0 und 1, über eine **Kurve**.
+1. Eine Kreatur hat **Bedürfnisse** (Hunger, Schlaf, Antrieb, Langeweile, Wunden, ausstehender Lohn …). Jedes Bedürfnis macht aus einem Wert der Kreatur eine **Dringlichkeit** zwischen 0 und 1, über eine **Kurve**.
 2. Eine Kreatur kennt **Taten** (essen, schlafen, Arena, Schmiede, Freizeit …). Jede Tat gehört zu einem Bedürfnis und hat ein **Gewicht**. Ihre Punktzahl ist *Gewicht × Dringlichkeit*.
 3. An einer **Entscheidungsstelle** probiert die Kreatur die Taten von der höchsten Punktzahl abwärts; die erste, die geht, wird gemacht (gibt es kein Futter, keinen freien Podest …, kommt die nächste dran). Punktzahl 0 wird nie probiert.
 
@@ -43,11 +43,35 @@ Gemessen (Dezember 2026, drei Welten × Testszene und Stadt, je 2000 Ticks): der
 - **Umherstreifen** (`stroll`, Gewicht 25, in der freien Zeit): zu einem bekannten Raum (oder irgendwohin auf eigenem Grund) gehen und schauen, was dort los ist. Dabei lernt die Kreatur Räume kennen.
 - Mehr **Eigenleben** (`boost` der Stelle `antics`).
 
-Gemessen (Dezember 2026, Testszenen, je 1500 Ticks), alte Regeln → neue: untätig 32,8 % → 20,0 %, Umherstreifen 0 → 12 %, Freizeit 26,8 % → 31,2 %, Eigenleben 4,1 % → 1,8 % (wer streift, plaudert nicht), Essen 4,4 % → 2,1 %. Niemand hungert sich mehr bis 0 herunter (niedrigster Hunger am Ende 29 statt 0): wer umherstreift, findet Tavernen und Hühnerfarmen. Die Untätigen sind vor allem Arten ohne Freizeitvorlieben (Skelette, Vampire, Dämonen, `LEISURE_PREFS`): ihnen eine Vorliebe zu geben, wäre der nächste Hebel.
+Gemessen (Dezember 2026, Testszenen, je 1500 Ticks), alte Regeln → neue: untätig 32,8 % → 20,0 %, Umherstreifen 0 → 12 %, Freizeit 26,8 % → 31,2 %, Eigenleben 4,1 % → 1,8 % (wer streift, plaudert nicht), Essen 4,4 % → 2,1 %. Niemand hungert sich mehr bis 0 herunter (niedrigster Hunger am Ende 29 statt 0): wer umherstreift, findet Tavernen und Hühnerfarmen. Die Untätigen waren danach vor allem Arten ohne Freizeitvorlieben: dafür siehe *Die Untoten, der Dämon und der Drache*.
+
+## Die Untoten, der Dämon und der Drache
+
+Wer keine Freizeitvorlieben hatte (`LEISURE_PREFS`), stand herum oder streifte gelangweilt umher. Das betraf die Untoten, die nichts empfinden (keine Zufriedenheit, also keine Freizeit), und den Dämon und den Drachen, die nicht arbeiten (`noWork`).
+
+- **Die Untoten gehören auf den Friedhof** (`game/14-leisure.js`):
+  - **Grabesruhe** (`mend`, Bedürfnis `wounds`, Gewicht 65): eine verwundete Untote geht auf den Friedhof und bleibt dort, bis sie heil ist. Der Boden der Toten heilt jede Untote der Horde, die auf ihm steht, um 1 Leben alle `MEND_EVERY` (5) Ticks. Untote heilen sonst nirgends (sie schlafen nicht und haben keine Freizeit, also kein Badehaus).
+  - **Totenwache** (`vigil`, Gewicht 35): eine freie Untote stellt sich für 50–90 Ticks neben ein Grab, eines mit einem Toten darin zuerst. Ein Grab, neben dem eine Untote steht, altert schneller (`VIGIL_STIR`: doppelt so schnell), seine Toten steigen also eher als Ghule heraus (wie bisher höchstens einer je zwei Gräber, drei höchstens).
+  - Beides hängt daran, wo die Untote steht, nicht an der Tat: eine besessene Untote heilt und weckt die Toten genauso.
+- **Der Dämon** wärmt sich an der Lava des Dungeons (neue Freizeit `baskLava`, ein Feld des eigenen Bodens neben Lava: dasselbe, was ihn gerufen hat). Er mag außerdem die Arena, den Tempel und die Taverne.
+- **Der Drache** ruht auf dem Goldhort (neue Freizeit `hoard`, im Thronsaal, solange dort Gold liegt). Er liest auch gern (godhand, Teil 3) und sieht Kämpfen zu.
+
+Gemessen in der Stadt (`town`, drei Welten, je 2000 Ticks), Anteil der Zeit untätig und umherstreifend, vorher → nachher:
+
+| Art | untätig | streift umher | was sie jetzt tut |
+|---|---|---|---|
+| Banshee | 44 % → 5 % | 50 % → 2 % | Totenwache 91 % |
+| Dämon | 35 % → 3 % | 30 % → 0 % | Freizeit 94 % (mit dem Weg dorthin) |
+| Zombie | 29 % → 1 % | 18 % → 0 % | Totenwache 90 % |
+| Skelett | 25 % → 8 % | 21 % → 6 % | Totenwache 68 % |
+| Ghul | 25 % → 2 % | 19 % → 0 % | Totenwache 95 % |
+| Vampir | 24 % → 8 % | 21 % → 6 % | Totenwache 60 %, Wache am Posten 18 % |
+
+Die Stadt hat für Untote kaum Arbeit; in einem Dungeon mit Schmiede und Schmelze, in denen etwas zu tun ist, gehen sie zuerst dorthin (Schmiede 60, Schmelze 50 gegen Totenwache 35). Untote, auf 30 % ihres Lebens gesetzt, waren in drei Welten nach 84 bis 1979 Ticks wieder heil (je nachdem, wie weit der Friedhof war und was sie vorher taten); in jeder Welt stieg aus vier Gräbern ein weiterer Ghul (mehr erlaubt die Grenze bei vier Gräbern nicht).
 
 ## Räume bieten an
 
-`ROOM_OFFERS` sagt, welche Taten ein Raum möglich macht: Taverne → Mahlzeit, Hühnerfarm → Huhn, Schlafsaal → Schlaf, Bibliothek → Idee aufschreiben und Forschen, Arena, Schmiede, Schmelze, Trainingskammer und Wachposten → ihre Taten. Daraus ergibt sich, was eine Kreatur kennen muss, um eine Tat zu wählen, und woher das Essen kommt. Ein neuer Raum, der ein Bedürfnis stillt: ein Eintrag hier und seine Tat.
+`ROOM_OFFERS` sagt, welche Taten ein Raum möglich macht: Taverne → Mahlzeit, Hühnerfarm → Huhn, Schlafsaal → Schlaf, Bibliothek → Idee aufschreiben und Forschen, Friedhof → Grabesruhe und Totenwache, Arena, Schmiede, Schmelze, Trainingskammer und Wachposten → ihre Taten. Daraus ergibt sich, was eine Kreatur kennen muss, um eine Tat zu wählen, und woher das Essen kommt. Ein neuer Raum, der ein Bedürfnis stillt: ein Eintrag hier und seine Tat.
 
 ## Wahrnehmung und Gedächtnis
 
@@ -59,7 +83,7 @@ Gemessen (Dezember 2026, Testszenen, je 2000 Ticks): Gedächtnis an gegen aus ve
 
 - **`needs`** (jede wache Kreatur mit Hunger oder Schlaf, `tickCreatureNeeds`, auch bei der Arbeit): essen, schlafen, erkunden, nur was sein muss (`minUrgency`). Danach **`antics`**, das Eigenleben (das Los), danach das Gehirn der Art.
 - **`wage`** (die Horde mit ausstehendem Lohn, `tickWarlock`): zur Schatzkammer, den Lohn holen (die Kasse wird nach einem leeren Versuch erst nach 30–60 Ticks wieder gefragt).
-- **`free`** (die Horde, wenn nichts anderes sie hält, `tickWarlock`): Idee aufschreiben, forschen (nur Warlocks), Arena, Ausrüstung holen, Schmiede, Schmelze, Üben und Wachen, Freizeit, Mahlzeit, Ausruhen, Umherstreifen; das Beste mit Weg.
+- **`free`** (die Horde, wenn nichts anderes sie hält, `tickWarlock`): Idee aufschreiben, forschen (nur Warlocks), Arena, Ausrüstung holen, Grabesruhe (nur Untote), Schmiede, Schmelze, Üben und Wachen, Totenwache (nur Untote), Freizeit, Mahlzeit, Ausruhen, Umherstreifen; das Beste mit Weg.
 - **`hero`** (ein Held ohne Weg vor sich, `tickHero`): eine Wurzel bewachen, einen Posten halten, kundschaften, zum Banner marschieren.
 - **`food`** (wer essen will, `nudgeEat`): gedeckter Tisch, Huhn, Aas, das Beste mit Weg.
 - **`imp`** (ein Imp ohne Arbeit, `chooseImpJob`): die Jobs aus `IMP_JOBS`, das Beste mit Weg und Gedränge.
@@ -99,5 +123,5 @@ Der Inspektor (Rechtsklick auf eine Kreatur oder einen Imp) zeigt die letzte Abw
 1. ~~Imps ins Gerüst~~ (erledigt, Dezember 2026). ~~Räume bieten an~~ (`ROOM_OFFERS`, Essen nach Weg). ~~Wahrnehmung und Gedächtnis~~ (`TUNING.memory`).
 2. ~~Lohn holen, Eigenleben, Helden als Entscheidungsstellen~~, ~~freie Zeit nach Weg~~, ~~Langeweile~~ (erledigt, Dezember 2026).
 3. ~~Weiche Kurven für Hunger und Schlaf~~ (erledigt, Dezember 2026: Wollen und Müssen).
-4. Freizeitvorlieben für die Arten, die noch keine haben (Skelette, Vampire, Dämonen …), oder eigene Taten für sie (Untote: Wache gehen, Gräber pflegen).
+4. ~~Freizeit oder eigene Taten für die Arten ohne Vorlieben~~ (erledigt, Dezember 2026: die Untoten auf dem Friedhof, Dämon und Drache).
 5. Die Bestien (Echsen, Spinnen, Hunde) und Fliegen ziehen noch fest verdrahtet umher (`pickWanderTarget`); auch sie könnten Taten bekommen (jagen, Revier markieren).

@@ -97,6 +97,8 @@ function thoughtOf(c){
     case 'forgeWork': return '🔨';
     case 'smelterWork': return '🔥';
     case 'sleeping': return '💤';
+    case 'mending': return '⚰️';
+    case 'vigil': return '🕯️';
     default: return null;
   }
 }

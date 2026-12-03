@@ -23,12 +23,13 @@ const TUNING={
     // boredom: 1 = just did something, 0 = idle for BORED_TICKS (c.idle counts the idle ticks of the horde, tickWarlock); the urgency rises
     // after a while of idling (the default: 20 ticks) up to 1
     boredom:{ value:c=>1-Math.min(1,(c.idle||0)/BORED_TICKS), curve:[[0,1],[0.9,0],[1,0]] },
+    wounds:{ value:c=>c.hp/Math.max(1,c.maxHp), curve:[[0,1],[0.5,1],[0.9,0],[1,0]] },       // hurt: from 90 % of its life down, at half and below fully
   },
   // the decision points and their deeds, best first (the order counts where scores are equal)
   points:{
     needs:['eat','sleep','explore'],                                                                  // a free, awake creature (tickCreatureNeeds)
     food:['meal','chicken','carrion'],                                                       // what a hungry one eats: what the rooms offer (ROOM_OFFERS), and corpses
-    free:['idea','research','arena','gear','forge','smelter','drill','leisure','meal','rest','stroll'],          // the horde when nothing else holds it (tickWarlock)
+    free:['idea','research','arena','gear','mend','forge','smelter','drill','vigil','leisure','meal','rest','stroll'],          // the horde when nothing else holds it (tickWarlock)
     wage:['wage'],                                                                  // the horde, owed wages (tickWarlock, before its free time)
     hero:['guard','garrison','scout','march'],                                      // a hero with no way to walk (tickHero)
     // antics: the small things a free creature does (ANTICS, game/13-creature-ai.js; they register below)
@@ -49,6 +50,8 @@ const TUNING={
     smelter: { need:'drive',  weight:50 },        // work at the smelter (likewise)
     drill:   { need:'drive',  weight:40 },        // training at a dummy, guarding a post
     leisure: { need:'drive',  weight:30 },        // a pastime
+    mend:    { need:'wounds', weight:65 },        // the undead, hurt: rest on the graveyard until whole (only they: find asks; game/14-leisure.js)
+    vigil:   { need:'drive',  weight:35 },        // the undead, free: keep watch beside a grave (their pastime, as it were)
     stroll:  { need:'boredom', weight:25 },       // bored: a walk to a room it knows, to see what goes on there
     wage:    { need:'wage',   weight:1 },         // to the till for the wages owed
     guard:   { need:'drive',  weight:4 },         // a hero bound to a root guards it (keepGuardRoot)
@@ -146,7 +149,7 @@ function decideLottery(c,pointId,M){
 // What the rooms offer: the deeds a room of that kind makes possible (a new room that eases a need: an entry here and its deeds). The desires
 // read it for what a creature knows (game/13b, memory) and to tell which rooms a deed needs.
 const ROOM_OFFERS={ tavern:['meal'], hatchery:['chicken'], dormitory:['sleep'], library:['idea','research'], arena:['arena'],
-  forge:['forge'], smelter:['smelter'], training:['drill'], guardpost:['drill'] };
+  forge:['forge'], smelter:['smelter'], training:['drill'], guardpost:['drill'], graveyard:['mend','vigil'] };
 const roomsOffering=deed=>Object.keys(ROOM_OFFERS).filter(r=>ROOM_OFFERS[r].includes(deed));
 // food, measured: a laid table, a grown chicken, a corpse; each with its way
 Object.assign(MEASURED,{
@@ -247,6 +250,8 @@ Object.assign(MEASURED,{
   drill:{ find:c=>findDrill(c), start:(c,f)=>startDrill(c,f) },
   leisure:{ find:c=>findLeisure(c), start:(c,f)=>startLeisure(c,f) },
   stroll:{ find:c=>findStroll(c), start:(c,f)=>{ c.path=f.path; c.state='strolling'; return true; } },
+  mend:{ find:c=>findMend(c), start:(c,f)=>startAtGrave(c,f) },
+  vigil:{ find:c=>findVigil(c), start:(c,f)=>startAtGrave(c,f) },
   rest:{       // its own bed only (a bed is claimed when it must sleep)
     find:c=>{ const L=c.lairTile; if(!L || !Number.isFinite(c.energy) || c.energy>=ENERGY_MAX || state.grid[L.y][L.x].lairOwner!==c.id) return null;
       return bfsFind(c.x,c.y,(x,y)=>x===L.x && y===L.y); },
@@ -270,7 +275,7 @@ ANTICS.forEach(A=>{ if(TUNING.deeds[A.id]) throw new Error('antic '+A.id+': a de
   TUNING.deeds[A.id]=A.kinds ? { need:'drive', weight:A.weight, only:A.kinds } : { need:'drive', weight:A.weight }; DEEDS[A.id]=c=>doAntic(c,A); });
 TUNING.points.antics=ANTICS.map(A=>A.id);
 // the weighing as a line for the inspector: "Arena 80 · Freizeit 30 ✓"
-const DEED_LABELS={ rest:'Ausruhen', stroll:'Umherstreifen', wage:'Lohn holen', guard:'Wurzel bewachen', garrison:'Posten halten', scout:'Kundschaften', march:'Zum Banner',
+const DEED_LABELS={ rest:'Ausruhen', stroll:'Umherstreifen', mend:'Grabesruhe', vigil:'Totenwache', wage:'Lohn holen', guard:'Wurzel bewachen', garrison:'Posten halten', scout:'Kundschaften', march:'Zum Banner',
   look:'Umschauen', yawn:'Gähnen', ponder:'Grübeln', hum:'Summen', howl:'Heulen', sniff:'Schnüffeln', scuttle:'Huschen', polish:'Polieren', chat:'Plaudern',
   quarrel:'Streiten', follow:'Folgen', flex:'Muskeln zeigen', snicker:'Kichern', rattle:'Klappern', explore:'Erkunden', meal:'Mahlzeit', chicken:'Huhn', carrion:'Aas', eat:'Essen', sleep:'Schlafen', idea:'Idee aufschreiben', research:'Forschen', arena:'Arena', gear:'Ausrüstung holen', forge:'Schmiede', smelter:'Schmelze', drill:'Üben und Wachen', leisure:'Freizeit',
   prisoner:'Gefangenen tragen', gold:'Gold holen', dig:'Graben', build:'Bauen', bridge:'Brücke bauen', ore:'Erz holen', iron:'Eisen holen', smelt:'Erz zur Schmelze', claim:'Erobern', corpse:'Leiche tragen', item:'Gegenstand holen', reinforce:'Verstärken', gem:'Diamanten graben' };

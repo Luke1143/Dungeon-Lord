@@ -71,6 +71,16 @@ const LEISURE_ACTIVITIES=[
       const spots=new Set(busy.map(i=> i.x+','+i.y));
       return bfsFindBeside(c, (x,y)=> spots.has(x+','+y) && !leisureSpotTaken(x,y,c));
     }
+  },
+  {       // the dungeon's own lava (where its ground touches it): what called the demon up
+    id:'baskLava', label:'wärmt sich an der Lava', icon:'🔥', duration:24, happiness:16,
+    locate:(c)=> bfsFind(c.x, c.y, (x,y)=>{ const t=state.grid[y][x]; return t.type==='floor' && t.owned && !leisureSpotTaken(x,y,c)
+      && neighbors(x,y).some(([nx,ny])=>{ const n=state.grid[ny][nx]; return n.type==='water' && n.lava; }); })
+  },
+  {       // the throne room is the hoard (game/10-map.js): what drew the dragon down
+    id:'hoard', label:'ruht auf dem Goldhort', icon:'💰', duration:30, happiness:18,
+    locate:(c)=>{ if((state.gold||0)<=0) return null;
+      return bfsFind(c.x, c.y, (x,y)=> state.grid[y][x].room==='throne' && !leisureSpotTaken(x,y,c)); }
   }
 ];
 
@@ -83,8 +93,11 @@ const LEISURE_PREFS={
   priest:  { read:14, pray:30, watchWork:4, drink:4 },
   darkknight:{ watchFight:16, drink:16, pray:2 },
   succubus:{ read:8, drink:24, pray:10, watchWork:2 },
-  darkelf: { read:10, drink:12, watchFight:10, pray:4 }
+  darkelf: { read:10, drink:12, watchFight:10, pray:4 },
+  demon:   { baskLava:26, watchFight:18, pray:8, drink:6 },      // called up by lava and temple
+  dragon:  { hoard:30, read:10, watchFight:6 }                   // drawn down by the gold; it likes the mind's work (godhand, Teil 3)
 };
+// (The undead feel nothing, so no pastime pleases them: their free time is the graveyard's, below.)
 
 function leisureAppeal(c, activityId){
   const prefs=LEISURE_PREFS[c.kind];
@@ -232,6 +245,67 @@ function tickLeisure(c, speed){
     return true;
   }
   return false;
+}
+
+// ===== The undead's free time: the graveyard =====
+// The dead neither eat, sleep nor enjoy anything (no happiness, so no pastime); their place is the graveyard. Its ground mends them (an undead
+// of the horde standing on it heals, MEND_EVERY: the dead heal nowhere else), and the dead stir under their kin (a grave with an undead beside
+// it ages faster by VIGIL_STIR, so its dead rise sooner; game/15-horde.js). Two deeds of the desires (game/13b-desires.js): 'mend', a hurt one
+// rests there until whole; 'vigil', a free one keeps watch beside a grave for a while. Both are where they stand, so a possessed one does the same.
+const MEND_EVERY=5, VIGIL_STIR=1, VIGIL_TICKS_MIN=50, VIGIL_TICKS_MAX=90;
+const AT_GRAVE_STATES=new Set(['goingToGrave','mending','vigil']);
+function graveSpotTaken(x,y,self){ return state.creatures.some(o=>o!==self && o.graveTile && o.graveTile.x===x && o.graveTile.y===y && AT_GRAVE_STATES.has(o.state)); }
+// a free tile of a graveyard it knows (to rest on), the nearest
+function findMend(c){
+  if(c.category!=='undead' || !(c.hp<c.maxHp)) return null;
+  const spots=new Set();
+  roomsOfType('graveyard',1).forEach(r=>{ if(knowsRoom(c,r)) r.tiles.forEach(t=>{ if(!graveSpotTaken(t.x,t.y,c)) spots.add(t.x+','+t.y); }); });
+  if(!spots.size) return null;
+  const res=bfsFind(c.x,c.y,(x,y)=>spots.has(x+','+y));
+  return res ? { path:res.path, target:res.target, deed:'mend' } : null;
+}
+// a grave to watch over (one with a dead in it first, else any grave of the yard), the nearest; it stands beside it
+function findVigil(c){
+  if(c.category!=='undead') return null;
+  const full=new Set(), empty=new Set(), graves=state.graves||{};
+  roomsOfType('graveyard',1).forEach(r=>{ if(knowsRoom(c,r)) roomBlockSpots(r,2).forEach(s=>{ const k=s.x+','+s.y; if(!graveSpotTaken(s.x,s.y,c)) (graves[k]?full:empty).add(k); }); });
+  const spots=full.size ? full : empty; if(!spots.size) return null;
+  const res=bfsFindBeside(c,(x,y)=>spots.has(x+','+y)); if(!res) return null;
+  const end=res.path.length ? res.path[res.path.length-1] : { x:Math.round(c.x), y:Math.round(c.y) };
+  const g=neighbors(end.x,end.y).find(([x,y])=>spots.has(x+','+y)); if(!g) return null;
+  return { path:res.path, target:{ x:g[0], y:g[1] }, deed:'vigil' };
+}
+function startAtGrave(c,f){
+  c.graveTile={ x:f.target.x, y:f.target.y }; c.graveDeed=f.deed; c.path=f.path; c.state='goingToGrave';
+  if(!c.path.length) arriveAtGrave(c);
+  return true;
+}
+function arriveAtGrave(c){
+  if(c.graveDeed==='vigil'){ c.state='vigil'; c.graveTimer=randInt(VIGIL_TICKS_MIN,VIGIL_TICKS_MAX); }
+  else c.state='mending';
+}
+function leaveGrave(c){ c.graveTile=null; c.graveDeed=null; c.state='wandering'; }
+// Returns true = the tick is used.
+function tickGraveyard(c){
+  if(c.state==='goingToGrave'){ stepAlong(c); if(!c.path.length) arriveAtGrave(c); return true; }
+  if(c.state==='mending'){       // until whole (or the ground is no graveyard any more)
+    if(!(c.hp<c.maxHp) || state.grid[Math.round(c.y)][Math.round(c.x)].room!=='graveyard') leaveGrave(c);
+    return true;
+  }
+  if(c.state==='vigil'){
+    if(--c.graveTimer<=0 || !c.graveTile || state.grid[c.graveTile.y][c.graveTile.x].room!=='graveyard') leaveGrave(c);
+    return true;
+  }
+  return false;
+}
+// the graveyard's ground and graves, each tick (game/15-horde.js): the undead on it mend; a grave with one of them beside it stirs
+function undeadOfHorde(c){ return c.category==='undead' && factionOf(c)==='evil' && !c.unconscious && !c.held && !c.removed; }
+function tickGraveyardGround(){
+  if(state.tickCount%MEND_EVERY===0) state.creatures.forEach(c=>{ if(c.hp<c.maxHp && undeadOfHorde(c) && !c.fightTarget && state.grid[Math.round(c.y)][Math.round(c.x)].room==='graveyard') c.hp=Math.min(c.maxHp,c.hp+1); });
+}
+function graveWatched(k){
+  const [gx,gy]=k.split(',').map(Number);
+  return state.creatures.some(c=>undeadOfHorde(c) && Math.abs(Math.round(c.x)-gx)<=1 && Math.abs(Math.round(c.y)-gy)<=1);
 }
 
 function anyResearchLeft(){

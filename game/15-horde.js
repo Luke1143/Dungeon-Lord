@@ -35,6 +35,7 @@ function tickWarlock(w){
   else if(decide(w,'wage')) return;       // owed wages: go and get them (the desires, game/13b-desires.js)
 
   if(tickLeisure(w, WARLOCK_SPEED)) return;
+  if(tickGraveyard(w)) return;       // the undead at the graveyard (game/14-leisure.js)
 
   if(w.state==='wandering'){ if(!decide(w,'free')) w.idle=(w.idle||0)+1; return; }       // what to do now: the desires (game/13b-desires.js, TUNING); idle: boredom grows
 
@@ -396,9 +397,11 @@ function tickLures(){
       logEvent(`${sk.name} erhebt sich als Skelett aus einer Leiche.`, old.x, old.y); }
     }
   }
-  // graves: an old grave lets a ghoul climb out (at most one per two graves, three at most)
+  // graves: an old grave lets a ghoul climb out (at most one per two graves, three at most); an undead beside a grave stirs it (it ages faster,
+  // VIGIL_STIR); the undead on a graveyard mend (game/14-leisure.js)
+  tickGraveyardGround();
   if(state.tickCount%5===0 && state.graves){
-    const keys=Object.keys(state.graves); keys.forEach(k=>state.graves[k].age++);
+    const keys=Object.keys(state.graves); keys.forEach(k=>{ state.graves[k].age+=1+(graveWatched(k)?VIGIL_STIR:0); });
     const gp=hasPerk('grave_whisper'), old=keys.find(k=>state.graves[k].age>(gp?40:80)), ghouls=state.creatures.filter(c=>c.kind==='ghoul').length;
     if(old && ghouls<Math.min(gp?5:3,Math.ceil(keys.length/2)) && rand()<0.1){
       const [gx,gy]=old.split(',').map(Number); delete state.graves[old];
