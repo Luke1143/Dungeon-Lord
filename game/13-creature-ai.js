@@ -36,8 +36,15 @@ function tickCreatureOnce(c){
   if(state.arena) return;          // in the arena creatures only fight
   if(c.faction==='neutral'){ tickNeutral(c); return; }       // neutral: roams and attacks everyone (combat above)
   if(tickRally(c)) return;         // a banner of its side calls it (combat above: it fights whatever it meets on the way)
-  const brain=BRAINS[brainOf(c)]; if(brain) brain(c);
+  const b=brainOf(c);
+  if(FREE_MINDS.has(b) && LEFTOVER_STATES.has(c.state)){ c.state='wandering'; c.path=[]; }       // a fight or a rally that is over: free again
+  const brain=BRAINS[b]; if(brain) brain(c);
 }
+// A fight or a rally leaves its state behind when it ends (the foe gone on the way to it, the banner taken down: neither combat nor the rally
+// took the tick). The dungeon's own minds have no way out of such a state (the undead, who neither eat nor sleep, stood in it for good), so they
+// take up their free state again; heroes, workers and bosses set theirs anew each time.
+const LEFTOVER_STATES=new Set(['engaging','fighting','fleeing','idle','rallying','rallied']);
+const FREE_MINDS=new Set(['horde','beast','hound','beetle','fly']);
 // How a creature thinks, as a table (code review, December 2026; an if-chain by kind before): its kind's brain (SPECIES[kind].brain, see
 // game/08-creature-make.js), else its category. Flies and the horde's beasts keep their own even when corrupted; any other corrupted creature
 // thinks as the horde. A new kind of mind is an entry here and a brain on its kinds.

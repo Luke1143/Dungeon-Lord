@@ -70,6 +70,9 @@ const { open, buildScene, finish }=require('./lib');
       if(chicken){ const k1=tryEat(); if(k1!=='chicken') bad.push('food: chose '+k1+' over a chicken ('+whyLine(hungry)+')');
         TUNING.deeds.carrion.weight=90; const k2=tryEat(); TUNING.deeds.carrion.weight=20; if(k2!=='corpse') bad.push('food: carrion weighing 90 was not chosen ('+whyLine(hungry)+')'); }
       else bad.push('no hatchery in the scene'); }
+    // a fight that is over leaves no state behind: a skeleton on its way to a foe that is gone is free again (it stood there for good)
+    { const sk=state.creatures.find(c=>c.kind==='skeleton'); sk.state='engaging'; sk.fightTarget=null; sk.path=[{ x:sk.x, y:sk.y }]; tickCreature(sk);
+      if(sk.state==='engaging') bad.push('a skeleton stays in a fight that is over'); }
     // the inspector shows the weighing
     TUNING.kinds={}; const kept=JSON.parse(keep); Object.assign(TUNING.deeds,kept.deeds); TUNING.kinds=kept.kinds;
     for(const id in kept.measures) Object.assign(TUNING.measures[id],kept.measures[id]);
