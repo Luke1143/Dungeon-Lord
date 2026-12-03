@@ -186,8 +186,15 @@ function playLevel(cfg){
     markWay(r, 80);
     // guards of the keep stand at the front of the way (the imps flee from them, the way never opens): the army goes there first, under the banner
     // on the last of the player's ground before them, as a player would; once the way is open the banner goes on into the portal
+    const b=state.banners&&state.banners.evil;
+    // the fight at that banner over (no hero within 8 of it): it is taken in, as a player would, and the creatures go back to their work. (It stood for
+    // good: in Goldstone every fighter stood at it for 3500 ticks after the guards were dead, the warlocks too, and nobody studied the water the way crossed)
+    if(!bannerUp&&b&&!state.creatures.some(c=>c.category==='hero'&&!c.unconscious&&!c.removed&&!isLaborer(c)&&Math.abs(c.x-b.x)+Math.abs(c.y-b.y)<=8)){
+      godSpellSet('banner'); godCast(b.x,b.y); if(!(state.banners&&state.banners.evil)) at('front_banner_in'); else godSpellSet(null);
+      return;
+    }
     if(!bannerUp&&!open&&r.length){
-      const front=r[0], near=(c,d)=>Math.abs(c.x-front.x)+Math.abs(c.y-front.y)<=d, b=state.banners&&state.banners.evil;
+      const front=r[0], near=(c,d)=>Math.abs(c.x-front.x)+Math.abs(c.y-front.y)<=d;
       const guards=state.creatures.some(c=>c.category==='hero'&&!c.unconscious&&!c.removed&&!isLaborer(c)&&near(c,6));
       if(guards&&!(b&&near(b,8))&&fighters().length>=cfg.army&&state.gold>=GOD_SPELLS.banner.cost){       // (a banner still near the front stays where it is)
         const spot=neighbors(front.x,front.y).map(([x,y])=>({ x, y })).find(p=>ownFloor(g[p.y][p.x])&&spellGroundOk(p.x,p.y));

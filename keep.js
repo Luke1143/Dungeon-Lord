@@ -24,6 +24,8 @@ const KEEP_ROOM_NAMES={ dormitory:'Kaserne', hatchery:'Vorratskammer', library:'
 
 // What a region builds follows from what it is (REGION_TYPES[...].build: a village a farm and some beds, a fortress drill grounds and forges)
 // and from the world's progress: the good side's stats (mods) unlock the matching rooms everywhere.
+// Every region that recruits builds a hatchery: its garrison eats, and a hungry garrison marches at once (a camp, a forge, a mine and a fortress had none,
+// so they attacked as soon as they knew the player and then sent each recruit alone; stage 1.3, docs/level-balancing.md).
 function keepRoomPlan(rt, mods){
   const plan=(rt.build||['dormitory','hatchery']).slice(), prof=AI_PROFILES[rt.ai||'cautious'];
   if(!plan.length) return [];
@@ -38,6 +40,8 @@ const KEEP_FOOD_CAP=12;           // the stock does not pile up forever
 const KEEP_RECRUIT_BASE=130;      // ticks between two recruits at speed 1
 const KEEP_BUILD_BASE=260;        // ticks between two new rooms at speed 1
 const KEEP_FIRST_RECRUIT=1500;    // the province needs time to react: the player gets a real opening to dig in (about 9 minutes at normal speed)
+const KEEP_PORTAL_GUARDS=1;       // a keep with forces has this many at the portal from the start, unless the place says how many (a settlement, a fortress). The design: the rush
+                                  // with one imp is no longer free of risk; yet the portal stood empty until the first recruit and imps alone took it (stage 1.3, docs/level-balancing.md)
 
 function keepRoomCounts(){
   const c={};
@@ -49,9 +53,11 @@ function keepTiles(){
   state.grid.forEach((row,y)=>row.forEach((t,x)=>{ if(t.goodRoom || t.room==='portal') out.push({ x, y }); }));
   return out;
 }
+// the size of the n-th wave (the hero power's "Nachschub" is the heroes a wave); the pool is the sum of its waves
+function keepWaveSize(mods,n){ return Math.min(WAVE_MAX_SIZE+4, 1+Math.floor(n*0.7)+mods.size); }
 function keepPoolTotal(mods){
   let total=0;
-  for(let n=1;n<=mods.waves;n++) total+=Math.min(WAVE_MAX_SIZE+4, 1+Math.floor(n*0.7)+mods.size);
+  for(let n=1;n<=mods.waves;n++) total+=keepWaveSize(mods,n);
   return total;
 }
 
@@ -76,9 +82,10 @@ function initKeep(rt, mods, builder, opt){
   if(state.keep.builder) for(let i=0;i<Math.min(plan.length,pre);i++){ state.keep.gold+=6; if(keepPlanRoom()) keepFinishJob(state.keep.job); }       // (those cost nothing: the gold comes with them)
   if(opt.walls) keepFortify(opt);
   if(opt.noble) keepNoble();
-  // a garrison that is there from the start (a settlement, a fortress), trained or veteran
+  // a garrison that is there from the start (a settlement, a fortress; else the portal's guard), trained or veteran
   const tiles=heroSpawnTiles();
-  for(let i=0;i<(opt.garrison||0)&&tiles.length&&state.keep.recruited<total;i++){
+  const garrison=opt.garrison!==undefined?opt.garrison:KEEP_PORTAL_GUARDS;
+  for(let i=0;i<garrison&&tiles.length&&state.keep.recruited<total;i++){
     const kind=keepPickKind(keepRoomCounts(),mods), lvl=Math.min(MAX_LEVEL,1+mods.levelBonus+1+(opt.veterans?2:0));
     const h=spawnHero(kind,lvl,false,i,mods); if(!h) break; state.keep.recruited++; state.war.wave=state.keep.recruited;
     h.post={ x:tiles[0].x+randInt(-1,1), y:tiles[0].y+randInt(-1,1) };
@@ -326,16 +333,19 @@ function keepDirector(){
   }
   const garrison=state.creatures.filter(c=>c.category==='hero'&&c.post&&!c.unconscious);
   if(!garrison.length) return;
-  const full=garrison.length>=keepCap(keepRoomCounts(),prof), spent=k.recruited>=k.total;
+  const cap=keepCap(keepRoomCounts(),prof), full=garrison.length>=cap, spent=k.recruited>=k.total;
   k.fullFor=(full||spent)?(k.fullFor||0)+20:k.fullFor>=1e6?k.fullFor:0;
   if(k.opt&&k.opt.defensive) return;       // fortified: they only defend
   const t=keepBannerTarget();
-  if(!(prof.waves&&t)&&k.fullFor<KEEP_FULL_WAIT*prof.patience*(spent&&!full?0.5:1)) return;       // (a profile with waves goes as soon as it knows a target)
+  // a profile with waves (a large or huge force, Oberon) goes as soon as it knows a target and its next wave stands: as many as the pool counts for that wave,
+  // at most what the barracks hold. (Before, each recruit went alone, and 29 of 61 attacks were a single hero; stage 1.3, docs/level-balancing.md)
+  const wave=prof.waves&&t&&garrison.length>=Math.min(cap,keepWaveSize(waveMods(state.war),(k.wavesSent||0)+1));
+  if(!wave&&k.fullFor<KEEP_FULL_WAIT*prof.patience*(spent&&!full?0.5:1)) return;
   if(!t){       // nothing of the player seen yet: one scout goes out (one at a time)
     if(!state.creatures.some(c=>c.scout&&!c.unconscious&&!c.removed)){ const sc=garrison[0]; sc.post=null; sc.scout={}; logEvent('Die Gegner schicken einen Späher aus.', sc.x, sc.y); }
     return;
   }
-  placeBanner('good',t.x,t.y); k.fullFor=0;
+  placeBanner('good',t.x,t.y); k.fullFor=0; k.wavesSent=(k.wavesSent||0)+1;
   garrison.forEach(c=>{ c.post=null; });
   const throne=state.grid[t.y][t.x].room==='throne';
   logEvent(throne?`Die Gegner pflanzen ihr Banner in euren Thronsaal und greifen mit ${garrison.length} Mann an!`:`Die Gegner pflanzen ihr Banner an den Rand eures Gebiets und rücken mit ${garrison.length} Mann vor!`, t.x, t.y);

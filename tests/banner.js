@@ -1,5 +1,6 @@
 // The original's wall rule: a reinforced wall holds against the other side. The banner (spells.js): the player's creatures that want to fight gather at it; imps do not come. The good side sends no waves by default: its recruits
-// wait at the portal; a scout finds the player, then the keep plants its own banner, only on ground it has seen.
+// wait at the portal; a scout finds the player, then the keep plants its own banner, only on ground it has seen. A keep with waves goes once its next wave
+// stands; a keep with forces starts with a guard at the portal; every region that recruits plans a hatchery.
 const { chromium }=require('playwright');
 const { open, buildScene, GAME, finish }=require('./lib');
 (async()=>{
@@ -65,5 +66,31 @@ const { open, buildScene, GAME, finish }=require('./lib');
     console.log('  keep banner at tick '+banner);
     await browser.close(); errs.forEach(e=>fail+=e+'; ');
   }
-  finish('banner and the keep without waves',[],fail);
+  // the keep's numbers (stage 1.3, docs/level-balancing.md): a keep with waves goes once its next wave stands (as many as the pool counts for that wave),
+  // not with each recruit; a keep with forces and no garrison of its own starts with a guard at the portal; every region that recruits plans a hatchery
+  // (a hungry garrison marches at once)
+  { const { browser, page:p, errs }=await open();
+    await p.click('#menuNew'); await p.waitForTimeout(800);
+    const r=await p.evaluate(()=>{
+      const n=world.nodes.find(nd=>nd.place&&nd.place.civ==='village'&&LOCATION_TYPES[nd.type].playable&&!LOCATION_TYPES[nd.type].gate);
+      startLevel(n.id); setSpeed(0);
+      const k=state.keep, posted=()=>state.creatures.filter(c=>c.category==='hero'&&c.post&&!c.unconscious), guards=posted().length;
+      state.war.mods=Object.assign({},waveMods(state.war),{ size:3 }); k.profile.waves=true; k.opt=Object.assign({},k.opt,{ defensive:false });
+      tilesOfRoom('throne').forEach(t=>{ state.grid[t.y][t.x].seenGood=true; });       // the keep knows the player's throne room
+      const need=Math.min(keepCap(keepRoomCounts(),k.profile),keepWaveSize(waveMods(state.war),1)), tiles=heroSpawnTiles();
+      keepDirector(); const early=!!(state.banners&&state.banners.good);
+      for(let i=posted().length;i<need;i++){ const h=spawnHero('barbarian',2,false,i,waveMods(state.war)); if(h) h.post={ x:tiles[0].x, y:tiles[0].y }; }
+      keepDirector(); const went=!!(state.banners&&state.banners.good);
+      const mods=[{ waves:3, size:1, levelBonus:0, gearTier:0, wizards:0 },{ waves:5, size:2, levelBonus:2, gearTier:2, wizards:1 }];
+      const noHatchery=Object.keys(LOCATION_TYPES).filter(id=>{ const rt=LOCATION_TYPES[id]; return rt.playable&&!rt.gate&&rt.build&&rt.build.length&&mods.some(m=>!keepRoomPlan(rt,m).includes('hatchery')); });
+      return { place:n.name, guards, need, early, went, marched:state.creatures.filter(c=>c.category==='hero'&&!c.post&&!c.scout).length, waves:k.wavesSent, next:keepWaveSize(waveMods(state.war),2), noHatchery };
+    });
+    if(r.guards!==1) fail+=`a village keep started with ${r.guards} heroes at the portal, not one guard; `;
+    if(r.early) fail+='a keep with waves went before its wave stood; ';
+    if(!r.went||r.marched<r.need||r.waves!==1) fail+=`a keep with waves did not go with its wave of ${r.need}; `;
+    if(r.noHatchery.length) fail+='regions that plan no hatchery: '+r.noHatchery.join(', ')+'; ';
+    console.log('  waves and the portal guard: '+JSON.stringify(r));
+    await browser.close(); errs.forEach(e=>fail+=e+'; ');
+  }
+  finish('banner and the keep, with waves and without',[],fail);
 })();
