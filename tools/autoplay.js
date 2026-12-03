@@ -4,14 +4,17 @@
 // rooms paid by the tile, the imp button, the banner. It digs to the entrance (creatures come through it), to the nearest gold, lays out
 // dormitory, hatchery, library and store (3x3 each, near the throne; a bigger library when an idea finds no shelf, another dormitory when
 // creatures find no bed; then what the research opens), buys imps, then digs a tunnel to the enemy's portal (bridges once the library has
-// the idea) and, when its army is ready, plants its banner in the portal: the last attack. It never takes anything back, never
-// retreats, never picks anything up, and it knows where bedrock and diamonds lie (a player sees them as soon as the imps get near).
+// the idea) and, when its army is ready, plants its banner in the portal: the last attack. Guards of the keep at the front of the way get
+// the banner first, on its last ground before them; it is taken in once no hero has been near it nor at the front for a while. It takes
+// nothing else back, never retreats, never picks anything up, and it knows where bedrock and diamonds lie (a player sees them as soon as
+// the imps get near).
 // What it reports is the level's timeline: the first creature, the first recruit of the keep, its scout, the first contact, the enemy's banner,
 // the throne's damage, the Dungeon Lord, the tunnel, the attack, the end; and the keep's attacks: tick:heroes, T when its banner reached
 // the throne room, (n t > hp) when heroes stood in the throne room n ticks and brought it down to hp.
 // Usage: node tools/autoplay.js [maxTicks=9000] [seeds, default Alpha,Beta,Gamma,Delta] [columns of the world map, default 0]
 //   ARMY=n: fighters (no imps, flies or the Lord) before the banner goes up (default 6); TUNNEL=t: the tunnel starts at tick t at the earliest
-//   (default 2000; it waits for the first three rooms too); ROUND=r and CONQUERED=n: the campaign's progress (default 0: the first levels);
+//   (default 2000; it waits for the first three rooms too); CALM=t: its banner at the front is taken in after t ticks with no hero near it nor at
+//   the front (default 500); ROUND=r and CONQUERED=n: the campaign's progress (default 0: the first levels);
 //   CAMPAIGN=1: both follow the place's column instead (a player who took one place a column);
 //   DEFEND=1: it never digs to the portal nor plants its banner, it only builds and defends (how long the throne stands against the keep);
 //   TRACE=1: a line every 500 ticks for each level; ONLY=name,name: only the places whose seed and name hold one of these. Every level plays without a browser in a page of its own, all cores at once
@@ -174,7 +177,7 @@ function playLevel(cfg){
   }
   const fighters=()=>state.creatures.filter(c=>factionOf(c)==='evil'&&!c.removed&&!c.unconscious&&c.kind!=='dungeonlord'&&c.kind!=='fly'&&!isLaborer(c)&&(SPECIES[c.kind]||{}).canFight);
   const portal=tilesOfRoom('portal'), portalMid=portal[Math.floor(portal.length/2)];
-  let tunnelOn=false, bannerUp=false;
+  let tunnelOn=false, bannerUp=false, calmSince=0;
   function attack(){
     const ready=planned>=3||state.tickCount>=cfg.tunnelAt*2;
     if(!tunnelOn&&state.tickCount>=cfg.tunnelAt&&ready){ tunnelOn=true; at('tunnel_start'); }
@@ -186,16 +189,19 @@ function playLevel(cfg){
     markWay(r, 80);
     // guards of the keep stand at the front of the way (the imps flee from them, the way never opens): the army goes there first, under the banner
     // on the last of the player's ground before them, as a player would; once the way is open the banner goes on into the portal
-    const b=state.banners&&state.banners.evil;
-    // the fight at that banner over (no hero within 8 of it): it is taken in, as a player would, and the creatures go back to their work. (It stood for
-    // good: in Goldstone every fighter stood at it for 3500 ticks after the guards were dead, the warlocks too, and nobody studied the water the way crossed)
-    if(!bannerUp&&b&&!state.creatures.some(c=>c.category==='hero'&&!c.unconscious&&!c.removed&&!isLaborer(c)&&Math.abs(c.x-b.x)+Math.abs(c.y-b.y)<=8)){
-      godSpellSet('banner'); godCast(b.x,b.y); if(!(state.banners&&state.banners.evil)) at('front_banner_in'); else godSpellSet(null);
-      return;
+    const b=state.banners&&state.banners.evil, hero=(p,d)=>state.creatures.some(c=>c.category==='hero'&&!c.unconscious&&!c.removed&&!isLaborer(c)&&Math.abs(c.x-p.x)+Math.abs(c.y-p.y)<=d);
+    // the fight at that banner over (no hero within 8 of it, and none at the front of the way, where the imps dig, for cfg.frontCalm ticks): it is taken in,
+    // as a player would, and the creatures go back to their work. (It stood for good: in Goldstone every fighter stood at it for 3500 ticks after the guards
+    // were dead, the warlocks too, and nobody studied the water the way crossed)
+    if(bannerUp||!b||hero(b,8)||(r.length&&hero(r[0],6))) calmSince=state.tickCount;
+    else if(state.tickCount-calmSince>=cfg.frontCalm){
+      godSpellSet('banner'); godCast(b.x,b.y);
+      if(!(state.banners&&state.banners.evil)){ at('front_banner_in'); return; }
+      godSpellSet(null);
     }
     if(!bannerUp&&!open&&r.length){
       const front=r[0], near=(c,d)=>Math.abs(c.x-front.x)+Math.abs(c.y-front.y)<=d;
-      const guards=state.creatures.some(c=>c.category==='hero'&&!c.unconscious&&!c.removed&&!isLaborer(c)&&near(c,6));
+      const guards=hero(front,6);
       if(guards&&!(b&&near(b,8))&&fighters().length>=cfg.army&&state.gold>=GOD_SPELLS.banner.cost){       // (a banner still near the front stays where it is)
         const spot=neighbors(front.x,front.y).map(([x,y])=>({ x, y })).find(p=>ownFloor(g[p.y][p.x])&&spellGroundOk(p.x,p.y));
         if(spot){ godSpellSet('banner'); godCast(spot.x,spot.y); if(state.banners&&state.banners.evil) at('front_banner'); else godSpellSet(null); }
@@ -273,7 +279,7 @@ if(require.main===module) (async()=>{
   const cols=(process.argv[4]||'0').split(',').map(Number);
   const env=process.env, num=(k,d)=>env[k]!==undefined?Number(env[k]):d;
   const base={ maxTicks, round:num('ROUND',0), conquered:num('CONQUERED',0), army:num('ARMY',6), tunnelAt:num('TUNNEL',2000), bannerAt:num('BANNER',7000),
-    maxImps:num('IMPS',6), maxMarks:24, every:10, trace:!!env.TRACE, defend:!!env.DEFEND };
+    maxImps:num('IMPS',6), frontCalm:num('CALM',500), maxMarks:24, every:10, trace:!!env.TRACE, defend:!!env.DEFEND };
   // the places: in each seed's world, the ordinary places (no gate, not the capital) of the chosen columns
   const { browser, page }=await open();
   const places=await page.evaluate(({ seeds, cols })=>seeds.flatMap(seed=>{ const wd=buildWorld(seed); return wd.nodes.filter(n=>cols.includes(n.col)&&n.type!=='capital'&&!OW.REGION_TYPES[n.type].gate).map(n=>({ seed, node:n.id, name:n.name, col:n.col })); }), { seeds, cols });
