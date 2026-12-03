@@ -8,6 +8,7 @@ const { open, buildScene, finish }=require('./lib');
   await p.addScriptTag({ content:'window.buildScene='+buildScene.toString() });
   await p.evaluate(buildScene);
   const r=await p.evaluate(()=>{ setSpeed(0); const w=state.creatures.find(c=>c.kind==='warlock'), out={};
+    state.studies={}; w.pendingTopic=null;       // (a clean start: in the scene's first ticks the warlock may have studied things and have an idea of its own in hand)
     // a scholar studies what lies at (x,y) for the topic, the way tickWarlock finishes an examination
     const study=(id,x,y)=>{ const t=RESEARCH_TOPICS.find(t=>t.id===id), at=topicKeyAt(t,x,y); if(!at) return false;
       Object.assign(w,{ x, y, state:'examining', examineTopic:id, examinePart:at.part, examineKey:at.key, examineTimer:1, path:[], hunger:HUNGER_MAX, energy:ENERGY_MAX }); tickWarlock(w); return true; };

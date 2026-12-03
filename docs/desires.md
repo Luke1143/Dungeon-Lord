@@ -69,6 +69,30 @@ Gemessen in der Stadt (`town`, drei Welten, je 2000 Ticks), Anteil der Zeit unt�
 
 Die Stadt hat für Untote kaum Arbeit; in einem Dungeon mit Schmiede und Schmelze, in denen etwas zu tun ist, gehen sie zuerst dorthin (Schmiede 60, Schmelze 50 gegen Totenwache 35). Untote, auf 30 % ihres Lebens gesetzt, waren in drei Welten nach 84 bis 1979 Ticks wieder heil (je nachdem, wie weit der Friedhof war und was sie vorher taten); in jeder Welt stieg aus vier Gräbern ein weiterer Ghul (mehr erlaubt die Grenze bei vier Gräbern nicht).
 
+## Die Bestien
+
+Fliegen, Käfer, Höllenhunde, Echsen, Spinnen und die Dämonenbrut zogen fest verdrahtet umher (ein paar Felder irgendwohin, `pickWanderTarget`). Jetzt entscheidet die Stelle `beast`, sobald eine Bestie keinen Weg mehr vor sich hat, und die Arten tun, was ihre Beschreibung sagt (`game/02-species.js`; der Code in `game/13-creature-ai.js`, *The beasts' own ways*):
+
+- **Die Spinne jagt Fliegen** (`hunt`, Bedürfnis Hunger, Gewicht 60, nur Spinnen): Möchte sie etwas essen, pirscht sie sich an eine Fliege des Dungeons heran (höchstens 12 Felder weit; keine, die schon eine andere Spinne jagt, keine in der Hand, keine besessene). Steht sie daneben, fängt sie sie mit 50 % je Versuch; eine Fliege macht sie um 35 satter. Nach 90 Ticks gibt sie auf. Muss sie essen, steht die Jagd auch an der Stelle `food` (zwischen gedecktem Tisch 80 und Huhn 50). Gefressene Fliegen kommen wie bisher durch den Eingang nach.
+- **Die Spinne lauert im Dunkeln** (`lurk`, nur Spinnen): Satt sucht sie sich eine dunkle Ecke und lauert dort 40–90 Ticks. Eine dunkle Ecke ist ein Feld des eigenen Gangs außerhalb der Räume, mit Wand auf einer waagrechten und einer senkrechten Seite, also eine Ecke oder ein Sackgassenende, höchstens 10 Felder weit.
+- **Heimischer Grund** (`home`, Echse und Brut): Die Echse geht ans Wasser („liebt feuchte Gänge“), die Brut an die Lava („vom Feuer der Lava gerufen“), jeweils auf ein Feld 3 bis 8 Felder weiter.
+- **Zum Rudel** (`pack`, nur Brut): Ist die nächste ihrer Art mehr als 4 Felder fort, geht sie zu ihr („kommt im Rudel“).
+- **Umherziehen** (`roam`) bleibt für alle das Letzte, was geht. Fliegen, Käfer und Höllenhunde haben bisher nur das.
+- Nur der **Höllenhund** lenkt Arbeiter ab. Vorher taten das alle Bestien, die sein Gehirn teilten (Echse, Spinne, Brut), samt der Meldung „vom Höllenhund abgelenkt“.
+- **Gedeckte Tische sind für die Horde**: Eine Mahlzeit in der Taverne nimmt nur, wer Zufriedenheit kennt, also nicht Bestien und Untote. Echsen fressen Hühner, Spinnen Fliegen.
+
+Gemessen in `scene` und `town` (drei Welten, je 2000 Ticks; dazu vier Brut, sechs Fliegen und ein Becken Wasser und eines Lava am Gang), vorher → nachher:
+
+| | vorher | nachher |
+|---|---|---|
+| Spinne | zieht 63 % der Zeit umher | lauert 83 % (mit dem Weg in die Ecke), jagt 2 % |
+| gefangene Fliegen | 0 | 29 von 36 |
+| Echse neben Wasser | 9 % der Zeit | 65 % |
+| Brut: Abstand zur nächsten | 9,7 Felder | 4,3 Felder |
+| Bestien an gedeckten Tischen | 60 Ticks | 0 |
+
+Die Brut steht in dieser Messung ein Fünftel der Zeit herum und sucht einen Schlafplatz: Der Schlafsaal war für die vier zusätzlichen voll (vorher genauso).
+
 ## Räume bieten an
 
 `ROOM_OFFERS` sagt, welche Taten ein Raum möglich macht: Taverne → Mahlzeit, Hühnerfarm → Huhn, Schlafsaal → Schlaf, Bibliothek → Idee aufschreiben und Forschen, Friedhof → Grabesruhe und Totenwache, Arena, Schmiede, Schmelze, Trainingskammer und Wachposten → ihre Taten. Daraus ergibt sich, was eine Kreatur kennen muss, um eine Tat zu wählen, und woher das Essen kommt. Ein neuer Raum, der ein Bedürfnis stillt: ein Eintrag hier und seine Tat.
@@ -85,7 +109,8 @@ Gemessen (Dezember 2026, Testszenen, je 2000 Ticks): Gedächtnis an gegen aus ve
 - **`wage`** (die Horde mit ausstehendem Lohn, `tickWarlock`): zur Schatzkammer, den Lohn holen (die Kasse wird nach einem leeren Versuch erst nach 30–60 Ticks wieder gefragt).
 - **`free`** (die Horde, wenn nichts anderes sie hält, `tickWarlock`): Idee aufschreiben, forschen (nur Warlocks), Arena, Ausrüstung holen, Grabesruhe (nur Untote), Schmiede, Schmelze, Üben und Wachen, Totenwache (nur Untote), Freizeit, Mahlzeit, Ausruhen, Umherstreifen; das Beste mit Weg.
 - **`hero`** (ein Held ohne Weg vor sich, `tickHero`): eine Wurzel bewachen, einen Posten halten, kundschaften, zum Banner marschieren.
-- **`food`** (wer essen will, `nudgeEat`): gedeckter Tisch, Huhn, Aas, das Beste mit Weg.
+- **`food`** (wer essen will, `nudgeEat`): gedeckter Tisch (nur wer Zufriedenheit kennt, also die Horde, nicht Bestien und Untote), Huhn, eine Fliege (nur Spinnen), Aas, das Beste mit Weg.
+- **`beast`** (eine Bestie ohne Weg vor sich: Fliege, Käfer, Höllenhund, Echse, Spinne, Brut; `tickFly`, `tickBeetle`, `tickHound`): Fliegen jagen (nur Spinnen, die etwas essen möchten), zum Rudel (nur Brut), heimischer Grund (Echse am Wasser, Brut an der Lava), lauern (nur Spinnen), umherziehen; der Reihe nach.
 - **`imp`** (ein Imp ohne Arbeit, `chooseImpJob`): die Jobs aus `IMP_JOBS`, das Beste mit Weg und Gedränge.
 
 ## Messen statt raten
@@ -108,7 +133,7 @@ Spielt feste Szenen einmal mit den Standardwerten und einmal mit den Änderungen
 
 ## Warum tut sie das?
 
-Der Inspektor (Rechtsklick auf eine Kreatur oder einen Imp) zeigt die letzte Abwägung: „Abwägung: Arena 80 (kein Raum bekannt) · Ausrüstung holen 70 · … · Freizeit 30 ✓“ (✓ = gemacht), bei gemessenen Taten mit Weg und Gedränge („Graben 27 (Weg 1, 2 dort) ✓“), und was die Kreatur kennt („Kennt: Schlafsaal, Hühnerfarm, Bibliothek“). Die Abwägung wird nicht gespeichert (`c._why`).
+Der Inspektor (Rechtsklick auf eine Kreatur oder einen Imp; seit Dezember 2026 für jede Art, vorher nur für Imps, Warlocks, Fliegen, Käfer und Höllenhunde) zeigt die letzte Abwägung: „Abwägung: Arena 80 (kein Raum bekannt) · Ausrüstung holen 70 · … · Freizeit 30 ✓“ (✓ = gemacht), bei gemessenen Taten mit Weg und Gedränge („Graben 27 (Weg 1, 2 dort) ✓“), und was die Kreatur kennt („Kennt: Schlafsaal, Hühnerfarm, Bibliothek“). Die Abwägung wird nicht gespeichert (`c._why`).
 
 ## Erweitern
 
@@ -124,4 +149,4 @@ Der Inspektor (Rechtsklick auf eine Kreatur oder einen Imp) zeigt die letzte Abw
 2. ~~Lohn holen, Eigenleben, Helden als Entscheidungsstellen~~, ~~freie Zeit nach Weg~~, ~~Langeweile~~ (erledigt, Dezember 2026).
 3. ~~Weiche Kurven für Hunger und Schlaf~~ (erledigt, Dezember 2026: Wollen und Müssen).
 4. ~~Freizeit oder eigene Taten für die Arten ohne Vorlieben~~ (erledigt, Dezember 2026: die Untoten auf dem Friedhof, Dämon und Drache).
-5. Die Bestien (Echsen, Spinnen, Hunde) und Fliegen ziehen noch fest verdrahtet umher (`pickWanderTarget`); auch sie könnten Taten bekommen (jagen, Revier markieren).
+5. ~~Die Bestien und Fliegen ins Gerüst~~ (erledigt, Dezember 2026: siehe *Die Bestien*).

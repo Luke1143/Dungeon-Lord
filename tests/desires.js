@@ -81,7 +81,13 @@ const { open, buildScene, finish }=require('./lib');
     for(const id in kept.measures) Object.assign(TUNING.measures[id],kept.measures[id]);
     ork.state='wandering'; ork.hunger=HUNGER_MAX; ork.energy=ENERGY_MAX; decide(ork,'free');
     const line=whyLine(ork); if(!line.startsWith(Tr('Abwägung')+': ')) bad.push('no weighing for the inspector: '+line);
-    selectCreature({ kind:'warlock', obj:ork });
+    // ... where the player looks: a right click on the ork (the inspector once showed the warlocks alone, nothing for the rest of the horde and the beasts)
+    lastInspectTile=null; const here=getInspectablesAt(ork.x,ork.y); for(let i=0;i<here.length && currentInspect?.obj!==ork;i++) handleInspectClick(ork.x,ork.y);
+    const panel=document.getElementById('inspectPanel').innerText;
+    if(!panel.includes(ork.name) || !panel.includes(Tr(whyLine(ork)).split(' · ')[0])) bad.push('a right click on an ork shows: '+panel.slice(0,120));
+    for(const k of ['lizard','spider','skeleton']){ const c=state.creatures.find(o=>o.kind===k); if(!c) continue; selectCreature({ kind:k, obj:c });
+      const t=document.getElementById('inspectPanel').innerText; if(!t.includes(Tr(SPECIES[k].label))) bad.push('the inspector shows nothing for a '+k+': '+t.slice(0,80)); }
+    selectCreature({ kind:'ork', obj:ork });
     return { bad, line };
   });
   await p.waitForTimeout(300);

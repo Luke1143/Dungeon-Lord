@@ -18,7 +18,7 @@ const ACTIVITY={ eating:'eat', seekingFood:'eat', sleeping:'sleep', flyingHome:'
   goingToArena:'arena', inArena:'arena', arenaFight:'arena', fighting:'fight', engaging:'fight', fleeing:'fight', brawling:'fight',
   headingToLibrary:'research', atLibrary:'research', seekingInspiration:'research', examining:'research', writing:'research',
   goingToLeisure:'leisure', enjoying:'leisure', collectingWage:'wage', wandering:'idle', fetchingGear:'gear', exploring:'explore', strolling:'stroll', antic:'antic', goingToChat:'antic', following:'antic',
-  goingToGrave:'grave', mending:'grave', vigil:'grave' };
+  goingToGrave:'grave', mending:'grave', vigil:'grave', stalking:'hunt', goingToLurk:'lurk', lurking:'lurk' };
 async function play(sets){
   const { browser, page:p, errs }=await open();
   const time={}, deeds={}, must={}; let samples=0;

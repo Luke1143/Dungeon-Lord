@@ -119,6 +119,9 @@ function warlockActivityLabel(w){
     case 'goingToGrave': return 'geht zum Friedhof.';
     case 'mending': return 'ruht auf dem Friedhof, die Wunden schließen sich.';
     case 'vigil': return 'hält Totenwache an einem Grab.';
+    case 'stalking': return 'pirscht sich an eine Fliege heran.';
+    case 'goingToLurk': return 'sucht sich eine dunkle Ecke.';
+    case 'lurking': return 'lauert in einer dunklen Ecke.';
     case 'fleeing': return 'flieht vor einer Bedrohung!';
     case 'engaging': return 'stürmt auf einen Gegner zu.';
     case 'fighting': return 'kämpft!';
@@ -130,7 +133,7 @@ function warlockActivityLabel(w){
     case 'smelterWork': return w.smelterStation==='anvil' ? 'hämmert auf die glühende Luppe.' : w.smelterStation==='bench' ? 'wartet auf der Bank auf seinen Einsatz.' : 'tritt den Blasebalg.';
     case 'writing': return 'schreibt ein neues Buch.';
     case 'collectingWage': return 'geht zur Schatzkammer, um den Lohn zu holen.';
-    default: return w.pendingTopic ? 'hat eine Idee und will sie aufschreiben.' : 'wartet auf eine Bibliothek.';
+    default: return w.pendingTopic ? 'hat eine Idee und will sie aufschreiben.' : w.kind==='warlock' ? 'wartet auf eine Bibliothek.' : w.path&&w.path.length ? 'zieht umher.' : 'steht herum.';
   }
 }
 
@@ -233,12 +236,13 @@ function selectCreature(sel){
   } else if(sel.kind==='hound'){
     const h=sel.obj;
     setInspect(`Höllenhund — der beste aller guten Jungs. Schnell, aber zerbrechlich.\n${statBlock(h)}\n${flyMoodLabel(h)}\n${flyActivityLabel(h)}\nLenkt arbeitende Humanoide ab und will gekrault werden.${whyPart(h)}`);
-  } else if(sel.kind==='warlock'){
+  } else if(sel.obj && SPECIES[sel.kind]){       // the warlocks and every other creature: the horde, the beasts it lures, the heroes (they once showed nothing)
     const w=sel.obj;
     let wageLine='';
     if((w.owedWages||0)>0) wageLine=`\nAusstehender Lohn: ${gd(w.owedWages)} Gold (${w.lastPayslip||'—'}) — wartet ungeduldig darauf.`;
     else if(w.earnedWage) wageLine=`\nLohnzettel bisher: ${wageBreakdown(w)} = ${gd(creatureWage(w))} Gold`;
-    setInspect(`${w.name} (Warlock) — liebt Wissen und Magie, hasst Handwerksarbeit.\n${statBlock(w)}${wageLine}\n${flyMoodLabel(w)}\n${warlockActivityLabel(w)}${whyPart(w)}`);
+    const head=w.kind==='warlock' ? `${w.name} (Warlock) — liebt Wissen und Magie, hasst Handwerksarbeit.` : w.name && !w.name.includes(SPECIES[w.kind].label) ? `${w.name} (${SPECIES[w.kind].label})` : actorLabel(w);
+    setInspect(`${head}\n${statBlock(w)}${wageLine}\n${flyMoodLabel(w)}\n${warlockActivityLabel(w)}${whyPart(w)}`);
   } else if(sel.kind==='corpse'){
     setInspect('Die Überreste einer verhungerten Kreatur — andere hungrige Bestien könnten sich hieran satt fressen.');
   } else if(sel.kind==='looseItem'){

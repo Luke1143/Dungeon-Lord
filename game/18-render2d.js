@@ -99,6 +99,8 @@ function thoughtOf(c){
     case 'sleeping': return '💤';
     case 'mending': return '⚰️';
     case 'vigil': return '🕯️';
+    case 'stalking': return '🪰';
+    case 'lurking': return '🕸️';
     default: return null;
   }
 }

@@ -28,11 +28,11 @@ const TUNING={
   // the decision points and their deeds, best first (the order counts where scores are equal)
   points:{
     needs:['eat','sleep','explore'],                                                                  // a free, awake creature (tickCreatureNeeds)
-    food:['meal','chicken','carrion'],                                                       // what a hungry one eats: what the rooms offer (ROOM_OFFERS), and corpses
+    food:['meal','chicken','hunt','carrion'],                                                // what a hungry one eats: what the rooms offer (ROOM_OFFERS), corpses, a fly
     free:['idea','research','arena','gear','mend','forge','smelter','drill','vigil','leisure','meal','rest','stroll'],          // the horde when nothing else holds it (tickWarlock)
     wage:['wage'],                                                                  // the horde, owed wages (tickWarlock, before its free time)
     hero:['guard','garrison','scout','march'],                                      // a hero with no way to walk (tickHero)
-    beast:['roam'],                                                                 // a beast or a fly of the dungeon with no way to walk (tickFly, tickBeetle, tickHound)
+    beast:['hunt','pack','home','lurk','roam'],                                     // a beast or a fly of the dungeon with no way to walk (tickFly, tickBeetle, tickHound)
     // antics: the small things a free creature does (ANTICS, game/13-creature-ai.js; they register below)
   },
   deeds:{
@@ -59,6 +59,10 @@ const TUNING={
     garrison:{ need:'drive',  weight:3 },         // a hero with a post keeps it (keepGarrison)
     scout:   { need:'drive',  weight:2 },         // a scout looks about while no banner is up (heroScout)
     march:   { need:'drive',  weight:1 },         // to its side's banner, or back to the portal (heroMarch)
+    hunt:    { need:'hunger', weight:60, only:['spider'] },       // the spider: a fly of the dungeon, when it would like to eat (and when it must)
+    pack:    { need:'drive',  weight:4, only:['brood'] },         // the brood keeps together: to the nearest of the pack when it strayed
+    home:    { need:'drive',  weight:3, only:['lizard','brood'] },       // beside the ground it keeps to (BEAST_HOMES: the lizard water, the brood lava)
+    lurk:    { need:'drive',  weight:2, only:['spider'] },        // the spider waits in a dark corner
     roam:    { need:'drive',  weight:1 },         // a beast roams: a few tiles anywhere (pickWanderTarget)
   },
   // how a point weighs what it measures (mode 'best': every deed that finds a target is scored with its way and crowd, the best is done; without
@@ -155,12 +159,14 @@ const ROOM_OFFERS={ tavern:['meal'], hatchery:['chicken'], dormitory:['sleep'], 
 const roomsOffering=deed=>Object.keys(ROOM_OFFERS).filter(r=>ROOM_OFFERS[r].includes(deed));
 // food, measured: a laid table, a grown chicken, a corpse; each with its way
 Object.assign(MEASURED,{
-  meal:{ find:c=>{ const meals=new Set(); tavernRooms().forEach(r=>{ if(!knowsRoom(c,r)) return; Object.keys(tavernOf(r).meals).forEach(k=>{ if(!state.creatures.some(o=>o!==c && o.foodKind==='meal' && o.foodTile && o.foodTile.x+','+o.foodTile.y===k)) meals.add(k); }); });
+  meal:{ find:c=>{ if(c.happiness===undefined) return null;       // (a laid table is for those it pleases: the horde, not the beasts)
+      const meals=new Set(); tavernRooms().forEach(r=>{ if(!knowsRoom(c,r)) return; Object.keys(tavernOf(r).meals).forEach(k=>{ if(!state.creatures.some(o=>o!==c && o.foodKind==='meal' && o.foodTile && o.foodTile.x+','+o.foodTile.y===k)) meals.add(k); }); });
       if(!meals.size) return null; const res=bfsFindBeside(c,(x,y)=>meals.has(x+','+y)); if(!res) return null;
       const t=neighbors(res.target.x,res.target.y).concat([[res.target.x,res.target.y]]).find(([x,y])=>meals.has(x+','+y)); if(!t) return null;
       res.table={ x:t[0], y:t[1] }; return res; },
     at:f=>f.table, start:(c,f)=>beginEating(c,f.path,f.table,'meal') },
   chicken:{ find:c=>findFoodTile(c,(x,y)=>knowsRoomAt(c,x,y)), at:f=>f.source, start:(c,f)=>beginEating(c,f.path,f.source,'chicken') },
+  hunt:{ find:c=>findHunt(c), start:(c,f)=>startHunt(c,f) },
   carrion:{ find:c=>findCorpseFoodTile(c), at:f=>f.target, start:(c,f)=>beginEating(c,f.path,f.target,'corpse') },
 });
 function beginEating(c,path,tile,kind){ c.state='seekingFood'; c.path=path; c.foodTile={ x:tile.x, y:tile.y }; c.foodKind=kind; if(!c.path.length){ c.state='eating'; c.eatProgress=0; } return true; }
@@ -217,6 +223,9 @@ const DEEDS={
     if(!c.scout) return false; heroScout(c); return true; },
   march:c=>{ heroMarch(c); return true; },
   roam:c=>{ const t=pickWanderTarget(c); if(!t) return false; c.path=t.path; return true; },
+  pack:c=>{ const f=findPack(c); if(!f) return false; c.path=f.path; return true; },
+  home:c=>{ const f=findHome(c); if(!f) return false; c.path=f.path; return true; },
+  lurk:c=>{ const f=findLurk(c); if(!f) return false; c.lurkTile=f.target; c.path=f.path; c.state='goingToLurk'; if(!c.path.length){ c.state='lurking'; c.lurkTimer=randInt(LURK_TICKS_MIN,LURK_TICKS_MAX); } return true; },
 };
 // the free time of the horde, measured: each deed finds its target and its way (find), and begins (start) when it is the best
 Object.assign(MEASURED,{
@@ -278,7 +287,7 @@ ANTICS.forEach(A=>{ if(TUNING.deeds[A.id]) throw new Error('antic '+A.id+': a de
   TUNING.deeds[A.id]=A.kinds ? { need:'drive', weight:A.weight, only:A.kinds } : { need:'drive', weight:A.weight }; DEEDS[A.id]=c=>doAntic(c,A); });
 TUNING.points.antics=ANTICS.map(A=>A.id);
 // the weighing as a line for the inspector: "Arena 80 · Freizeit 30 ✓"
-const DEED_LABELS={ rest:'Ausruhen', stroll:'Umherstreifen', roam:'Umherziehen', mend:'Grabesruhe', vigil:'Totenwache', wage:'Lohn holen', guard:'Wurzel bewachen', garrison:'Posten halten', scout:'Kundschaften', march:'Zum Banner',
+const DEED_LABELS={ rest:'Ausruhen', stroll:'Umherstreifen', roam:'Umherziehen', hunt:'Fliegen jagen', pack:'Zum Rudel', home:'Heimischer Grund', lurk:'Lauern', mend:'Grabesruhe', vigil:'Totenwache', wage:'Lohn holen', guard:'Wurzel bewachen', garrison:'Posten halten', scout:'Kundschaften', march:'Zum Banner',
   look:'Umschauen', yawn:'Gähnen', ponder:'Grübeln', hum:'Summen', howl:'Heulen', sniff:'Schnüffeln', scuttle:'Huschen', polish:'Polieren', chat:'Plaudern',
   quarrel:'Streiten', follow:'Folgen', flex:'Muskeln zeigen', snicker:'Kichern', rattle:'Klappern', explore:'Erkunden', meal:'Mahlzeit', chicken:'Huhn', carrion:'Aas', eat:'Essen', sleep:'Schlafen', idea:'Idee aufschreiben', research:'Forschen', arena:'Arena', gear:'Ausrüstung holen', forge:'Schmiede', smelter:'Schmelze', drill:'Üben und Wachen', leisure:'Freizeit',
   prisoner:'Gefangenen tragen', gold:'Gold holen', dig:'Graben', build:'Bauen', bridge:'Brücke bauen', ore:'Erz holen', iron:'Eisen holen', smelt:'Erz zur Schmelze', claim:'Erobern', corpse:'Leiche tragen', item:'Gegenstand holen', reinforce:'Verstärken', gem:'Diamanten graben' };

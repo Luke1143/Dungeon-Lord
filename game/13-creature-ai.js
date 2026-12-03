@@ -12,6 +12,7 @@ const TIMED_EFFECTS=[
   { key:'rageTicks' },         // in a rage
 ];
 function tickCreature(c){
+  if(c.removed) return;       // killed or eaten earlier in this tick: gone, though the tick's copy of the list still holds it
   perceive(c);       // looks around (the desires' memory, game/13b-desires.js)
   if(c.held) return;
   if(c.captive){ tickCaptive(c); return; }
@@ -186,7 +187,7 @@ function tickCreatureNeeds(c, speed){
       c.state='seekingLair'; c.lairTargetTile=null; c.path=[]; c.claimProgress=0;
       return true;
     }
-    if(!swing(c)) return;
+    if(!swing(c)) return true;       // (a blow that did not land still takes the tick: the claim goes on, the creature stays at its bed)
     c.claimProgress++;
     if(c.claimProgress>=LAIR_CLAIM_TICKS){
       t.lairOwner=c.id;
@@ -210,6 +211,7 @@ function tickCreatureNeeds(c, speed){
     if(!c.path.length){ c.state='eating'; c.eatProgress=0; }
     return true;
   }
+  if(c.state==='stalking') return tickBeastDeed(c);       // a spider after a fly: its food on the wing (the beasts' own ways, below)
 
   if(c.state==='eating'){
     if(c.foodKind==='meal'){
@@ -361,10 +363,16 @@ function tickBeetle(b){
   stepAlong(b);
 }
 
+// the hellhound, and the beasts the dungeon lures (lizard, spider, brood: BRAINS.beast)
 function tickHound(h){
   if(tickCreatureNeeds(h, HOUND_SPEED)) return;
-
-  // Der gute Junge tobt herum und lenkt dabei arbeitende Humanoide ab
+  if(tickBeastDeed(h)) return;       // stalking a fly, lurking (below)
+  if(h.kind==='hound') distractWorkers(h);
+  if(!h.path.length) decide(h,'beast');       // where to now: the desires (game/13b-desires.js, the point 'beast')
+  stepAlong(h);
+}
+// the good boy romps about and keeps working humanoids from their work (only the hound: the other beasts once did it too, as they shared its mind)
+function distractWorkers(h){
   const nearby=state.creatures.filter(o=> o!==h && o.category==='humanoid'
     && Math.abs(o.x-h.x)+Math.abs(o.y-h.y)<=1);
   nearby.forEach(o=>{
@@ -373,15 +381,95 @@ function tickHound(h){
     if(!working) return;
     if(o.state==='smelterWork') leaveSmelter(o);
     o.state='wandering'; o.path=[];
-    // Warlocks koennen Hunde nicht ausstehen
+    // warlocks cannot stand dogs
     if(o.kind==='warlock' && o.happiness!==undefined){
       o.happiness=Math.max(0, o.happiness-3);
       logEvent(`${o.name} wurde vom Höllenhund von der Arbeit abgelenkt!`, o.x, o.y);
     }
   });
+}
 
-  if(!h.path.length) decide(h,'beast');       // where to now: the desires (game/13b-desires.js, the point 'beast')
-  stepAlong(h);
+// ===== The beasts' own ways (their passives, game/02-species.js) =====
+// Deeds of the point 'beast' (game/13b-desires.js), tried before roaming: the spider hunts the dungeon's flies when it would like to eat (they drew it
+// in; a fly fills it a little) and lurks in dark corners (a corridor's corner or dead end, outside the rooms); the lizard keeps to damp ground (beside
+// water), the brood to the lava's fire, and the brood keeps together as a pack.
+const HUNT_RADIUS=12, HUNT_TICKS=90, CATCH_CHANCE=0.5, FLY_MEAL=35, LURK_RADIUS=10, LURK_TICKS_MIN=40, LURK_TICKS_MAX=90, HOME_RADIUS=8, PACK_GAP=4;
+const BEAST_HOMES={ lizard:t=>t.type==='water' && !t.lava, brood:t=>t.type==='water' && !!t.lava };       // the ground a beast keeps beside
+const wayOpts=c=> c.avoidsWater ? { avoidWater:true } : undefined;
+const roundAt=o=>({ x:Math.round(o.x), y:Math.round(o.y) });
+// a fly to hunt: one of the dungeon's own, in reach, not hunted by another; the nearest by way (it stands beside it)
+function findHunt(c){
+  if(c.kind!=='spider' || !c.needsFood) return null;
+  const prey=state.creatures.filter(o=>o.kind==='fly' && !o.removed && !o.held && !o.unconscious && !isPossessed(o) && factionOf(o)===factionOf(c)
+    && Math.abs(o.x-c.x)+Math.abs(o.y-c.y)<=HUNT_RADIUS && !state.creatures.some(s=>s!==c && s.state==='stalking' && s.prey===o.id));
+  if(!prey.length) return null;
+  const at=new Map(prey.map(o=>{ const p=roundAt(o); return [p.x+','+p.y,o]; }));
+  const res=bfsFind(c.x,c.y,(x,y)=>neighbors(x,y).some(([nx,ny])=>at.has(nx+','+ny)) || at.has(x+','+y), wayOpts(c));
+  if(!res) return null;
+  const end=res.path.length ? res.path[res.path.length-1] : roundAt(c);
+  const k=[[end.x,end.y]].concat(neighbors(end.x,end.y)).map(([x,y])=>x+','+y).find(k=>at.has(k));
+  return k ? { path:res.path, target:roundAt(at.get(k)), prey:at.get(k) } : null;
+}
+function startHunt(c,f){ c.prey=f.prey.id; c.huntTimer=HUNT_TICKS; c.path=f.path; c.state='stalking'; return true; }
+// a dark corner to lurk in, one of those in reach (by lot), not taken by another
+function isNook(x,y){
+  const t=state.grid[y][x]; if(t.type!=='floor' || !t.owned || t.room) return false;
+  const wall=(dx,dy)=>{ const nx=x+dx, ny=y+dy; return nx<0||ny<0||nx>=WORLD_COLS||ny>=WORLD_ROWS || !isWalkable(nx,ny); };
+  return (wall(1,0)||wall(-1,0)) && (wall(0,1)||wall(0,-1));
+}
+function findLurk(c){
+  if(c.kind!=='spider') return null;
+  const cx=Math.round(c.x), cy=Math.round(c.y), spots=[];
+  for(let y=Math.max(1,cy-LURK_RADIUS);y<=Math.min(WORLD_ROWS-2,cy+LURK_RADIUS);y++) for(let x=Math.max(1,cx-LURK_RADIUS);x<=Math.min(WORLD_COLS-2,cx+LURK_RADIUS);x++){
+    if(Math.abs(x-cx)+Math.abs(y-cy)>LURK_RADIUS || !isNook(x,y) || tileOccupied(x,y,c)) continue;
+    if(state.creatures.some(o=>o!==c && o.state==='lurking' && o.lurkTile && o.lurkTile.x===x && o.lurkTile.y===y)) continue;
+    spots.push({ x, y }); }
+  if(!spots.length) return null;
+  const t=spots[Math.floor(rand()*spots.length)], res=bfsFind(c.x,c.y,(x,y)=>x===t.x && y===t.y, wayOpts(c));
+  return res ? { path:res.path, target:t } : null;
+}
+// beside the ground it keeps to (water, lava), a tile in reach by lot
+function findHome(c){
+  const home=BEAST_HOMES[c.kind]; if(!home) return null;
+  const cx=Math.round(c.x), cy=Math.round(c.y), spots=[];
+  for(let y=Math.max(1,cy-HOME_RADIUS);y<=Math.min(WORLD_ROWS-2,cy+HOME_RADIUS);y++) for(let x=Math.max(1,cx-HOME_RADIUS);x<=Math.min(WORLD_COLS-2,cx+HOME_RADIUS);x++){
+    const d=Math.abs(x-cx)+Math.abs(y-cy); if(d<3 || d>HOME_RADIUS) continue;       // (a few tiles on at least: a walk along the shore, not a shuffle)
+    const t=state.grid[y][x]; if(t.type!=='floor' || tileOccupied(x,y,c)) continue;
+    if(neighbors(x,y).some(([nx,ny])=>home(state.grid[ny][nx]))) spots.push({ x, y }); }
+  if(!spots.length) return null;
+  const t=spots[Math.floor(rand()*spots.length)], res=bfsFind(c.x,c.y,(x,y)=>x===t.x && y===t.y, wayOpts(c));
+  return res && res.path.length ? { path:res.path, target:t } : null;
+}
+// the pack: the nearest of its kind, when it is more than PACK_GAP tiles away
+function findPack(c){
+  if(c.kind!=='brood') return null;
+  const mates=state.creatures.filter(o=>o!==c && o.kind===c.kind && !o.removed && !o.held && !o.unconscious && factionOf(o)===factionOf(c));
+  if(!mates.length) return null;
+  const d=o=>Math.abs(o.x-c.x)+Math.abs(o.y-c.y), m=mates.reduce((a,b)=>d(a)<=d(b)?a:b);
+  if(d(m)<=PACK_GAP) return null;
+  const p=roundAt(m), res=bfsFind(c.x,c.y,(x,y)=>Math.abs(x-p.x)+Math.abs(y-p.y)<=2 && !tileOccupied(x,y,c), wayOpts(c));
+  return res && res.path.length ? { path:res.path, target:p } : null;
+}
+// the states of these deeds. Returns true = the tick is used.
+function tickBeastDeed(c){
+  if(c.state==='stalking'){
+    const fly=state.creatures.find(o=>o.id===c.prey);
+    if(!fly || fly.removed || fly.held || fly.unconscious || isPossessed(fly) || --c.huntTimer<=0){ c.prey=null; c.state='wandering'; c.path=[]; return true; }       // gone, or it got away
+    const p=roundAt(fly), here=roundAt(c);
+    if(Math.max(Math.abs(p.x-here.x),Math.abs(p.y-here.y))<=1){ if(rand()<CATCH_CHANCE) catchFly(c,fly); return true; }
+    if(!c.path.length || state.tickCount%5===0){ const res=bfsFind(c.x,c.y,(x,y)=>Math.max(Math.abs(x-p.x),Math.abs(y-p.y))<=1 && !(x===p.x && y===p.y), wayOpts(c)); c.path=res ? res.path : []; }
+    stepAlong(c);
+    return true;
+  }
+  if(c.state==='lurking'){ if(--c.lurkTimer<=0){ c.lurkTile=null; c.state='wandering'; } return true; }
+  if(c.state==='goingToLurk'){ stepAlong(c); if(!c.path.length){ c.state='lurking'; c.lurkTimer=randInt(LURK_TICKS_MIN,LURK_TICKS_MAX); } return true; }
+  return false;
+}
+function catchFly(c,fly){
+  if(fly.lairTile){ const t=state.grid[fly.lairTile.y][fly.lairTile.x]; if(t.lairOwner===fly.id) t.lairOwner=null; }
+  fly.removed=true; state.creatures=state.creatures.filter(o=>o!==fly);
+  c.hunger=Math.min(HUNGER_MAX, c.hunger+FLY_MEAL); c.prey=null; c.state='wandering'; c.path=[];
+  logEvent(`${actorLabel(c)} fängt eine Fliege.`, c.x, c.y);
 }
 
 function findAnyLibraryTile(entity){
