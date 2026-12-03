@@ -33,8 +33,9 @@ function tickGrudges(c){
   }
 }
 
-// Die zentrale Frage: sind diese beiden gerade feindlich?
-function areHostile(a, b){
+// The central question: are these two hostile right now? notOwnAim: not counting a's own aim at b (whether a's target is still a foe: an aim
+// alone keeps nothing alive, or a hunt for a grudge that ran out never ended)
+function areHostile(a, b, notOwnAim){
   if(!a || !b || a===b) return false;
   if(a.captive || b.captive || a.dormant || b.dormant || a.imprisoned || b.imprisoned) return false;       // (prisoners only fight one another, over food: tickPrisoner)       // a prisoner and a sleeping dragon are left alone (sites)
   if(a.unconscious || b.unconscious){
@@ -46,7 +47,7 @@ function areHostile(a, b){
   }
   if(factionOf(a)!==factionOf(b)){ if(!(state.arena&&arenaAllied(a,b))) return true; }    // faction (allies of an arena pact are not, while it holds)
   if(hasGrudge(a,b) || hasGrudge(b,a)) return true; // Groll
-  if(a.fightTarget===b || b.fightTarget===a) return true; // Auftrag (Arena)
+  if(b.fightTarget===a || (a.fightTarget===b && !notOwnAim)) return true;       // a task (the arena's duel), or one who goes for it
   return false;
 }
 
@@ -325,7 +326,7 @@ function tickCombat(c){
 
   // Ziel noch gueltig?
   if(c.fightTarget && (c.fightTarget.removed || (c.fightTarget.unconscious && c.fightTarget.kind!=='dungeonlord') || c.fightTarget.held
-      || !areHostile(c, c.fightTarget) || offLeash(c, c.fightTarget))) c.fightTarget=null;
+      || !areHostile(c, c.fightTarget, true) || offLeash(c, c.fightTarget))) c.fightTarget=null;
 
   if(!c.fightTarget) c.fightTarget=pickFightTarget(c);
   if(!c.fightTarget) return false;
@@ -423,7 +424,7 @@ const strikeFoesAt=(c,x,y)=>state.creatures.concat(state.imps).filter(o=>o!==c &
 // a foe is struck: roll to hit, then the usual damage rules (dodge, defence ...)
 function strikeFoe(c,o,res){
   if(rand()>hitChance(c)){ combatText(c,o,'miss'); return false; }
-  const r=resolveAttack(c,o,c.combatContext); addGrudge(o,c); res.hit=true;
+  const r=resolveAttack(c,o,c.combatContext); if(!(c.combatContext==='arena' && o===c.fightTarget)) addGrudge(o,c); res.hit=true;       // (a duel in the arena is a task, not hatred: it leaves no grudge to fight on outside)
   if(o===c.fightTarget && (r.outcome==='killed'||r.outcome==='fainted')) res.killedTarget=true;
   return true;
 }

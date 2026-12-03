@@ -2,6 +2,10 @@
 
 Newest version on top.
 
+## December 2026 - Fix: arena duels went on outside the arena, and a hunt never ended
+- A blow in an arena duel gave the struck one a grudge (220 ticks, renewed by every blow); after the duel the winner hunted the loser through the dungeon, and others were drawn in (imps too). And `areHostile` counted a creature's own aim (`a.fightTarget===b`, meant for the duel the arena assigns): once set on a foe, the foe stayed one for good, after every grudge had run out (an ork chased an imp for 1600 ticks; orks, trolls and dark knights spent half their time running after someone).
+- Now a blow at the foe the arena assigned leaves no grudge (`strikeFoe`), and whether a target is still a foe is asked without one's own aim (`areHostile(a,b,true)` in `tickCombat`). In the fuller test dungeon orks, trolls and dark knights now spend that time in their pastimes and in arena duels. `tests/hostility.js`.
+
 ## December 2026 - Desires, step 7: soft curves; a fix for creatures stuck after a fight
 - Hunger and sleep have soft curves (a wish from 70 % full, 65 % rested; urgency 1 at the thresholds). The point `needs` acts only at urgency 1 (`TUNING.measures.needs.minUrgency`; the same bit for bit). The wish weighs in the free time: `meal` (a laid table) and `rest` (a nap in its own bed, state `flyingHome` as before). Measured: "must sleep" 12.1 % -> 9.6 %.
 - Fix: a fight or a rally that was over left its state behind ('engaging', 'idle' ...), and the horde's mind had no way out: the undead stood still for good. `tickCreatureOnce` frees the dungeon's own minds (`LEFTOVER_STATES`, `FREE_MINDS`).
