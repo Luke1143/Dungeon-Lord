@@ -6,15 +6,17 @@
 // score weight x urgency of their need; the creature tries them from the best score down, and the first that can be done is done (a deed that
 // finds nothing to do, no food, no free pedestal, gives way to the next). A score of 0 is never tried.
 // Every number is in TUNING; a kind may have its own (TUNING.kinds[kind]: a factor on a deed's weight, a curve of its own for a need).
-// The defaults are the rules the game had before (thresholds and a fixed order: tools/golden.js found them the same bit for bit); turning a
-// number changes only what that number is about. tools/tune.js measures what a change does (how the creatures spend their time).
+// Each point joined the framework with the rules the game had before (tools/golden.js found them the same bit for bit); what changed after
+// changed on purpose, and turning a number changes only what that number is about. tools/tune.js measures what a change does.
 // Why a creature did what it did is kept on it (c._why, not saved) and shown by the inspector.
-const DESIRE_STEP=1e-9;
-const BORED_TICKS=200;       // (the scale of boredom: so many idle ticks are value 0, the most bored)       // (a step in a curve: the urgency jumps between t and t+DESIRE_STEP, so a threshold acts as it did: value <= t)
+const BORED_TICKS=200;       // (the scale of boredom: so many idle ticks are value 0, the most bored)
 const TUNING={
   needs:{
-    hunger:{ value:c=>c.needsFood ? c.hunger/HUNGER_MAX : NaN, curve:[[0,1],[HUNGER_SEEK_THRESHOLD/HUNGER_MAX,1],[HUNGER_SEEK_THRESHOLD/HUNGER_MAX+DESIRE_STEP,0],[1,0]] },
-    sleep: { value:c=>c.energy/ENERGY_MAX, curve:[[0,1],[ENERGY_SEEK_THRESHOLD/ENERGY_MAX,1],[ENERGY_SEEK_THRESHOLD/ENERGY_MAX+DESIRE_STEP,0],[1,0]] },
+    // hunger and sleep are soft: below 70 % full (65 % rested) a creature would like to eat (sleep), the more the emptier; at the threshold
+    // (HUNGER_SEEK_THRESHOLD, ENERGY_SEEK_THRESHOLD) the urgency is 1: it must. The point 'needs' acts only then (minUrgency); before, the
+    // wish weighs in the free time (a laid table, its own bed, when they are near)
+    hunger:{ value:c=>c.needsFood ? c.hunger/HUNGER_MAX : NaN, curve:[[0,1],[HUNGER_SEEK_THRESHOLD/HUNGER_MAX,1],[0.7,0],[1,0]] },
+    sleep: { value:c=>c.energy/ENERGY_MAX, curve:[[0,1],[ENERGY_SEEK_THRESHOLD/ENERGY_MAX,1],[0.65,0],[1,0]] },
     drive: { value:()=>1, curve:[[0,1],[1,1]] },       // what a creature does of its own accord when nothing presses (its work, its pastimes)
     lost:  { value:c=>isLost(c)?0:1, curve:[[0,1],[1,0]] },       // hungry or tired and knowing no room for it (the memory)
     wage:  { value:c=>(c.owedWages||0)>0?0:1, curve:[[0,1],[1,0]] },       // wages owed to it
@@ -26,7 +28,7 @@ const TUNING={
   points:{
     needs:['eat','sleep','explore'],                                                                  // a free, awake creature (tickCreatureNeeds)
     food:['meal','chicken','carrion'],                                                       // what a hungry one eats: what the rooms offer (ROOM_OFFERS), and corpses
-    free:['idea','research','arena','gear','forge','smelter','drill','leisure','stroll'],          // the horde when nothing else holds it (tickWarlock)
+    free:['idea','research','arena','gear','forge','smelter','drill','leisure','meal','rest','stroll'],          // the horde when nothing else holds it (tickWarlock)
     wage:['wage'],                                                                  // the horde, owed wages (tickWarlock, before its free time)
     hero:['guard','garrison','scout','march'],                                      // a hero with no way to walk (tickHero)
     // antics: the small things a free creature does (ANTICS, game/13-creature-ai.js; they register below)
@@ -37,6 +39,7 @@ const TUNING={
     chicken: { need:'hunger', weight:50 },        // a chicken from a hatchery
     carrion: { need:'hunger', weight:20 },        // a corpse, when nothing better is near (not 'corpse': that is the imps' hauling)
     sleep:   { need:'sleep',  weight:1 },
+    rest:    { need:'sleep',  weight:60 },        // in the free time, a little tired: a nap in its own bed, when it is near
     explore: { need:'lost',   weight:0.5 },       // hungry or tired and knowing no room for it: go and look
     idea:    { need:'drive',  weight:100, only:['warlock'] },       // a warlock with an idea goes to write it down (only: the kinds it is for)
     research:{ need:'drive',  weight:90, only:['warlock'] },        // a warlock looks for something to study
@@ -57,7 +60,8 @@ const TUNING={
   // a measure the deeds are tried by score and the first that can be done is done); the imps' work registers here (game/17-imps.js)
   // mode 'lottery': one deed is drawn, each with a chance as its score (and the draw happens at all with the chance `chance`)
   // (antics: `boost` raises the chance with a need's urgency, chance x (1 + factor x urgency): the bored do more of them)
-  measures:{ food:{ mode:'best', dist:1, crowd:0 }, free:{ mode:'best', dist:1, crowd:0 },
+  // minUrgency: a deed is only weighed at that point once its need is at least that urgent (needs: only what it must)
+  measures:{ needs:{ minUrgency:1 }, food:{ mode:'best', dist:1, crowd:0 }, free:{ mode:'best', dist:1, crowd:0 },
     antics:{ mode:'lottery', chance:ANTIC_CHANCE, boost:{ need:'boredom', factor:3 } } },
   // what a creature of the horde knows: the rooms it has seen (within `radius` tiles, every `every` ticks) or been told of (`share`: when two
   // chat they tell each other). Food, beds and the deeds of rooms count only known rooms; who needs a room it knows of none goes exploring.
@@ -86,8 +90,8 @@ function decide(c,pointId){
   const M=TUNING.measures[pointId];
   if(M && M.mode==='best') return decideBest(c,pointId,M);
   if(M && M.mode==='lottery') return decideLottery(c,pointId,M);
-  const ids=TUNING.points[pointId], scored=[];
-  for(let i=0;i<ids.length;i++){ const s=deedScore(c,ids[i]); if(s>0) scored.push([ids[i],s,i]); }
+  const ids=TUNING.points[pointId], scored=[], least=M && M.minUrgency;
+  for(let i=0;i<ids.length;i++){ const s=deedScore(c,ids[i]); if(s>0 && !(least && urgency(c,TUNING.deeds[ids[i]].need)<least)) scored.push([ids[i],s,i]); }
   scored.sort((a,b)=>b[1]-a[1]||a[2]-b[2]);
   const tried=[];
   for(const [id,s] of scored){
@@ -178,8 +182,8 @@ function perceive(c){
 // lost: hungry and knowing no place with food (and no corpse lies about), or tired with no bed and knowing no dormitory
 function isLost(c){
   if(!remembers(c) || !c.mem) return false;
-  return (urgency(c,'hunger')>0 && !roomsOffering('meal').concat(roomsOffering('chicken')).some(t=>knowsKind(c,t)) && !state.corpses.length)
-    || (urgency(c,'sleep')>0 && !c.lairTile && !knowsKind(c,'dormitory'));
+  return (urgency(c,'hunger')>=1 && !roomsOffering('meal').concat(roomsOffering('chicken')).some(t=>knowsKind(c,t)) && !state.corpses.length)
+    || (urgency(c,'sleep')>=1 && !c.lairTile && !knowsKind(c,'dormitory'));
 }
 // two who chat tell each other what they know
 function shareMemory(a,b){
@@ -243,6 +247,10 @@ Object.assign(MEASURED,{
   drill:{ find:c=>findDrill(c), start:(c,f)=>startDrill(c,f) },
   leisure:{ find:c=>findLeisure(c), start:(c,f)=>startLeisure(c,f) },
   stroll:{ find:c=>findStroll(c), start:(c,f)=>{ c.path=f.path; c.state='strolling'; return true; } },
+  rest:{       // its own bed only (a bed is claimed when it must sleep)
+    find:c=>{ const L=c.lairTile; if(!L || !Number.isFinite(c.energy) || c.energy>=ENERGY_MAX || state.grid[L.y][L.x].lairOwner!==c.id) return null;
+      return bfsFind(c.x,c.y,(x,y)=>x===L.x && y===L.y); },
+    start:(c,f)=>{ c.path=f.path; c.state=c.path.length ? 'flyingHome' : 'sleeping'; return true; } },
 });
 // bored: a walk to a room it knows (or anywhere on its own ground), to see what goes on there
 function findStroll(c){
@@ -262,7 +270,7 @@ ANTICS.forEach(A=>{ if(TUNING.deeds[A.id]) throw new Error('antic '+A.id+': a de
   TUNING.deeds[A.id]=A.kinds ? { need:'drive', weight:A.weight, only:A.kinds } : { need:'drive', weight:A.weight }; DEEDS[A.id]=c=>doAntic(c,A); });
 TUNING.points.antics=ANTICS.map(A=>A.id);
 // the weighing as a line for the inspector: "Arena 80 · Freizeit 30 ✓"
-const DEED_LABELS={ stroll:'Umherstreifen', wage:'Lohn holen', guard:'Wurzel bewachen', garrison:'Posten halten', scout:'Kundschaften', march:'Zum Banner',
+const DEED_LABELS={ rest:'Ausruhen', stroll:'Umherstreifen', wage:'Lohn holen', guard:'Wurzel bewachen', garrison:'Posten halten', scout:'Kundschaften', march:'Zum Banner',
   look:'Umschauen', yawn:'Gähnen', ponder:'Grübeln', hum:'Summen', howl:'Heulen', sniff:'Schnüffeln', scuttle:'Huschen', polish:'Polieren', chat:'Plaudern',
   quarrel:'Streiten', follow:'Folgen', flex:'Muskeln zeigen', snicker:'Kichern', rattle:'Klappern', explore:'Erkunden', meal:'Mahlzeit', chicken:'Huhn', carrion:'Aas', eat:'Essen', sleep:'Schlafen', idea:'Idee aufschreiben', research:'Forschen', arena:'Arena', gear:'Ausrüstung holen', forge:'Schmiede', smelter:'Schmelze', drill:'Üben und Wachen', leisure:'Freizeit',
   prisoner:'Gefangenen tragen', gold:'Gold holen', dig:'Graben', build:'Bauen', bridge:'Brücke bauen', ore:'Erz holen', iron:'Eisen holen', smelt:'Erz zur Schmelze', claim:'Erobern', corpse:'Leiche tragen', item:'Gegenstand holen', reinforce:'Verstärken', gem:'Diamanten graben' };

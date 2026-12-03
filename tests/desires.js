@@ -1,4 +1,4 @@
-// Desires (game/13b-desires.js): the curves give the urgency they draw; a deed's weight and a kind's factor decide the order the deeds are tried in;
+// Desires (game/13b-desires.js): the curves give the urgency they draw, the needs point acts only on what a creature must; a deed's weight and a kind's factor decide the order the deeds are tried in;
 // food is weighed with its way (what the rooms offer); rooms in sight are remembered, chats tell them on, a deed of an unknown room is passed over;
 // the free time is weighed with its way; boredom sends the idle strolling; antics are drawn by lot; wages owed are a need;
 // a deed that finds nothing gives way to the next; the weighing is kept (c._why) and shown by the inspector. (That the defaults are the old
@@ -12,16 +12,19 @@ const { open, buildScene, finish }=require('./lib');
   const r=await p.evaluate(()=>{
     setSpeed(0); const bad=[], keep=JSON.stringify({ deeds:TUNING.deeds, kinds:TUNING.kinds, measures:TUNING.measures });
     const ork=state.creatures.find(c=>c.kind==='ork');
-    // the hunger curve: a step at the threshold (eat at or below it, not above)
+    // the hunger curve is soft: 1 at the threshold (it must eat), a little above it (it would like to), 0 when 70 % full; the point 'needs'
+    // acts only when it must (minUrgency)
     ork.hunger=HUNGER_SEEK_THRESHOLD; if(urgency(ork,'hunger')!==1) bad.push('hunger at the threshold: urgency '+urgency(ork,'hunger'));
-    ork.hunger=HUNGER_SEEK_THRESHOLD+1; if(urgency(ork,'hunger')!==0) bad.push('hunger above the threshold: urgency '+urgency(ork,'hunger'));
+    ork.hunger=HUNGER_SEEK_THRESHOLD+5; { const u=urgency(ork,'hunger'); if(!(u>0 && u<1)) bad.push('hunger a little above the threshold: urgency '+u+' (between 0 and 1)'); }
+    ork.state='wandering'; ork.path=[]; ork.energy=ENERGY_MAX; { const d=decide(ork,'needs'); if(d) bad.push('the needs point acted on a wish ('+d+'), not only on what it must'); }
+    ork.hunger=HUNGER_MAX*0.7; if(urgency(ork,'hunger')!==0) bad.push('hunger at 70 %: urgency '+urgency(ork,'hunger'));
     // a curve of the ork's own, straight between its points
     TUNING.kinds.ork={ needs:{ hunger:{ curve:[[0,1],[1,0]] } } }; ork.hunger=HUNGER_MAX/4;
     if(Math.abs(urgency(ork,'hunger')-0.75)>1e-9) bad.push('own curve: urgency '+urgency(ork,'hunger')+' instead of 0.75');
     // the order: by weight; a kind's factor puts leisure before the arena for the ork
     TUNING.kinds={}; TUNING.memory.on=false; TUNING.measures.free.mode='first'; const tried=[];       // (the order, tried one by one, with everyone knowing every room)
     for(const id of TUNING.points.free) DEEDS[id]=c=>{ tried.push(id); return id==='drill'; };       // (stand-ins: only drill can be done)
-    ork.idle=0; ork.state='wandering'; decide(ork,'free');
+    ork.idle=0; ork.hunger=HUNGER_MAX; ork.energy=ENERGY_MAX; ork.state='wandering'; decide(ork,'free');       // (full and rested: no meal, no rest)
     if(tried.join()!=='arena,gear,forge,smelter,drill') bad.push('order by weight (idea and research are for warlocks only): '+tried.join());
     if(!ork._why||ork._why.deed!=='drill') bad.push('the deed done is not kept: '+JSON.stringify(ork._why));
     tried.length=0; TUNING.kinds.ork={ deeds:{ leisure:4 } }; decide(ork,'free');

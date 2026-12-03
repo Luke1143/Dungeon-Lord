@@ -42,6 +42,30 @@ function buildScene(){
   jumpCameraTo(X+11,Y);
   return { x:X+11, y:Y, n:state.creatures.length };
 }
+// runs in the page, after buildScene (its result as `at`): a fuller dungeon for tools/tune.js. The corridor goes on to the side with more room,
+// with a tavern, an arena and a temple on one side of it, a bathhouse, a training room, a second hatchery and a guard post on the other, a
+// graveyard and a second dormitory (one has beds for nine) at its end; more of the horde (the kinds the scene lacks), three more imps (they cook
+// and stoke), gold for drinks and wages; 120 ticks played.
+function extendToTown(at){
+  const X=at.x-11, Y=at.y, g=state.grid, dir=X-1>=WORLD_COLS-2-(X+22) ? -1 : 1;
+  const xOf=u=>dir<0 ? X-u : X+22+u;       // u: tiles from the scene's edge
+  const carve=(u0,y0,u1,y1,room)=>{ const xa=Math.min(xOf(u0),xOf(u1)), xb=Math.max(xOf(u0),xOf(u1));
+    for(let y=y0;y<=y1;y++) for(let x=xa;x<=xb;x++){ const t=x>0&&x<WORLD_COLS-1&&y>0&&y<WORLD_ROWS-1&&g[y][x]; if(!t||t.type==='bedrock'||t.room) continue;
+      t.type='floor'; t.owned=true; t.owner='evil'; t.natural=false; t.gold=false; t.ore=false; t.gem=false; t.discovered=true; t.seen=true; t.room=room||null; } };
+  carve(1,Y-1,24,Y+1,null);
+  carve(18,Y-6,23,Y-2,'tavern'); carve(10,Y-6,16,Y-2,'arena'); carve(3,Y-6,8,Y-2,'temple');
+  carve(18,Y+2,23,Y+6,'bathhouse'); carve(11,Y+2,16,Y+6,'training'); carve(4,Y+2,9,Y+6,'hatchery'); carve(1,Y+2,2,Y+4,'guardpost');
+  carve(25,Y-2,30,Y+2,'graveyard'); carve(25,Y+3,30,Y+7,'dormitory');
+  roomsChanged();
+  const walk=(x,y)=>{ for(let d=0;d<12;d++) for(const [dx,dy] of [[d,0],[-d,0],[0,d],[0,-d]]) if(g[y+dy]&&g[y+dy][x+dx]&&isWalkable(x+dx,y+dy)) return [x+dx,y+dy]; return null; };
+  const put=(u,make)=>{ const p=walk(xOf(u),Y); if(p) make(p); };
+  ['priest','succubus','darkknight','zombie','ghoul','banshee','ork','goblin'].forEach((k,i)=>put(22-i*2,p=>state.creatures.push(createHorde(k,...p))));
+  put(4,p=>state.creatures.push(createWarlock(...p)));
+  [20,14,8].forEach(u=>put(u,p=>state.imps.push(createImp(...p))));
+  state.gold=Math.max(state.gold||0,400);
+  for(let i=0;i<120;i++) gameTick();
+  return { x:xOf(12), y:Y, n:state.creatures.length };
+}
 // runs in the page: an arena match (layout: pit, caverns, ring, pillars, ...)
 function startArena(layout){
   arenaStart({ teams:[{ name:'A', groups:[arenaGroup('ork',3,4),arenaGroup('troll',1,4),arenaGroup('warlock',1,4)] },{ name:'B', groups:[arenaGroup('knight',2,4),arenaGroup('wizard',1,4),arenaGroup('archer',2,4)] }],
@@ -53,4 +77,4 @@ function finish(name,errs,extraFail){
   console.log((fail?'FAIL ':'ok   ')+name+(errs.length?'\n  '+errs.slice(0,8).join('\n  '):'')+(extraFail?'\n  '+extraFail:''));
   if(fail){ process.exitCode=1; console.log('  (world "'+SEED+'": SEED="'+SEED+'" node tests/'+name.split(' ')[0]+'... plays it again)'); }
 }
-module.exports={ open, shot, buildScene, startArena, finish, GAME, OUT, SEED };
+module.exports={ open, shot, buildScene, extendToTown, startArena, finish, GAME, OUT, SEED };

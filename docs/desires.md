@@ -12,7 +12,7 @@ Seit Dezember 2026 (Code-Review, Stufe 6) entscheiden Kreaturen über ein gemein
 
 | Stellschraube | Wo | Beispiel |
 |---|---|---|
-| Kurve eines Bedürfnisses | `TUNING.needs.hunger.curve` | `[[0,1],[0.6,1],[0.9,0],[1,0]]`: ganz satt (1) = egal, ab 90 % satt wird es langsam dringend, ab 60 % voll dringend |
+| Kurve eines Bedürfnisses | `TUNING.needs.hunger.curve` | `[[0,1],[0.45,1],[0.7,0],[1,0]]` (der Standard): über 70 % satt egal, darunter immer lieber, ab 45 % muss sie essen |
 | Gewicht einer Tat | `TUNING.deeds.arena.weight` | `85` statt `80` |
 | Für wen eine Tat gilt | `TUNING.deeds.research.only` | `['warlock']` |
 | Reihenfolge an einer Stelle (bei gleicher Punktzahl) | `TUNING.points.free` | Liste der Taten |
@@ -26,6 +26,15 @@ Beim Einführen jeder Stelle waren die **Standardwerte die alten Regeln** (Hunge
 - **Der Reihe nach** (`needs`, `wage`, `hero`): die Taten nach Punktzahl probieren, die erste, die geht, wird gemacht.
 - **Das Beste mit Weg** (`TUNING.measures[stelle]` mit `mode:'best'`): jede Tat, die ein Ziel findet, bekommt *Gewicht × Dringlichkeit − `dist` × Weg in Feldern − `crowd` × andere schon dort*; die beste wird gemacht. So wählen die **Imps** ihre Arbeit (`imp`: Weg 1, Gedränge 15 im Umkreis 4), hungrige Kreaturen ihr **Essen** (`food`: gedeckter Tisch 80, Huhn 50, Aas 20, Weg 1 Punkt je Feld) und die Horde ihre **freie Zeit** (`free`: Weg 1 Punkt je Feld; eine Freizeit nebenan schlägt so eine Arena am anderen Ende des Dungeons). Solche Taten bestehen aus zwei Teilen in `MEASURED`: `find` (Ziel und Weg suchen) und `start` (beginnen).
 - **Das Los** (`mode:'lottery'`, das **Eigenleben**: Umschauen, Gähnen, Plaudern, Streiten, Folgen …): mit der Wahrscheinlichkeit `chance` je Tick wird überhaupt gelost, dann eine Tat, jede so wahrscheinlich wie ihre Punktzahl. `boost` hebt die Wahrscheinlichkeit mit einem Bedürfnis: *chance × (1 + factor × Dringlichkeit)*, Standard Langeweile × 3. Die Taten sind die Einträge von `ANTICS` (game/13-creature-ai.js) mit ihren Gewichten und Arten; `TUNING.kinds.ork={ deeds:{ quarrel:2 } }` macht Orks doppelt so streitlustig.
+
+## Wollen und Müssen (weiche Kurven)
+
+Hunger und Schlaf haben weiche Kurven: unter 70 % satt (65 % ausgeruht) steigt die Dringlichkeit von 0 an, an der Schwelle (`HUNGER_SEEK_THRESHOLD` 45, `ENERGY_SEEK_THRESHOLD` 40) ist sie 1.
+
+- **Müssen:** Die Stelle `needs` handelt nur bei Dringlichkeit 1 (`TUNING.measures.needs.minUrgency`). Erst dann unterbricht Hunger oder Müdigkeit die Arbeit, wie bisher (`tools/golden.js`: Bit für Bit gleich).
+- **Wollen:** Davor wiegt der Wunsch in der freien Zeit mit, das Beste mit Weg: `meal` (ein gedeckter Tisch, 80 × Dringlichkeit − Weg) und `rest` (ein Nickerchen im eigenen Bett, 60 × Dringlichkeit − Weg). Wer fast hungrig an einem gedeckten Tisch vorbeikommt, isst; wer müde wird und nah am Bett ist, legt sich hin, bevor er muss. Hühner (`chicken`) sind bewusst nicht dabei: halb satte Esser leerten die Hühnerfarm schneller (wer es will: `point.free=…,chicken`).
+
+Gemessen (Dezember 2026, drei Welten × Testszene und Stadt, je 2000 Ticks): der Anteil „muss schlafen“ sinkt von 12,1 % auf 9,6 % (200 Nickerchen), 12 Mahlzeiten nebenbei; der Hunger bleibt gleich (12,3 % → 12,5 % „muss essen“), weil gedeckte Tische selten frei herumstehen.
 
 ## Langeweile
 
@@ -48,9 +57,9 @@ Gemessen (Dezember 2026, Testszenen, je 2000 Ticks): Gedächtnis an gegen aus ve
 
 ## Entscheidungsstellen heute
 
-- **`needs`** (jede freie, wache Kreatur mit Hunger oder Schlaf, `tickCreatureNeeds`): essen, schlafen, erkunden. Danach **`antics`**, das Eigenleben (das Los), danach das Gehirn der Art.
+- **`needs`** (jede wache Kreatur mit Hunger oder Schlaf, `tickCreatureNeeds`, auch bei der Arbeit): essen, schlafen, erkunden, nur was sein muss (`minUrgency`). Danach **`antics`**, das Eigenleben (das Los), danach das Gehirn der Art.
 - **`wage`** (die Horde mit ausstehendem Lohn, `tickWarlock`): zur Schatzkammer, den Lohn holen (die Kasse wird nach einem leeren Versuch erst nach 30–60 Ticks wieder gefragt).
-- **`free`** (die Horde, wenn nichts anderes sie hält, `tickWarlock`): Idee aufschreiben, forschen (nur Warlocks), Arena, Ausrüstung holen, Schmiede, Schmelze, Üben und Wachen, Freizeit, Umherstreifen; das Beste mit Weg.
+- **`free`** (die Horde, wenn nichts anderes sie hält, `tickWarlock`): Idee aufschreiben, forschen (nur Warlocks), Arena, Ausrüstung holen, Schmiede, Schmelze, Üben und Wachen, Freizeit, Mahlzeit, Ausruhen, Umherstreifen; das Beste mit Weg.
 - **`hero`** (ein Held ohne Weg vor sich, `tickHero`): eine Wurzel bewachen, einen Posten halten, kundschaften, zum Banner marschieren.
 - **`food`** (wer essen will, `nudgeEat`): gedeckter Tisch, Huhn, Aas, das Beste mit Weg.
 - **`imp`** (ein Imp ohne Arbeit, `chooseImpJob`): die Jobs aus `IMP_JOBS`, das Beste mit Weg und Gedränge.
@@ -64,11 +73,12 @@ node tools/tune.js ork.need.hunger=0:1,0.8:0,1:0
 node tools/tune.js memory.on=false memory.radius=6
 node tools/tune.js measure.free.dist=2 need.boredom=0:1,0.8:0,1:0
 node tools/tune.js measure.free.mode=first deed.stroll=0 measure.antics.boost.factor=0
+WORLD=Testwelt,Nordmark,Aschental TICKS=2000 node tools/tune.js point.free=idea,research,arena,gear,forge,smelter,drill,leisure,stroll
 ```
 
-(Die letzte Zeile spielt die freie Zeit wie vor Dezember 2026: der Reihe nach, ohne Langeweile.)
+(Die vorletzte Zeile spielt die freie Zeit wie vor Dezember 2026: der Reihe nach, ohne Langeweile; die letzte ohne Mahlzeit und Ausruhen, in drei Welten.)
 
-Spielt feste Szenen (die Testszene und Orte der ersten Spalten, Welt „Testwelt“) einmal mit den Standardwerten und einmal mit den Änderungen und zeigt nebeneinander, wie die Horde ihre Zeit verbringt (essen, schlafen, arbeiten, Freizeit, untätig …) und wie oft welche Tat gewählt wurde. `TICKS=3000`, `SCENES=scene,col0,col1`, `WORLD=…` ändern die Messung.
+Spielt feste Szenen einmal mit den Standardwerten und einmal mit den Änderungen und zeigt nebeneinander, wie die Horde ihre Zeit verbringt (essen, schlafen, arbeiten, Freizeit, untätig …), wie oft sie unter die Schwellen fällt (muss essen, muss schlafen) und wie oft welche Tat gewählt wurde. Die Szenen: `scene` ist die Testszene der Tests (Schlafsaal, Hühnerfarm, Lager, Schmiede, Bibliothek, Schmelze, elf aus der Horde), `town` dieselbe mit mehr Räumen (Taverne, Arena, Tempel, Badehaus, Training, zweite Hühnerfarm, Wachposten, Friedhof, zweiter Schlafsaal), mehr Arten und mehr Imps (`extendToTown` in `tests/lib.js`); `col0`, `col1` … sind Orte, wie ein Level beginnt. `TICKS=3000`, `SCENES=scene,town`, `WORLD=Testwelt` ändern die Messung; mehrere Welten (durch Komma getrennt) gleichen den Zufall eines einzelnen Laufs aus.
 
 „Untätig“ heißt: steht herum (Zustand `wandering` ohne Weg); Bestien, die umherziehen, zählen als „roam“. Stand mit den Standardwerten: siehe *Langeweile*.
 
@@ -88,6 +98,6 @@ Der Inspektor (Rechtsklick auf eine Kreatur oder einen Imp) zeigt die letzte Abw
 
 1. ~~Imps ins Gerüst~~ (erledigt, Dezember 2026). ~~Räume bieten an~~ (`ROOM_OFFERS`, Essen nach Weg). ~~Wahrnehmung und Gedächtnis~~ (`TUNING.memory`).
 2. ~~Lohn holen, Eigenleben, Helden als Entscheidungsstellen~~, ~~freie Zeit nach Weg~~, ~~Langeweile~~ (erledigt, Dezember 2026).
-3. Weiche Kurven statt Schwellen für Hunger und Schlaf (wer fast hungrig ist und an einem gedeckten Tisch vorbeikommt, isst), mit `tools/tune.js` und Spieltests abgestimmt.
+3. ~~Weiche Kurven für Hunger und Schlaf~~ (erledigt, Dezember 2026: Wollen und Müssen).
 4. Freizeitvorlieben für die Arten, die noch keine haben (Skelette, Vampire, Dämonen …), oder eigene Taten für sie (Untote: Wache gehen, Gräber pflegen).
 5. Die Bestien (Echsen, Spinnen, Hunde) und Fliegen ziehen noch fest verdrahtet umher (`pickWanderTarget`); auch sie könnten Taten bekommen (jagen, Revier markieren).

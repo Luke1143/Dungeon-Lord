@@ -2,6 +2,11 @@
 
 Newest version on top.
 
+## December 2026 - Desires, step 7: soft curves; a fix for creatures stuck after a fight
+- Hunger and sleep have soft curves (a wish from 70 % full, 65 % rested; urgency 1 at the thresholds). The point `needs` acts only at urgency 1 (`TUNING.measures.needs.minUrgency`; the same bit for bit). The wish weighs in the free time: `meal` (a laid table) and `rest` (a nap in its own bed, state `flyingHome` as before). Measured: "must sleep" 12.1 % -> 9.6 %.
+- Fix: a fight or a rally that was over left its state behind ('engaging', 'idle' ...), and the horde's mind had no way out: the undead stood still for good. `tickCreatureOnce` frees the dungeon's own minds (`LEFTOVER_STATES`, `FREE_MINDS`).
+- `tools/tune.js`: the scene `town` (`extendToTown` in tests/lib.js: every room, more kinds, more imps), several worlds (`WORLD=a,b,c`), `point.*`, and how often the horde falls below the thresholds.
+
 ## December 2026 - Desires, steps 5 and 6: every decision in the framework, the free time by way, boredom
 - Wages owed (`wage`), the antics (`antics`, a new mode 'lottery': the chance per tick, then one deed by its score; every `ANTICS` entry is a deed) and the heroes (`hero`: guard a root, keep a post, scout, march) are decision points; the same bit for bit (golden, twice).
 - The horde's free time is weighed with its way (`free`, mode 'best', a point a tile): the deeds are `MEASURED` entries (find, start); `tryLeisure`/`tryDrill` are split into `findLeisure`/`startLeisure`, `findDrill`/`startDrill`. A deed of a room the creature knows none of is passed over in mode 'best' too.
