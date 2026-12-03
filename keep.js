@@ -338,7 +338,8 @@ function keepDirector(){
   if(k.opt&&k.opt.defensive) return;       // fortified: they only defend
   const t=keepBannerTarget();
   // a profile with waves (a large or huge force, Oberon) goes as soon as it knows a target and its next wave stands: as many as the pool counts for that wave,
-  // at most what the barracks hold. (Before, each recruit went alone, and 29 of 61 attacks were a single hero; stage 1.3, docs/level-balancing.md)
+  // at most what the barracks hold. (Before, each recruit went alone: Alpha Mistmist's keep sent seven of its eight attacks with a single hero;
+  // stage 1.3, docs/level-balancing.md)
   const wave=prof.waves&&t&&garrison.length>=Math.min(cap,keepWaveSize(waveMods(state.war),(k.wavesSent||0)+1));
   if(!wave&&k.fullFor<KEEP_FULL_WAIT*prof.patience*(spent&&!full?0.5:1)) return;
   if(!t){       // nothing of the player seen yet: one scout goes out (one at a time)
