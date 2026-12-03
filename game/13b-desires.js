@@ -32,6 +32,7 @@ const TUNING={
     free:['idea','research','arena','gear','mend','forge','smelter','drill','vigil','leisure','meal','rest','stroll'],          // the horde when nothing else holds it (tickWarlock)
     wage:['wage'],                                                                  // the horde, owed wages (tickWarlock, before its free time)
     hero:['guard','garrison','scout','march'],                                      // a hero with no way to walk (tickHero)
+    beast:['roam'],                                                                 // a beast or a fly of the dungeon with no way to walk (tickFly, tickBeetle, tickHound)
     // antics: the small things a free creature does (ANTICS, game/13-creature-ai.js; they register below)
   },
   deeds:{
@@ -58,6 +59,7 @@ const TUNING={
     garrison:{ need:'drive',  weight:3 },         // a hero with a post keeps it (keepGarrison)
     scout:   { need:'drive',  weight:2 },         // a scout looks about while no banner is up (heroScout)
     march:   { need:'drive',  weight:1 },         // to its side's banner, or back to the portal (heroMarch)
+    roam:    { need:'drive',  weight:1 },         // a beast roams: a few tiles anywhere (pickWanderTarget)
   },
   // how a point weighs what it measures (mode 'best': every deed that finds a target is scored with its way and crowd, the best is done; without
   // a measure the deeds are tried by score and the first that can be done is done); the imps' work registers here (game/17-imps.js)
@@ -214,6 +216,7 @@ const DEEDS={
   scout:c=>{ if(c.scout && state.banners && state.banners.good) c.scout=null;       // a banner is up: the scout joins the march
     if(!c.scout) return false; heroScout(c); return true; },
   march:c=>{ heroMarch(c); return true; },
+  roam:c=>{ const t=pickWanderTarget(c); if(!t) return false; c.path=t.path; return true; },
 };
 // the free time of the horde, measured: each deed finds its target and its way (find), and begins (start) when it is the best
 Object.assign(MEASURED,{
@@ -275,7 +278,7 @@ ANTICS.forEach(A=>{ if(TUNING.deeds[A.id]) throw new Error('antic '+A.id+': a de
   TUNING.deeds[A.id]=A.kinds ? { need:'drive', weight:A.weight, only:A.kinds } : { need:'drive', weight:A.weight }; DEEDS[A.id]=c=>doAntic(c,A); });
 TUNING.points.antics=ANTICS.map(A=>A.id);
 // the weighing as a line for the inspector: "Arena 80 · Freizeit 30 ✓"
-const DEED_LABELS={ rest:'Ausruhen', stroll:'Umherstreifen', mend:'Grabesruhe', vigil:'Totenwache', wage:'Lohn holen', guard:'Wurzel bewachen', garrison:'Posten halten', scout:'Kundschaften', march:'Zum Banner',
+const DEED_LABELS={ rest:'Ausruhen', stroll:'Umherstreifen', roam:'Umherziehen', mend:'Grabesruhe', vigil:'Totenwache', wage:'Lohn holen', guard:'Wurzel bewachen', garrison:'Posten halten', scout:'Kundschaften', march:'Zum Banner',
   look:'Umschauen', yawn:'Gähnen', ponder:'Grübeln', hum:'Summen', howl:'Heulen', sniff:'Schnüffeln', scuttle:'Huschen', polish:'Polieren', chat:'Plaudern',
   quarrel:'Streiten', follow:'Folgen', flex:'Muskeln zeigen', snicker:'Kichern', rattle:'Klappern', explore:'Erkunden', meal:'Mahlzeit', chicken:'Huhn', carrion:'Aas', eat:'Essen', sleep:'Schlafen', idea:'Idee aufschreiben', research:'Forschen', arena:'Arena', gear:'Ausrüstung holen', forge:'Schmiede', smelter:'Schmelze', drill:'Üben und Wachen', leisure:'Freizeit',
   prisoner:'Gefangenen tragen', gold:'Gold holen', dig:'Graben', build:'Bauen', bridge:'Brücke bauen', ore:'Erz holen', iron:'Eisen holen', smelt:'Erz zur Schmelze', claim:'Erobern', corpse:'Leiche tragen', item:'Gegenstand holen', reinforce:'Verstärken', gem:'Diamanten graben' };

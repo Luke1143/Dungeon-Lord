@@ -350,20 +350,14 @@ function doAntic(c,pick){
 
 function tickFly(fly){
   if(tickCreatureNeeds(fly, FLY_SPEED)) return;
-  if(!fly.path.length){
-    const target=pickWanderTarget(fly);
-    if(target) fly.path=target.path;
-  }
+  if(!fly.path.length) decide(fly,'beast');       // where to now: the desires (game/13b-desires.js, the point 'beast')
   stepAlong(fly);
 }
 
 function tickBeetle(b){
   if(tickCreatureNeeds(b, BEETLE_SPEED)) return;
-  // Der Kaefer krabbelt gemaechlich umher und meidet dabei jedes Wasser
-  if(!b.path.length){
-    const target=pickWanderTarget(b);
-    if(target) b.path=target.path;
-  }
+  // the beetle crawls slowly about and keeps clear of all water
+  if(!b.path.length) decide(b,'beast');       // where to now: the desires (game/13b-desires.js, the point 'beast')
   stepAlong(b);
 }
 
@@ -386,10 +380,7 @@ function tickHound(h){
     }
   });
 
-  if(!h.path.length){
-    const target=pickWanderTarget(h);
-    if(target) h.path=target.path;
-  }
+  if(!h.path.length) decide(h,'beast');       // where to now: the desires (game/13b-desires.js, the point 'beast')
   stepAlong(h);
 }
 
