@@ -74,13 +74,14 @@ function playLevel(cfg){
   }
   // a hollow the imps heard: marked again, they break through (the player wants the way)
   function breakIn(){ for(const row of g) for(const t of row) if(t.caveSensed&&!t.marked&&t.type==='rock'&&isDiggable(t)){ t.marked=true; t.breakIn=true; } }
-  // a site for a room: w x h tiles of seen rock or bare own ground, touching the player's ground, near the throne, little to dig
-  function findSite(wd,ht){
+  // a site for a room: w x h tiles of seen rock or bare own ground, touching the player's ground, near the throne, little to dig.
+  // walls: a library wants rock around it (a room tile next to open floor is a doorway and holds no shelf: a library among corridors had one shelf, the ideas waited for good)
+  function findSite(wd,ht,maxFar,walls){
     let best=null;
     const tx=throneAt.x, ty=throneAt.y;
     for(let y0=2;y0+ht<=H-2;y0++) for(let x0=2;x0+wd<=W-2;x0++){
       const cx=x0+(wd-1)/2, cy=y0+(ht-1)/2, far=Math.abs(cx-tx)+Math.abs(cy-ty);
-      if(far>16) continue;
+      if(far>(maxFar||16)) continue;
       let ok=true, rock=0, touch=false;
       for(let y=y0;y<y0+ht&&ok;y++) for(let x=x0;x<x0+wd;x++){
         const t=g[y][x];
@@ -91,7 +92,9 @@ function playLevel(cfg){
       if(!ok||!touch) continue;
       for(let y=y0-1;y<=y0+ht&&ok;y++) for(let x=x0-1;x<=x0+wd;x++){ const t=g[y]&&g[y][x]; if(t&&(t.room==='entrance'||t.room==='portal'||t.goodRoom)) ok=false; }       // (not against the entrance: the way in stays open)
       if(!ok) continue;
-      const score=rock*2+far*3;
+      let open=0;
+      if(walls) for(let y=y0-1;y<=y0+ht;y++) for(let x=x0-1;x<=x0+wd;x++){ if(x>=x0&&x<x0+wd&&y>=y0&&y<y0+ht) continue; const t=g[y]&&g[y][x]; if(t&&t.type==='floor') open++; }
+      const score=rock*2+far*3+open*4;
       if(!best||score<best.score) best={ x0, y0, w:wd, h:ht, score };
     }
     return best;
@@ -113,9 +116,19 @@ function playLevel(cfg){
   function rooms(){
     if(!site){
       const want=nextRoom(); if(!want) return;
-      const wd=want.w||3, ht=want.h||3, def=ROOM_TYPES[want.type], cost=def.costPerTile*wd*ht;
-      if(state.gold<cost&&cost>0) return;       // (the gold first: a site dug out for nothing lies idle)
-      const s=findSite(wd,ht); if(!s) return;       // (no place yet: the dungeon grows and the fog lifts; it waits)
+      const def=ROOM_TYPES[want.type], walls=want.type==='library';
+      // the size it wants, else (another library for an idea without a shelf) a smaller one, near the throne, else farther
+      const sizes=want.more&&walls?[[4,4],[4,3],[3,4],[3,3]]:[[want.w||3,want.h||3]];
+      let s=null;
+      for(const far of want.more?[16,26]:[16]){
+        for(const [wd,ht] of sizes){
+          const cost=def.costPerTile*wd*ht;
+          if(state.gold<cost&&cost>0) continue;       // (the gold first: a site dug out for nothing lies idle)
+          s=findSite(wd,ht,far,walls); if(s) break;
+        }
+        if(s) break;
+      }
+      if(!s) return;       // (no place yet: the dungeon grows and the fog lifts; it waits)
       site=Object.assign(s,{ type:want.type, extra:want.extra, more:want.more, since:state.tickCount });
     }
     const tiles=siteTiles(site);
@@ -171,6 +184,16 @@ function playLevel(cfg){
     const open=r.every(p=>{ const t=g[p.y][p.x]; return t.type==='floor'||t.room==='bridge'; });       // (the whole way dug, the water bridged: the imps can take it)
     if(open) at('tunnel_open');
     markWay(r, 80);
+    // guards of the keep stand at the front of the way (the imps flee from them, the way never opens): the army goes there first, under the banner
+    // on the last of the player's ground before them, as a player would; once the way is open the banner goes on into the portal
+    if(!bannerUp&&!open&&r.length){
+      const front=r[0], near=(c,d)=>Math.abs(c.x-front.x)+Math.abs(c.y-front.y)<=d, b=state.banners&&state.banners.evil;
+      const guards=state.creatures.some(c=>c.category==='hero'&&!c.unconscious&&!c.removed&&!isLaborer(c)&&near(c,6));
+      if(guards&&!(b&&near(b,8))&&fighters().length>=cfg.army&&state.gold>=GOD_SPELLS.banner.cost){       // (a banner still near the front stays where it is)
+        const spot=neighbors(front.x,front.y).map(([x,y])=>({ x, y })).find(p=>ownFloor(g[p.y][p.x])&&spellGroundOk(p.x,p.y));
+        if(spot){ godSpellSet('banner'); godCast(spot.x,spot.y); if(state.banners&&state.banners.evil) at('front_banner'); else godSpellSet(null); }
+      }
+    }
     if(!bannerUp&&open){
       const army=fighters();
       if(army.length>=cfg.army||state.tickCount>=cfg.bannerAt){
@@ -220,7 +243,7 @@ function playLevel(cfg){
     if(cfg.trace&&state.tickCount%500===0){ const k=state.keep, isP=(x,y)=>g[y][x].room==='portal', r=tunnelOn&&(route(isP,false)||route(isP,true));
       const block=r&&r.find(p=>{ const t=g[p.y][p.x]; return !(t.type==='floor'&&t.owned)&&t.room!=='bridge'; });
       const bt=block&&g[block.y][block.x], why=!tunnelOn?'':!r?' no-way':!block?' all-own':` first-not-own ${block.x},${block.y}:${bt.type}${bt.lava?'(lava)':''}${bt.marked?'(marked)':''}${bt.queuedRoom?'(queued)':''}${bt.goodRoom?'(enemy room '+bt.goodRoom+')':''}${bt.room?'('+bt.room+')':''}${bt.enemy?'(enemy ground)':''} of ${r.length}, bridge ${roomOpen('bridge')?'known':'unknown'}`;
-      trace.push(`  t${state.tickCount} gold ${state.gold} imps ${state.imps.length} rooms ${built.length} site ${site?site.type:'-'} marks ${marks()} army ${fighters().length} flies ${state.creatures.filter(c=>c.kind==='fly'&&!c.removed).length} keep ${k?k.recruited+'/'+k.total:'-'} heroes ${state.creatures.filter(c=>c.category==='hero'&&!c.removed&&!c.unconscious).length} throne ${Math.round(w.throneHp)} tunnel ${tunnelOn?'on':'-'}${why}${bannerUp?' BANNER':''}`); }
+      trace.push(`  t${state.tickCount} gold ${state.gold} imps ${state.imps.length} rooms ${built.length} site ${site?site.type:'-'} marks ${marks()} army ${fighters().length} flies ${state.creatures.filter(c=>c.kind==='fly'&&!c.removed).length} keep ${k?k.recruited+'/'+k.total:'-'} heroes ${state.creatures.filter(c=>c.category==='hero'&&!c.removed&&!c.unconscious).length} throne ${Math.round(w.throneHp)} tunnel ${tunnelOn?'on':'-'}${why}${bannerUp?' BANNER':(state.banners&&state.banners.evil?' FRONT':'')}`); }
   }
   const k=state.keep;
   return { place:node.name, type:node.type, ai:k0?k0.profileId:'-', size:W+'x'+H, mods:`w${w.mods.waves} s${w.mods.size} l${w.mods.levelBonus} g${w.mods.gearTier} z${w.mods.wizards}`,
