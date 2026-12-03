@@ -45,8 +45,9 @@ const { open, buildScene, finish }=require('./lib');
     const r={ sites, hidden, items, gold:g.filter(t=>t.site&&t.goldPile).length, captives:caps.length, guards:guards.length, guardsNeutral:guards.every(c=>c.faction==='neutral'), dragon:!!drake };
     // free a prisoner: its guards gone, an imp beside it
     const cap=caps[0]; if(cap){ state.creatures=state.creatures.filter(c=>c.siteGuard!==cap.captive); const imp=state.imps[0]; imp.x=cap.x+1; imp.y=cap.y; imp.path=[]; for(let i=0;i<6;i++){ state.tickCount++; tickCaptive(cap); } r.freed=factionOf(cap)==='evil'; }
-    // wake the dragon
-    if(drake){ for(let i=0;i<20;i++) tickNeutral(drake); r.slept=drake.dormant; const o=state.creatures.find(c=>factionOf(c)==='evil'&&c.kind!=='dungeonlord')||state.imps[1]; o.x=drake.x+1; o.y=drake.y; tickNeutral(drake); r.woke=!drake.dormant; }
+    // wake the dragon: not from two tiles away (the gold at its chamber's rim can be taken quietly; user, December 2026), only right beside it
+    if(drake){ for(let i=0;i<20;i++) tickNeutral(drake); r.slept=drake.dormant; const o=state.creatures.find(c=>factionOf(c)==='evil'&&c.kind!=='dungeonlord')||state.imps[1];
+      o.x=drake.x+2; o.y=drake.y; tickNeutral(drake); r.sleptNear=drake.dormant; o.x=drake.x+1; tickNeutral(drake); r.woke=!drake.dormant; }
     // claim the relic
     const rt=g.find(t=>t.relic); if(rt){ const y=state.grid.findIndex(row=>row.includes(rt)), x=state.grid[y].indexOf(rt); rt.discovered=true; rt.owned=true; claimRelic(rt,x,y); r.relics=(state.war.relics||[]).length; }
     tickSites(); return r; });
@@ -57,6 +58,7 @@ const { open, buildScene, finish }=require('./lib');
   if(!si.captives||!si.freed) fail+='sites: no prisoner or not freed; ';
   if(!si.guards||!si.guardsNeutral) fail+='sites: guards missing or not neutral; ';
   if(!si.dragon||!si.slept||!si.woke) fail+='sites: the dragon did not sleep and wake; ';
+  if(si.dragon&&!si.sleptNear) fail+='sites: the dragon woke with one two tiles away (only one beside it wakes it); ';
   if(!si.relics) fail+='sites: no relic claimed; ';
   console.log('  sites '+JSON.stringify(si));
   // the first place is plain (no modifiers, little water) and every level has gold near the throne

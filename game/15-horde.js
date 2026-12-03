@@ -211,11 +211,14 @@ function tickTantrums(){
 }
 
 // The neutral (user, November 2026: undead of a cursed land, beasts of the caves): no needs, no master; they roam near where they are and attack every side
+const DRAGON_WAKE_RANGE=1;       // the sleeping dragon wakes when one of a side stands this close to it (or when it is hurt). It was 2: 25 of the 30 tiles of
+                                 // its chamber, and imps claim free floor on their own, so they always woke it and the hoard could never be plundered without
+                                 // waking it, as the design wants. Now the gold at the rim can be taken quietly (user, December 2026; docs/level-balancing.md)
 function makeNeutral(c){ c.faction='neutral'; c.neutral=true; c.home=c.home||{ x:c.x, y:c.y }; c.post=null; return c; }
 function tickNeutral(c){
   if(c.hunger!==undefined) c.hunger=HUNGER_MAX; if(Number.isFinite(c.energy)) c.energy=ENERGY_MAX;       // nothing to eat, nowhere to sleep: they do not need it
   if(c.dormant){ c.state='sleeping';       // the sleeping dragon wakes when it is hurt or someone comes close
-    if(c.hp<c.maxHp||state.creatures.concat(state.imps).some(o=>o!==c&&factionOf(o)!=='neutral'&&!o.unconscious&&Math.max(Math.abs(o.x-c.x),Math.abs(o.y-c.y))<=2)){ c.dormant=false; logEvent(`${actorLabel(c)} erwacht, und sein Zorn ist groß!`, c.x, c.y); }
+    if(c.hp<c.maxHp||state.creatures.concat(state.imps).some(o=>o!==c&&factionOf(o)!=='neutral'&&!o.unconscious&&Math.max(Math.abs(o.x-c.x),Math.abs(o.y-c.y))<=DRAGON_WAKE_RANGE)){ c.dormant=false; logEvent(`${actorLabel(c)} erwacht, und sein Zorn ist groß!`, c.x, c.y); }
     return; }
   if(c.asleep){ c.state='sleeping'; return; }
   if(c.path&&c.path.length){ stepAlong(c); return; }
