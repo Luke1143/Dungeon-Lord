@@ -174,7 +174,7 @@ function tickCreatureNeeds(c, speed){
       return true;
     }
     const dest=findFreeDormitoryTile(c);
-    if(!dest){ c.state='wandering'; if(!knowsKind(c,'dormitory')) exploreStep(c); return true; }       // no free bed it knows of: it goes and looks (desires, memory) // no free place to sleep: it goes about its own business for now
+    if(!dest){ c.state='wandering'; c.bedWait=state.tickCount+BED_RETRY_TICKS; if(!knowsKind(c,'dormitory')) exploreStep(c); return true; }       // no free bed it knows of: it goes and looks (desires, memory) or about its own business for a while (bedWait: autoplay found tired warlocks standing still for good, an idea never written down)
     c.path=dest.path; c.lairTargetTile=dest.target;
     if(!c.path.length) c.state='claimingLair';
     return true;
@@ -541,6 +541,22 @@ function completeResearch(w){
   // no shelf at all: he stops writing, says so once, and tries again later (the idea stays in his head)
   w.state='wandering'; w.writeProgress=0; w.shelfWait=state.tickCount+300;
   if(!state.shelfWarned){ state.shelfWarned=true; logEvent(`${w.name} hat ein Buch fertig im Kopf, aber in der Bibliothek ist kein Regal frei. Eine größere oder verstärkte Bibliothek hat mehr Regale.`, w.x, w.y); }
+}
+
+// An idea dies with the one who had it in his head (autoplay, December 2026: a warlock fell with the idea of the bridge; the water counted as studied,
+// so nobody could have that idea again, and a level that needed a bridge was locked for good). What was studied for it is forgotten: it can be
+// studied anew. (Who is carried, by an imp to its bed or in the player's hand, still has it.)
+function forgetLostIdeas(){
+  const st=state.studies; if(!st) return;
+  let held=null;
+  for(const topic of RESEARCH_TOPICS){
+    if(!st[topic.id] || isTopicUnlocked(topic.id) || !topicParts(topic).every(p=>topicStudied(topic,p).length>=p.n)) continue;
+    held=held || new Set(state.creatures.concat(state.imps.map(i=>i.carryingPrisoner), state.creatures.map(c=>c.carryingPrisoner), [heldEntity])
+      .filter(c=>c && c.pendingTopic).map(c=>c.pendingTopic));
+    if(held.has(topic.id)) continue;
+    delete st[topic.id];
+    logEvent(`Die Idee „${topic.label}“ ist verloren: wer sie hatte, ist nicht mehr da. Sie muss neu erforscht werden.`);
+  }
 }
 
 function refreshRoomButtons(){

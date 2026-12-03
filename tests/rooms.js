@@ -36,6 +36,13 @@ const { open, buildScene, finish }=require('./lib');
       w.pendingTopic='tavern'; w.state='writing'; completeResearch(w); out.shelfOver=isTopicUnlocked('tavern'); }
     { let far=null; for(let y=1;y<state.grid.length-1&&!far;y++) for(let x=1;x<state.grid[0].length-1&&!far;x++){ const t=state.grid[y][x]; if(t.type==='floor'&&!t.owned&&!nearHome(x,y)) far={x,y}; }
       out.farLeft=!far || !nearHome(far.x,far.y); }
+    // autoplay, December 2026: an idea dies with the warlock who had it, and what was studied for it is forgotten (else nobody could ever have it
+    // again: the water counted as studied, the bridge never came); a tired creature that finds no free bed goes about its business (it stood still)
+    { const tp=RESEARCH_TOPICS.find(t=>!t.parts&&!isTopicUnlocked(t.id)); state.studies={ [tp.id]:{ seen:['1,1'] } }; w.pendingTopic=tp.id; forgetLostIdeas();
+      out.ideaKept=!!state.studies[tp.id]; w.pendingTopic=null; forgetLostIdeas(); out.ideaLost=!state.studies[tp.id]; }
+    { const c=state.creatures.find(c=>c.kind==='ork'&&!c.removed); state.grid.forEach(row=>row.forEach(t=>{ if(t.room==='dormitory'&&!t.lairOwner) t.lairOwner=99999; }));
+      Object.assign(c,{ lairTile:null, lairTargetTile:null, energy:10, state:'seekingLair', path:[] }); tickCreatureNeeds(c,1);
+      out.bedWait=c.bedWait>state.tickCount; out.sleepAgain=DEEDS.sleep(c); }
     // costs: a tavern tile costs 2 units, a prison tile 2 units and a bar of metal; without metal the prison is refused
     out.cost={ tavern:ROOM_TYPES.tavern.costPerTile, temple:ROOM_TYPES.temple.costPerTile, prisonIron:ROOM_TYPES.prison.ironPerTile };
     state.gold=10; state.iron=0; out.prisonNoIron=roomCanPay(ROOM_TYPES.prison); state.iron=1; out.prisonIron=roomCanPay(ROOM_TYPES.prison); roomPay(ROOM_TYPES.prison); out.after={ gold:state.gold, iron:state.iron };
@@ -53,6 +60,9 @@ const { open, buildScene, finish }=require('./lib');
   if(!r.hatchNeeds) fail+='a hatchery with grains and no chickens is not fed; ';
   if(!r.hatchFreed) fail+='a hatchery reserved by a missing imp stays reserved; ';
   if(!r.shelfOver) fail+='a finished idea found no shelf over an ability book; ';
+  if(!r.ideaKept) fail+='an idea a warlock holds was forgotten; ';
+  if(!r.ideaLost) fail+='an idea nobody holds kept its studies (nobody could have it again); ';
+  if(!r.bedWait||r.sleepAgain) fail+='a tired creature without a free bed does not go about its business; ';
   if(r.cost.tavern!==2||r.cost.temple!==5||r.cost.prisonIron!==1) fail+='costs not per the list '+JSON.stringify(r.cost)+'; ';
   if(r.prisonNoIron||!r.prisonIron||r.after.gold!==8||r.after.iron!==0) fail+='prison metal not charged '+JSON.stringify(r)+'; ';
   console.log('  '+JSON.stringify(r));

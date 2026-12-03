@@ -214,7 +214,7 @@ function exploreStep(c){
 // What each deed does: try it, and say whether it was done (true), holds the creature this tick ('held'), or found nothing (false).
 const DEEDS={
   eat:c=> nudgeEat(c),
-  sleep:c=> nudgeSleep(c),
+  sleep:c=> !(c.bedWait>state.tickCount) && nudgeSleep(c),       // (no free bed a moment ago: not yet again)
   explore:c=> exploreStep(c),
   wage:c=>{ const dest=findStorageWithGold(c); if(!dest){ c.wageCheckCooldown=randInt(30,60); return false; } c.state='collectingWage'; c.path=dest.path; return true; },
   guard:c=> !!c.guardRoot && keepGuardRoot(c),

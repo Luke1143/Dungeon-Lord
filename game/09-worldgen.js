@@ -77,13 +77,29 @@ function growBedrock(g,x,y,size){
 
 // the entrance (and the world portal): 3 x 3 tiles of floor dug into rock (user, November 2026; before 2 x 2)
 const GATE_SIZE=3;
+// The entrance has to be reachable from the throne by digging alone (December 2026, found by tools/autoplay.js): across water, lava, bedrock or diamonds
+// nobody could ever take it, since a bridge needs a warlock and the warlock comes through the entrance (a level locked for good). landReach: the tiles
+// the throne reaches so; the world portal may lie beyond water (a bridge is part of the way there).
+function landReach(g){
+  const W=WORLD_COLS, seen=new Uint8Array(W*WORLD_ROWS), q=[2+2*W]; seen[2+2*W]=1;
+  while(q.length){ const i=q.pop(), x=i%W, y=(i-x)/W;
+    for(const [nx,ny] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){ if(nx<1||ny<1||nx>=W-1||ny>=WORLD_ROWS-1) continue; const j=ny*W+nx, t=g[ny][nx];
+      if(seen[j]||t.type==='water'||t.type==='bedrock'||t.gem) continue; seen[j]=1; q.push(j); } }
+  return seen;
+}
 function placeEntrance(g, minDist, maxDist, room){
   room=room||'entrance';
-  const throneCenter={x:2,y:2};
-  for(let attempt=0; attempt<250; attempt++){
-    const cx=randInt(2,WORLD_COLS-2-GATE_SIZE), cy=randInt(2,WORLD_ROWS-2-GATE_SIZE);
+  const throneCenter={x:2,y:2}, reach=room==='entrance'?landReach(g):null;
+  let spots=null;       // the spots in reach, when random tries over the whole map missed a small pocket round the throne (a lake and a river round it)
+  for(let attempt=0; attempt<500; attempt++){
+    let cx=randInt(2,WORLD_COLS-2-GATE_SIZE), cy=randInt(2,WORLD_ROWS-2-GATE_SIZE);
+    if(reach && attempt>=250 && attempt<400){
+      if(!spots){ spots=[]; for(let y=2;y<=WORLD_ROWS-2-GATE_SIZE;y++) for(let x=2;x<=WORLD_COLS-2-GATE_SIZE;x++){ const d=Math.abs(x-throneCenter.x)+Math.abs(y-throneCenter.y); if(d>=minDist && d<=maxDist && reach[y*WORLD_COLS+x]) spots.push({ x, y }); } }
+      if(spots.length){ const sp=spots[(cx*7919+cy)%spots.length]; cx=sp.x; cy=sp.y; }       // (one of them, from the draw already made: the map's stream draws as before)
+    }
     const dist=Math.abs(cx-throneCenter.x)+Math.abs(cy-throneCenter.y);
     if(dist<minDist || dist>maxDist) continue;
+    if(reach && attempt<400 && !reach[cy*WORLD_COLS+cx]) continue;       // (after 400 tries anywhere, as before: better an entrance beyond water than none)
     let ok=true;
     for(let y=cy;y<cy+GATE_SIZE && ok;y++){
       for(let x=cx;x<cx+GATE_SIZE;x++){

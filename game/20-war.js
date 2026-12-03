@@ -66,7 +66,7 @@ function heroScout(c){
   c.state='scouting';
   const res=bfsFind(c.x,c.y,goal);
   if(res&&res.path.length){ c.path=res.path.slice(0,12); stepAlong(c); return; }
-  heroDig(c,goal);
+  if(!heroDig(c,goal)) s2.until=0;       // no way to that spot (bedrock, diamonds, lava round it): another one next time
 }
 
 // ===== Reinforced walls (the original game's rules, user November 2026) =====
@@ -91,7 +91,7 @@ function digRouteToThrone(c, allowReinforced, goal){
   const cost=(x,y)=>{
     const t=state.grid[y][x];
     if(t.type==='floor') return 1;
-    if(t.type==='water') return 2;
+    if(t.type==='water') return t.lava&&t.room!=='bridge' ? Infinity : 2;       // lava stops everyone but a bridge (a way through it was a hero standing before it for good)
     if(t.type==='rock'){ if(t.gem) return Infinity; return t.reinforced ? ((allowReinforced||(t.wallOwner==='good'&&factionOf(c)==='good')) ? 30 : Infinity) : 10; }   // a diamond field never breaks: heroes keep out
     return Infinity;   // bedrock
   };
@@ -130,6 +130,7 @@ function heroWiden(c, wall){
   if(res && res.path.length && res.path.length<40){ c.path=res.path; c.state='marching'; stepAlong(c); return true; }
   return false;
 }
+// digs (or walks, or besieges) towards goal; false when there is no way at all (bedrock, diamonds or lava all round it), or it is there
 function heroDig(c,goal){
   // a siege in progress: stay with the wall that stopped us until it falls
   if(c.siege){
@@ -144,27 +145,28 @@ function heroDig(c,goal){
     let route=digRouteToThrone(c,false,goal), blocked=false;
     // 2. none: the cheapest route through reinforced walls; the first wall on it becomes the siege target
     if(!route){ route=digRouteToThrone(c,true,goal); blocked=true; }
-    if(!route || !route.length) return;
+    if(!route || !route.length) return false;
     const walk=[];
     for(const st of route){ if(isWalkable(st.x,st.y)) walk.push(st); else break; }
-    if(walk.length){ c.path=walk; c.state='marching'; stepAlong(c); return; }
+    if(walk.length){ c.path=walk; c.state='marching'; stepAlong(c); return true; }
     const wall=state.grid[route[0].y][route[0].x];
     if(blocked && wall.reinforced){ c.siege={ x:route[0].x, y:route[0].y }; }
     else {
       c.state='digging';
       interact(c, route[0].x, route[0].y);
-      return;
+      return true;
     }
   }
   // siege: the wall holds; dig out the ground before it and wait there for a way (the wall cut off, or another way opened)
   const sx=c.siege.x, sy=c.siege.y;
   const adjacent=Math.abs(c.x-sx)+Math.abs(c.y-sy)===1;
-  if(heroWiden(c, c.siege)) return;
+  if(heroWiden(c, c.siege)) return true;
   c.state='probing';
   if(!adjacent && Math.abs(c.x-sx)+Math.abs(c.y-sy)>2){
     const res=bfsFind(c.x,c.y,(x,y)=>Math.abs(x-sx)+Math.abs(y-sy)===1);
     if(res && res.path.length){ c.path=res.path; c.state='marching'; stepAlong(c); }
   }
+  return true;
 }
 
 function portalConnected(){

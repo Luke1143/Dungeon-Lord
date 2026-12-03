@@ -11,6 +11,8 @@ function beginHaul(imp, kind, target, path){
 
 // The imps' work as a table: weight (what it is worth), the finder (nearest target and the way), where it is, and how it starts.
 const IMP_DIST_W=1, IMP_CROWD_W=15, IMP_CROWD_R=4;
+// (gem, a marked diamond field: it never runs dry, so it is the lowest dig, after building and claiming (user, November 2026), but before corpses,
+// items and walls, as in the list before the weights; at 8 below the walls, autoplay found a treasury empty for 5000 ticks while the imps reinforced)
 const IMP_JOBS=[
   { id:'prisoner', w:80, find:imp=>findPrisonerJob(imp), at:j=>j.target, start:(imp,j)=>{ const pr=state.creatures.find(c=>carriable(c,true,true) && Math.round(c.x)===j.target.x && Math.round(c.y)===j.target.y); if(!pr) return false; pr.reservedBy=imp.id; beginHaul(imp,'prisoner',j.target,j.path); return true; } },
   { id:'gold', w:60, find:imp=>findHaulJob(imp), at:j=>j.pileTile, start:(imp,j)=>{ state.grid[j.pileTile.y][j.pileTile.x].reserved=imp.id; beginHaul(imp,'gold',j.pileTile,j.path); return true; } },
@@ -26,7 +28,7 @@ const IMP_JOBS=[
       if(item.kind==='equipment'){ beginHaul(imp,'gear',j.target,j.path); return true; } if(item.kind==='book'){ beginHaul(imp,'book',j.target,j.path); return true; }
       imp.task='fetchItem'; imp.path=j.path; imp.itemTile=j.target; imp.state=imp.path.length?'walking':'atItem'; imp.digProgress=0; return true; } },
   { id:'reinforce', w:22, find:imp=>findReinforceJob(imp), at:j=>j.wallTile, start:(imp,j)=>{ state.grid[j.wallTile.y][j.wallTile.x].reserved=imp.id; imp.task='reinforce'; imp.wallTile=j.wallTile; imp.path=j.path; imp.state=imp.path.length?'walking':'reinforcing'; imp.digProgress=0; return true; } },
-  { id:'gem', w:8, find:imp=>findDigJob(imp,true), at:j=>j.digTile, start:(imp,j)=>{ imp.task='dig'; imp.digTile=j.digTile; imp.path=j.path; imp.state=imp.path.length?'walking':'digging'; imp.digProgress=0; return true; } }
+  { id:'gem', w:32, find:imp=>findDigJob(imp,true), at:j=>j.digTile, start:(imp,j)=>{ imp.task='dig'; imp.digTile=j.digTile; imp.path=j.path; imp.state=imp.path.length?'walking':'digging'; imp.digProgress=0; return true; } }
 ];
 // how many other imps are at this kind of work near this spot
 // the imps' work is a decision point of the desires (game/13b-desires.js): each job is a measured deed, weighed as the table says (TUNING.deeds,

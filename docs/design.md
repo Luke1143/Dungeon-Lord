@@ -555,7 +555,7 @@ Ziel: Jede Stufe ist **in sich spielbar**. Man kann nach jeder Stufe aufhören u
 | Dungeon Lord | Figur mit Reserve, bewacht den Thron; Fertigkeitspunkte, Artefakte, Neues Spiel+ |
 | Kampagne | Hauptmenü, Weltkarte, Pforten mit Bossen, Finale (Herakles in der Hauptstadt), Neues Spiel+ |
 | Bedienung | Meldungen als Symbole, aufklappbar; Infos beim Überfahren; Rechtsklick untersucht; Ich-Perspektive (Besessenheit) |
-| Werkzeuge | Agenten-Modus und MCP-Server für Spieltester, Browser-Tests (`tests/run.sh`) |
+| Werkzeuge | Agenten-Modus und MCP-Server für Spieltester, Browser-Tests (`tests/run.sh`), ein Rechner-Spieler spielt ganze Level zum Messen (`tools/autoplay.js`) |
 | Balancing | Grob; offen: Start (0 Gold, ein Imp), Stärke des Lords im engen Gang, Imp-Preise, Gewichte der Imp-Arbeit |
 | Sprache im Code | Bezeichner und neue Kommentare englisch, ältere Kommentare teils noch deutsch (werden beim Anfassen übersetzt) |
 

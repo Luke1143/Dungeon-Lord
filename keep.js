@@ -89,6 +89,13 @@ function initKeep(rt, mods, builder, opt){
 // pays for its rooms (a unit a tile, as the player) and its recruits, and its workers dig gold veins they have seen and carry the gold home to the portal.
 // Knowing no vein, they dig into the unknown. So the keep grows towards the gold, and sooner or later towards the player.
 const KEEP_START_GOLD=4, KEEP_RECRUIT_GOLD=1, KEEP_GOLD_STOCK=20;       // the workers dig until the keep holds this much
+const KEEP_VEIN_RETRY=1500;       // a vein its workers found no way to (or only through the player's walls) is left alone this long
+// a vein the keep's workers may go for: gold in plain rock they have seen (a diamond field never breaks; a worker stood before one for good)
+function keepVeinOk(k,t,x,y){
+  if(t.type!=='rock'||!t.gold||t.gem||!t.seenGood||t.reinforced) return false;
+  const bad=k.badVeins&&k.badVeins[x+','+y];
+  return bad===undefined||state.tickCount-bad>KEEP_VEIN_RETRY;
+}
 // what the keep wants gold for next: the next room of its plan, else the next recruit
 function keepGoldNeed(){
   const k=state.keep; if(!k) return 0;
@@ -106,7 +113,7 @@ function keepGoldRun(c){
     return false;
   }
   if((k.gold||0)>=Math.max(KEEP_GOLD_STOCK,keepGoldNeed())){       // enough in hand: look for the next vein if none is known, else rest
-    const known=g.some((row,y)=>row.some((t,x)=>t.type==='rock'&&t.gold&&t.seenGood&&!t.reinforced));
+    const known=g.some((row,y)=>row.some((t,x)=>keepVeinOk(k,t,x,y)));
     if(known){ c.scout=null; return false; }
     if(!c.scout) c.scout={}; c.state='scouting'; heroScout(c); return true;
   }
@@ -115,8 +122,12 @@ function keepGoldRun(c){
   const pile=bfsFind(c.x,c.y,(x,y)=>{ const t=g[y][x]; return t.goldPile>0&&!t.owned&&!t.hoard&&!t.goodRoom&&t.room!=='portal'&&t.seenGood; });
   if(pile&&pile.path.length<60){ c.path=pile.path; c.state='fetching'; stepAlong(c); return true; }
   let vein=null;
-  for(let y=1;y<WORLD_ROWS-1;y++) for(let x=1;x<WORLD_COLS-1;x++){ const t=g[y][x]; if(t.type==='rock'&&t.gold&&t.seenGood&&!t.reinforced){ const d=Math.abs(x-c.x)+Math.abs(y-c.y); if(!vein||d<vein.d) vein={ x, y, d }; } }
-  if(vein){ c.scout=null; const goal=(x,y)=>x===vein.x&&y===vein.y; c.state='mining'; heroDig(c,goal); if(c.siege){ c.siege=null; } return true; }
+  for(let y=1;y<WORLD_ROWS-1;y++) for(let x=1;x<WORLD_COLS-1;x++){ const t=g[y][x]; if(keepVeinOk(k,t,x,y)){ const d=Math.abs(x-c.x)+Math.abs(y-c.y); if(!vein||d<vein.d) vein={ x, y, d }; } }
+  if(vein){
+    c.scout=null; const goal=(x,y)=>x===vein.x&&y===vein.y; c.state='mining';
+    if(!heroDig(c,goal)||c.siege){ c.siege=null; (k.badVeins=k.badVeins||{})[vein.x+','+vein.y]=state.tickCount; }       // no way there, or only through the player's walls: another vein (a worker stood still for good)
+    return true;
+  }
   if(!c.scout) c.scout={};
   heroScout(c); return true;
 }

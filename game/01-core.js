@@ -175,10 +175,11 @@ const HUNGER_CRITICAL=15; // ab hier "sehr hungrig und unzufrieden"
 const EAT_TICKS=2*SPEED_FACTOR;
 
 const ENERGY_MAX=100;
-const ENERGY_DECAY_INTERVAL=4; // alle 4 Ticks 1 Punkt Energie verlieren
+const ENERGY_DECAY_INTERVAL=4; // a creature loses 1 point of energy every 4 ticks
 const ENERGY_SEEK_THRESHOLD=40; // from here on the creature looks for a place to sleep
 const ENERGY_CRITICAL=15;
-const ENERGY_SLEEP_RECOVERY=3; // Energie-Erholung pro Tick im Schlaf
+const ENERGY_SLEEP_RECOVERY=3; // energy regained per tick of sleep
+const BED_RETRY_TICKS=50; // a tired creature that found no free bed goes about its business this long before it looks again
 
 const HATCHERY_MIN_SIZE=9; // mindestens 3x3, sonst inaktiv
 // Arena: here the SHAPE counts, not the area: a ring of seats

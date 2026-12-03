@@ -35,7 +35,7 @@ Gesamtbild und Ausbaustufen stehen in `docs/design.md` (zuerst lesen). Kurzfassu
 
 ## Tests
 Browser tests in `tests/` (Playwright) and ESLint: `tests/run.sh` after every change to game code (it runs `npm ci` first in a fresh checkout), `tests/run.sh shots` for screenshots into `tests/out/`. New checks go there, not into throwaway scripts (see `tests/README.md`).
-The measuring tools (`tools/tune.js`, `golden.js`, `balance-sim.js`, `balance-campaign.js`) play without a browser (`tools/headless.js`: the game in Node, the same bit for bit, on all cores; `BROWSER=1` plays in Chromium).
+The measuring tools (`tools/tune.js`, `golden.js`, `autoplay.js`: a computer player plays whole levels, the balance) play without a browser (`tools/headless.js`: the game in Node, the same bit for bit, on all cores; `BROWSER=1` plays in Chromium).
 
 ## Git
 Develop on the branch given by the session; push when done so the user can `git pull`.

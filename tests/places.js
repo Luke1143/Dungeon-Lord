@@ -64,6 +64,19 @@ const { open, buildScene, finish }=require('./lib');
       world.nodes.filter(n=>n.col===0&&LOCATION_TYPES[n.type].playable).forEach(n=>{ if(!n.place.vanilla||n.place.mods.length) out.vanilla=false; });
       startLevel(0); let gold=0; for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){ const t=state.grid[y][x]; if(t.type==='rock'&&t.gold&&Math.abs(x-throneAt.x)+Math.abs(y-throneAt.y)<=12) gold++; } out.gold.push(gold); }
     return out; });
+  // the entrance lies where the throne reaches it by digging alone (autoplay, December 2026: beyond water, lava, bedrock or diamonds nobody could ever
+  // claim it, and the warlock who would bring the bridge comes through it); every playable place of two worlds (Alpha had a gate locked so)
+  const reach=await p.evaluate(()=>{ const bad=[]; let n=0;
+    for(const seed of ['Alpha','Delta']){ newCampaign(seed);
+      for(const node of world.nodes.filter(nd=>LOCATION_TYPES[nd.type].playable)){ newCampaign(seed); startLevel(node.id); n++;
+        const g=state.grid, W=WORLD_COLS, H=WORLD_ROWS, seen=new Uint8Array(W*H), q=[throneAt.x+throneAt.y*W]; seen[q[0]]=1; let ok=false;
+        while(q.length&&!ok){ const i=q.pop(), x=i%W, y=(i-x)/W; if(g[y][x].room==='entrance'){ ok=true; break; }
+          for(const [nx,ny] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){ if(nx<1||ny<1||nx>=W-1||ny>=H-1) continue; const j=ny*W+nx, t=g[ny][nx];
+            if(seen[j]||t.type==='water'||t.type==='bedrock'||t.gem) continue; seen[j]=1; q.push(j); } }
+        if(!ok) bad.push(seed+' '+node.name); } }
+    return { n, bad }; });
+  if(!reach.n||reach.bad.length) fail+='an entrance the throne cannot reach by digging: '+reach.bad.join(', ')+'; ';
+  console.log('  entrance in reach: '+(reach.n-reach.bad.length)+' of '+reach.n+' places');
   if(!st.vanilla) fail+='a first place has modifiers; ';
   if(st.gold.some(g=>g<12)) fail+='too little gold near the throne: '+st.gold.join(',')+'; ';
   console.log('  start '+JSON.stringify(st));

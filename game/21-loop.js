@@ -81,6 +81,7 @@ function gameTick(){
   state.creatures.slice().forEach(c=>guard('creature '+(c.kind||'')+' '+(c.state||''),tickCreature,c));
   if(state.tickCount%5===0) guard('arrivals',noteArrivals);
   if(state.tickCount%40===0) guard('reservations',sweepReservations);
+  if(state.tickCount%20===0) guard('ideas',forgetLostIdeas);
   guard('projectiles',tickProjectiles);
   [processDeaths,tickLures,tickArenas,tickTantrums,tickCorpses,tickEffects,tickFlySpawning,tickWarlockSpawning,tickBeetleSpawning,tickHoundSpawning,tickHatcheries,tickSmelters,pruneEventLog,tickPayday,tickWar,tickSites,tickBaths].forEach(f=>guard(f.name,f));
   guard('impBerserk',tickImpBerserk);
