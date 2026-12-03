@@ -5,9 +5,9 @@
 // dormitory, hatchery, library and store (3x3 each, near the throne; a bigger library when an idea finds no shelf, another dormitory when
 // creatures find no bed; then what the research opens), buys imps, then digs a tunnel to the enemy's portal (bridges once the library has
 // the idea) and, when its army is ready, plants its banner in the portal: the last attack. Guards of the keep at the front of the way get
-// the banner first, on its last ground before them; it is taken in once no hero has been near it nor at the front for a while. It takes
-// nothing else back, never retreats, never picks anything up, and it knows where bedrock and diamonds lie (a player sees them as soon as
-// the imps get near).
+// the banner first, on its last ground before them; it is taken in once no hero has been near it nor at the front for a while. With no gold
+// for a bridge the way needs and none coming, it tears down a room tile for it (the full cost comes back). It takes nothing else back, never
+// retreats, never picks anything up, and it knows where bedrock and diamonds lie (a player sees them as soon as the imps get near).
 // What it reports is the level's timeline: the first creature, the first recruit of the keep, its scout, the first contact, the enemy's banner,
 // the throne's damage, the Dungeon Lord, the tunnel, the attack, the end; and the keep's attacks: tick:heroes, T when its banner reached
 // the throne room, (n t > hp) when heroes stood in the throne room n ticks and brought it down to hp.
@@ -197,6 +197,27 @@ function playLevel(cfg){
   const targetRoute=tg=>route(tg.is, false)||route(tg.is, true);       // (over water only where there is no other way)
   const planted=p=>{ const e=state.banners&&state.banners.evil; return !!e&&e.x===p.x&&e.y===p.y; };       // (a banner elsewhere, at the front, does not count)
   let tunnelOn=false, bannerUp=false, calmSince=0;
+  // no gold for the bridge the way needs, and none coming (no gold vein marked): a tile of a room torn down for it, as a player would (tearing
+  // down gives the full cost back); the least needed rooms first, a tile without a book or a hatchery's brood. (Iota's and Omikron's dwarf gate
+  // stayed open for good: the veins dug out, a river between the dungeon and Alberich's hall, the idea of the bridge known, no gold)
+  const TEAR=[ 'arena', 'training', 'temple', 'graveyard', 'prison', 'tavern', 'library', 'hatchery' ];
+  let brokeSince=0, torn=0;
+  function broke(r){
+    const shore=p=>neighbors(p.x,p.y).some(([nx,ny])=>{ const q=g[ny][nx]; return ownFloor(q)||q.room==='bridge'||q.queuedRoom==='bridge'; });
+    const water=r.find(p=>{ const t=g[p.y][p.x]; return t.type==='water'&&!t.lava&&t.room!=='bridge'&&t.queuedRoom!=='bridge'; });
+    if(!water||!shore(water)||!roomOpen('bridge')||roomCanPay(ROOM_TYPES.bridge)||anyTile(t=>t.type==='rock'&&t.gold&&t.marked)){ brokeSince=state.tickCount; return; }
+    if(state.tickCount-brokeSince<300) return;
+    const busy=key=>state.libraryBooks[key]||(state.hatcheries[key]&&(state.hatcheries[key].chickens||[]).length);
+    for(const type of TEAR){
+      let pick=null;
+      for(let y=1;y<H-1&&!pick;y++) for(let x=1;x<W-1;x++){ const t=g[y][x];
+        if(t.room===type&&t.owned&&!busy(x+','+y)){ pick={ x, y }; break; } }
+      if(!pick) continue;
+      handleDemolishClick(pick.x, pick.y); torn++; at('tear_down');
+      brokeSince=state.tickCount-280;       // (the next tile soon, while the gold is still short)
+      return;
+    }
+  }
   function attack(){
     const ready=planned>=3||state.tickCount>=cfg.tunnelAt*2;
     if(!tunnelOn&&state.tickCount>=cfg.tunnelAt&&ready){ tunnelOn=true; at('tunnel_start'); }
@@ -210,6 +231,7 @@ function playLevel(cfg){
     const open=r.every(p=>{ const t=g[p.y][p.x]; return t.type==='floor'||t.room==='bridge'; });       // (the whole way dug, the water bridged: the imps can take it)
     if(open) at('tunnel_open');
     markWay(r, 80);
+    broke(r);
     // guards of the keep stand at the front of the way (the imps flee from them, the way never opens): the army goes there first, under the banner
     // on the last of the player's ground before them, as a player would; once the way is open the banner goes on into the portal
     const b=state.banners&&state.banners.evil, hero=(p,d)=>state.creatures.some(c=>c.category==='hero'&&!c.unconscious&&!c.removed&&!isLaborer(c)&&Math.abs(c.x-p.x)+Math.abs(c.y-p.y)<=d);
@@ -241,7 +263,8 @@ function playLevel(cfg){
     }
   }
   // ---- what happens: the first time of each thing ----
-  let lordDown=false, lordFalls=0, minThrone=w.throneHp, maxArmy=0, lastGood=null;
+  let lordDown=false, lordFalls=0, lordAt=null, minThrone=w.throneHp, maxArmy=0, lastGood=null;
+  const lordLog=[];
   const kinds=new Set(), attacks=[];       // the keep's attacks: when its banner went up, with how many, whether it reached the throne room
   function observe(){
     const ours=state.creatures.filter(c=>factionOf(c)==='evil'&&!c.removed&&c.kind!=='dungeonlord');
@@ -271,7 +294,12 @@ function playLevel(cfg){
     const att=attacks[attacks.length-1];
     if(att&&w.siege){ att.siege=(att.siege||0)+1; att.low=Math.min(att.low??100, Math.round(w.throneHp)); }       // (the ticks heroes stood in the throne room during this attack, the throne's lowest)
     const lord=state.creatures.find(c=>c.kind==='dungeonlord');
-    const down=!!(lord&&lord.unconscious); if(down&&!lordDown){ lordFalls++; at('lord_down'); } lordDown=down;
+    const down=!!(lord&&lord.unconscious);
+    if(down&&!lordDown){ lordFalls++; at('lord_down');       // each fall: where he fought (tiles from the throne), the other side's fighters around him there, his reserve then and when he rose
+      const near=o=>Math.abs(o.x-lord.x)+Math.abs(o.y-lord.y)<=3||(g[o.y][o.x].room==='throne');
+      lordLog.push({ t:state.tickCount, from:lordAt?Math.abs(lordAt.x-lord.x)+Math.abs(lordAt.y-lord.y):0, foes:state.creatures.filter(o=>factionOf(o)==='good'&&!o.unconscious&&!o.removed&&near(o)).length, pool:Math.round(w.lordPool) }); }
+    if(!down&&lordDown&&lordLog.length) lordLog[lordLog.length-1].rose=Math.round(w.lordPool);
+    lordDown=down; lordAt=lord&&!down?{ x:lord.x, y:lord.y }:lordAt;
     if(state.tickCount%cfg.every) continue;
     observe(); breakIn();
     if(!entranceFullyClaimed()){ const r=route((x,y)=>g[y][x].room==='entrance', false); if(r) markWay(r, 40); }
@@ -283,7 +311,7 @@ function playLevel(cfg){
   }
   const k=state.keep;
   return { place:node.name, type:node.type, ai:k0?k0.profileId:'-', size:W+'x'+H, mods:`w${w.mods.waves} s${w.mods.size} l${w.mods.levelBonus} g${w.mods.gearTier} z${w.mods.wizards}`,
-    over:w.over||'timeout', lostBy:w.lostBy||'', wonBy:w.wonBy||'', tick:state.tickCount, lordLevel:lord0?lord0.level:0, ev, minThrone:Math.round(minThrone), lordFalls, maxArmy, kinds:[...kinds].sort().join(','), built, gold:state.gold, imps:state.imps.length,
+    over:w.over||'timeout', lostBy:w.lostBy||'', wonBy:w.wonBy||'', tick:state.tickCount, lordLevel:lord0?lord0.level:0, ev, minThrone:Math.round(minThrone), lordFalls, lordLog:lordLog.map(f=>Object.assign(f, f.rose===undefined?{ end:Math.round(w.lordPool) }:{})), torn, maxArmy, kinds:[...kinds].sort().join(','), built, gold:state.gold, imps:state.imps.length,
     pool:k0?k0.total:0, recruited:k?k.recruited:0, heroKills:w.heroKills||0, keepRooms:k?k.roomsBuilt:0, attacks, trace };
 }
 
@@ -351,7 +379,7 @@ async function runJob(c){
   await browser.close();
   return { seed:c.seed, end, steps, errs };
 }
-module.exports={ job, runJob, playLevel };
+module.exports={ job, runJob, playLevel, runMove, runFinish };
 
 // RUN=1: one run for each seed, all at once; a line for each move and the end of the run
 async function runMain(base, seeds, env){
@@ -368,7 +396,7 @@ async function runMain(base, seeds, env){
       const head=`  ${String(s.col).padStart(3)} ${s.type.slice(0,14).padEnd(14)} ${s.place.slice(0,16).padEnd(16)} ${String(s.round).padStart(5)} ${s.army?'  yes':'    -'}`;
       if(!s.lv){ console.log(head+'   ('+(s.level?'the level ended in an error':s.travel?'travel':'event place')+')'); return; }
       const r=s.lv, e=r.ev;
-      console.log(head+` ${String(r.pool).padStart(6)} ${r.mods.padEnd(16)} ${String(r.lordLevel).padStart(4)} ${String(pts(s.skills)).padStart(3)} ${String(s.artifacts).padStart(3)}  ${(r.over+(r.lostBy?'/'+r.lostBy:'')+(r.wonBy&&r.wonBy!=='standard'?'/'+r.wonBy:'')+' '+r.tick+' ('+Math.round(r.tick*0.35/60)+'m)').padEnd(20)} ${T(e.banner)} ${String(e.armyAtBanner??r.maxArmy).padStart(4)} ${String(r.minThrone).padStart(6)} ${String(r.attacks.length).padStart(7)}  ${s.power}${e.no_boss!==undefined?'  NO BOSS':''}`);
+      console.log(head+` ${String(r.pool).padStart(6)} ${r.mods.padEnd(16)} ${String(r.lordLevel).padStart(4)} ${String(pts(s.skills)).padStart(3)} ${String(s.artifacts).padStart(3)}  ${(r.over+(r.lostBy?'/'+r.lostBy:'')+(r.wonBy&&r.wonBy!=='standard'?'/'+r.wonBy:'')+' '+r.tick+' ('+Math.round(r.tick*0.35/60)+'m)').padEnd(20)} ${T(e.banner)} ${String(e.armyAtBanner??r.maxArmy).padStart(4)} ${String(r.minThrone).padStart(6)} ${String(r.attacks.length).padStart(7)}  ${s.power}${e.no_boss!==undefined?'  NO BOSS':''}${r.lordFalls?'  lord down '+r.lordFalls+'x: '+r.lordLog.map(f=>`t${f.t} ${f.from} out, ${f.foes} foes, ${f.pool}→${f.rose??f.end}${f.rose===undefined?'':' rose'}`).join('; '):''}${r.torn?'  torn down '+r.torn:''}`);
       if(base.trace){ console.log(`      rooms ${r.built.join(' ')} · kinds ${r.kinds} · keep ${r.recruited}/${r.pool} · heroes beaten ${r.heroKills}`); r.trace.forEach(l=>console.log('    '+l)); }
     });
   });

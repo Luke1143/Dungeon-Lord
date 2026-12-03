@@ -67,8 +67,9 @@ const hiddenCave=(x,y)=>inBounds(x,y)&&(state.grid[y][x].type==='floor'||state.g
 function anyTile(test){ for(const row of state.grid) for(const t of row) if(test(t)) return true; return false; }
 const BFS_BUF=[];
 let bfsDepth=0;
+// opts: avoidWater, fly (crosses water and lava), within(x,y) (only these tiles are stepped on: a leash, offLeash in game/03-combat.js)
 function bfsFind(sx,sy,targetTest,opts){
-  const avoidWater = opts && opts.avoidWater, fly = opts && opts.fly;
+  const avoidWater = opts && opts.avoidWater, fly = opts && opts.fly, within = opts && opts.within;
   if(!isWalkable(sx,sy) && !fly) return null;
   if(targetTest(sx,sy)) return { target:{x:sx,y:sy}, path:[] };
   const W=WORLD_COLS, H=WORLD_ROWS, N=W*H, g=state.grid;
@@ -76,7 +77,7 @@ function bfsFind(sx,sy,targetTest,opts){
   if(!B || B.mark.length!==N){ B=BFS_BUF[bfsDepth]={ mark:new Uint32Array(N), from:new Int32Array(N), queue:new Int32Array(N), stamp:0 }; }
   if(++B.stamp>=0xFFFFFFFF){ B.mark.fill(0); B.stamp=1; }
   const mark=B.mark, from=B.from, queue=B.queue, stamp=B.stamp;
-  const passable=(x,y)=>{ const t=g[y][x]; return (walkableTile(t) || (fly && t.type==='water')) && !(avoidWater && t.type==='water'); };   // flyers cross water and lava
+  const passable=(x,y)=>{ const t=g[y][x]; return (walkableTile(t) || (fly && t.type==='water')) && !(avoidWater && t.type==='water') && (!within || within(x,y)); };   // flyers cross water and lava
   const start=sy*W+sx; mark[start]=stamp;
   let head=0, tail=0; queue[tail++]=start;
   bfsDepth++;

@@ -17,7 +17,7 @@ const BOSS_ABILITIES={
   ],
   arthur:[
     { id:'rally',    cooldown:120, range:8, icon:'🚩', text:'Artus ruft: „Für Camelot!“ Seine Ritter schlagen schneller zu.',
-      run:c=>{ state.creatures.forEach(o=>{ if(factionOf(o)==='good' && !o.unconscious && Math.abs(o.x-c.x)+Math.abs(o.y-c.y)<=9){ o.rallyTicks=32; o.alert=true; } }); } },
+      run:c=>{ state.creatures.forEach(o=>{ if(factionOf(o)==='good' && !o.unconscious && Math.abs(o.x-c.x)+Math.abs(o.y-c.y)<=9) o.rallyTicks=32; }); } },   // (it alerted all of them, Artus too, and he left Camelot to hunt: December 2026)
     { id:'shieldwall', hpBelow:0.4, icon:'🛡️', text:'Artus hebt den Schild: die Tafelrunde schließt ihre Reihen!',
       run:c=>{ c.tempDefense=50; c.tempDefenseTicks=44; ['knight','knight'].forEach((k,i)=>bossSpawnNear(c,k,3+i)); } }
   ],

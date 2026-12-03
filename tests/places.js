@@ -88,6 +88,37 @@ const { open, buildScene, finish }=require('./lib');
   if(!reach.n||reach.bad.length) fail+='an entrance the throne cannot reach by digging: '+reach.bad.join(', ')+'; ';
   if(!reach.bosses||reach.boss.length) fail+='gates and capital: '+reach.boss.join(', ')+'; ';
   console.log('  entrance in reach: '+(reach.n-reach.bad.length)+' of '+reach.n+' places; bosses in reach '+(reach.bosses-reach.boss.length)+' of '+reach.bosses);
+  // a boss keeps to its realm (BOSS_REALM tiles around its home; the run measurement, December 2026: Alberich followed one foe 50 tiles to the
+  // throne, Oberon alerted by a cut root and Artus alerted by his own war cry hunted through the whole map, and each sank down at the throne:
+  // the gate was won without a fight). On a corridor out of its hall with a foe of the player held in place: a foe close by draws it out, but
+  // it does not follow it past its realm; alerted, it leaves a foe beyond its realm alone and goes home, and hunts one inside it; Artus's war
+  // cry speeds his knights and alerts nobody
+  const realm=await p.evaluate(()=>{ const out=[];
+    newCampaign('Alpha');
+    for(const node of world.nodes.filter(n=>LOCATION_TYPES[n.type].goals)){ newCampaign('Alpha'); startLevel(node.id); setSpeed(0);
+      const boss=state.creatures.find(c=>c.isBoss&&c.faction==='good'), g=state.grid, hx=boss.home.x, hy=boss.home.y, dir=hx<WORLD_COLS/2?1:-1, far=BOSS_REALM+6;
+      for(let k=1;k<=far+1;k++) Object.assign(g[hy][hx+dir*k], { type:'floor', reinforced:false, fixed:false, tree:false, root:false, lava:false });
+      const foe=createCreature('ork', hx+dir*5, hy); foe.maxHp=1e6; state.creatures.push(foe);
+      const fromHome=()=>Math.abs(boss.x-hx)+Math.abs(boss.y-hy);
+      let engaged=false;        // (the foe is held up again every tick; a blunt blow may still knock it out for that tick)
+      const run=(k,n)=>{ let most=0; engaged=false; for(let i=0;i<n;i++){ Object.assign(foe, { x:hx+dir*k, y:hy, path:[], hp:foe.maxHp, energy:ENERGY_MAX, unconscious:false });
+        state.tickCount++; tickCreature(boss); Object.assign(boss, { hp:boss.maxHp, energy:ENERGY_MAX, unconscious:false });
+        most=Math.max(most, fromHome()); if(boss.fightTarget===foe&&boss.state==='fighting') engaged=true; } return most; };
+      run(5, 60); const drawn=engaged, alerted=!!boss.alert, rallied=state.creatures.some(o=>o!==boss&&o.rallyTicks>0);
+      const chased=run(far, 300);
+      boss.alert=true; boss.fightTarget=null; boss.path=[];
+      const alertFar=run(far, 300), home=fromHome();
+      run(9, 200); const hunted=engaged;
+      out.push({ boss:boss.name, limit:BOSS_REALM+1, drawn, alerted, rallied, chased, alertFar, home, hunted }); }
+    return out; });
+  realm.forEach(b=>{
+    if(!b.drawn) fail+=b.boss+': did not fight a foe 5 tiles away; ';
+    if(b.alerted) fail+=b.boss+': alerted by its own fight (its war cry?); ';
+    if(b.chased>b.limit) fail+=b.boss+': followed a foe '+b.chased+' tiles from home; ';
+    if(b.alertFar>b.limit||b.home>2) fail+=b.boss+': alerted, went '+b.alertFar+' tiles after a foe beyond its realm (ended '+b.home+' from home); ';
+    if(!b.hunted) fail+=b.boss+': alerted, did not hunt a foe in its realm; ';
+    if(b.boss==='Artus'&&!b.rallied) fail+='Artus: his war cry did not speed his knights; '; });
+  console.log('  bosses in their realm: '+realm.map(b=>b.boss+' '+b.chased+'/'+b.alertFar).join(', '));
   if(!st.vanilla) fail+='a first place has modifiers; ';
   if(st.gold.some(g=>g<12)) fail+='too little gold near the throne: '+st.gold.join(',')+'; ';
   console.log('  start '+JSON.stringify(st));

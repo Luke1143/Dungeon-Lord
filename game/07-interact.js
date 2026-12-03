@@ -68,7 +68,7 @@ const DIG={ sound:'break', fx:t=>['dig',{ color: t.root?'#6a4426':(t.gold?'#d4af
   first:(a,t,x,y)=>{ if(!t.root) return;
     t.root=false; state.war.roots=(state.war.roots||0)+1;
     const boss=state.creatures.find(c=>c.isBoss&&c.faction==='good');
-    if(boss && !boss.alert){ boss.alert=true; logEvent(`${boss.name} spürt den Frevel an seinen Wurzeln und jagt eure Diener!`, boss.x, boss.y); }
+    if(boss && !boss.alert){ boss.alert=true; logEvent(`${boss.name} spürt den Frevel an seinen Wurzeln! In seinem Hain jagt er nun jeden Eindringling.`, boss.x, boss.y); }
     logEvent(`Eine Wurzel des Weltenbaums wurde durchtrennt (${state.war.roots}/${state.war.rootsTotal||8}).`, x, y);
     if(state.keep) keepOnRootCut();
     else if(state.war.spawnAt==='grove' && !state.war.over) spawnSortie(2, 'Oberon schickt Krieger, um die Wurzeln zu rächen!');

@@ -335,14 +335,15 @@ function tickCombat(c){
   let d=Math.abs(t.x-c.x)+Math.abs(t.y-c.y);
   const spec=strikeSpec(c), reach=spec.reach, stance=stanceOf(c);
   // combat stance (aggressive): a foe one tile out of reach is closed in with the blow itself, so a runner is still hit
+  const way=leashWay(c);
   if(stance==='aggressive' && d===reach+1 && (c.swingBudget||0)+1>=swingCostOf(c)){
-    const res=bfsFind(c.x, c.y, (x,y)=> canStrikeFrom(spec,x,y,t));
+    const res=bfsFind(c.x, c.y, (x,y)=> canStrikeFrom(spec,x,y,t), way);
     if(res && res.path.length===1){ stanceMove(c,res.path[0]); d=Math.abs(t.x-c.x)+Math.abs(t.y-c.y); c.lungeAt=Date.now(); c.aim=null; }       // the lunge follows the runner: the blow is aimed where he is now
   }
   if(!canStrikeFrom(spec,c.x,c.y,t)){
     // Heranrücken (a shooter also steps up until no wall is in the way, a spear until the foe is in its line)
     // a free spot to strike from (a comrade already standing on the best one sends the others round it), else any
-    const res=bfsFind(c.x, c.y, (x,y)=> canStrikeFrom(spec,x,y,t) && !tileOccupied(x,y,c)) || bfsFind(c.x, c.y, (x,y)=> canStrikeFrom(spec,x,y,t));
+    const res=bfsFind(c.x, c.y, (x,y)=> canStrikeFrom(spec,x,y,t) && !tileOccupied(x,y,c), way) || bfsFind(c.x, c.y, (x,y)=> canStrikeFrom(spec,x,y,t), way);
     if(res){ c.path=res.path; c.state='engaging'; c.aim=null; stepAlong(c); return true; }       // whoever has to close in again aims anew when he gets there
     c.fightTarget=null;
     return false;
@@ -514,9 +515,15 @@ function noticesFoe(c,o){
   return false;
 }
 // The leash of the neutral (they roam near where they are, user, November 2026): a foe farther than their roaming plus 4 tiles from their home is not
-// chased (the beasts of the caves ran after the keep's workers 35 tiles away, found by the GitHub run of tests/places.js)
-const leashOf=c=> c.faction==='neutral' && c.home && !state.arena ? (c.roam||6)+4 : 0;
+// chased (the beasts of the caves ran after the keep's workers 35 tiles away, found by the GitHub run of tests/places.js).
+// The good side's bosses and their guards keep to their realm the same way, BOSS_REALM tiles around their home: the frontal way storms their hall
+// (design.md, "Pforten"). Unleashed, a boss followed a foe out of it to the throne and sank down there, and the gate was won without a fight
+// (December 2026, docs/run-balancing.md).
+const BOSS_REALM=14;
+const leashOf=c=> !c.home || state.arena ? 0 : (c.faction==='neutral' ? (c.roam||6)+4 : (c.category==='boss' && c.faction==='good' ? BOSS_REALM : 0));
 const offLeash=(c,o)=>{ const L=leashOf(c); return L>0 && Math.abs(o.x-c.home.x)+Math.abs(o.y-c.home.y)>L; };
+// the way to a foe stays on the leash too: a foe inside the realm but reached only the long way round led Oberon 50 tiles out of it (December 2026)
+const leashWay=c=>{ const L=leashOf(c); return L>0 ? { within:(x,y)=>Math.abs(x-c.home.x)+Math.abs(y-c.home.y)<=L } : undefined; };
 function pickFightTarget(c){
   let foes=state.creatures.concat(state.imps)
     .filter(o=> !o.held && (!o.unconscious || o.kind==='dungeonlord') && areHostile(c,o) && !laborerAvoids(c,o) && !offLeash(c,o));

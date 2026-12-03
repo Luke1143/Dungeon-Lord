@@ -81,17 +81,16 @@ function tickRally(c){
   c.path=res.path; c.state='rallying'; stepAlong(c); return true;
 }
 
-// Bosses guard their home; the boss of a level hunts thieves once alerted, a corrupted one stays near its home and fights.
+// Bosses guard their home; the boss of a level hunts the foes in its realm once alerted (a thief, a digger at its roots; the realm is its leash,
+// offLeash in game/03-combat.js) and goes home when none is left there; a corrupted one stays near its home and fights.
 function tickBoss(c){
   if(c.path && c.path.length){ stepAlong(c); return; }
   if(c.faction==='good' && c.alert){
-    const foes=state.creatures.concat(state.imps).filter(o=>!o.held&&!o.unconscious&&areHostile(c,o));
-    if(foes.length){
-      const d=o=>Math.abs(o.x-c.x)+Math.abs(o.y-c.y), t=foes.reduce((a,b)=>d(a)<=d(b)?a:b);
-      const res=bfsFind(c.x,c.y,(x,y)=>Math.abs(x-t.x)+Math.abs(y-t.y)<=1);
+    const foes=state.creatures.concat(state.imps).filter(o=>!o.held&&!o.unconscious&&areHostile(c,o)&&!offLeash(c,o));
+    if(foes.length){       // the nearest by its way, in one search (the nearest as the crow flies may be behind a wall, and the thief beside it went free)
+      const res=bfsFind(c.x,c.y,(x,y)=>foes.some(o=>Math.abs(x-o.x)+Math.abs(y-o.y)<=1), leashWay(c));
       if(res && res.path.length){ c.path=res.path; c.state='hunting'; stepAlong(c); return; }
     }
-    return;
   }
   const hx=c.home.x, hy=c.home.y;
   if(Math.abs(c.x-hx)+Math.abs(c.y-hy)>2){
