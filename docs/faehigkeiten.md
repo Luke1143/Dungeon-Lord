@@ -2,6 +2,8 @@
 
 Ausgangspunkt ist GODHAND Teil 22 und der Imp, der es schon vormacht: **Eile ab Stufe 5, Teleport ab Stufe 10.** Dieses Muster verallgemeinern wir: Jede Art bekommt zwei angeborene Fähigkeiten, eine auf Stufe 5 und eine auf Stufe 10. Alles darüber hinaus (Bücher, Verzehren, Beute) kommt später auf demselben Weg dazu.
 
+**Als Ziel überholt** *(Nutzer, Dezember 2026)*: Jede Spezies bekommt eine angeborene **aktive** und eine angeborene **passive** Fähigkeit; welche Art von Fähigkeiten eine Kreatur darüber hinaus lernt, hängt von Klasse und WIS ab (`docs/klassen.md`). Bis das Klassensystem steht, spielt das Spiel nach dieser Datei.
+
 **Stand: umgesetzt** (`creatures.js`, siehe Entscheidungen am Ende). Die Tabellen unten sind der Stand des Spiels, mit zwei Abweichungen vom ersten Vorschlag: Legendäre (Lich, Drache) lernen auch auf Stufe 5 und 10, und der Imp behält seine eigene Logik für Eile und Teleport.
 
 ## 1. Die Regeln (aus GODHAND, mit Anpassungen)

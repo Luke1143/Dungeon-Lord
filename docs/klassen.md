@@ -12,6 +12,7 @@
 6. **Hierarchisch:** Ork → Krieger oder Schamane; Ork-Krieger → Berserker oder Stürmer; Ork-Schamane → Priester oder Unheilsprophet (Namen nicht final).
 7. Eine Klasse hat **kein eigenes Aussehen**: das Aussehen hängt diegetisch davon ab, was die Kreatur trägt. Die Klasse bestimmt nur, was sie bevorzugt (ein Warlock holt sich Robe und Zauberhut aus dem Lager, ein Krieger die Plattenrüstung, ein Jäger Leder).
 8. Vermutung des Nutzers zur Klassenwahl: eine Mischung aus **Werten und Stufe**. Ein Goblin, der in der Bibliothek arbeitet, steigert seine Intelligenz und schlägt den Magiepfad ein; einer in der Schmiede steigert Stärke und schlägt den Stärkepfad ein.
+9. *(Nutzer, Dezember 2026)* Zwei angeborene aktive Fähigkeiten (Stufe 5 und 10, `docs/faehigkeiten.md`, so heute im Spiel) sind **überholt**: angeboren sind **eine aktive und eine passive** (Leitlinie 1). **Welche Art von zusätzlichen Fähigkeiten** eine Kreatur lernen kann, hängt von ihrer **Klasse und ihrem WIS-Wert** ab. WIS ist noch nicht festgelegt; im Vorschlag unten kommen ihm Wille und Intelligenz am nächsten. Die Notizen des Nutzers zum Klassensystem folgen, danach wird dieser Entwurf neu gefasst.
 
 ---
 
