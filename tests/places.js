@@ -1,5 +1,6 @@
 // Place recipes (places.js): every place of a world gets a biome, a civilisation level and 0 to 3 modifiers; only traits that work are rolled, exclusions
 // hold, no modifier is the most common case; every playable level starts with its recipe (map numbers and the keep's settings) without an error.
+// The bosses keep to their realm and the Dungeon Lord to his throne.
 const { open, buildScene, finish }=require('./lib');
 (async()=>{
   const { browser, page:p, errs }=await open(); let fail='';
@@ -119,6 +120,29 @@ const { open, buildScene, finish }=require('./lib');
     if(!b.hunted) fail+=b.boss+': alerted, did not hunt a foe in its realm; ';
     if(b.boss==='Artus'&&!b.rallied) fail+='Artus: his war cry did not speed his knights; '; });
   console.log('  bosses in their realm: '+realm.map(b=>b.boss+' '+b.chased+'/'+b.alertFar).join(', '));
+  // the Dungeon Lord holds the throne (LORD_REALM tiles around his home in the throne room; the run measurement, December 2026: he followed foes
+  // 10 to 30 tiles out and sank down there, and the heroes drained his reserve in the throne room while he lay there). On a corridor out of the
+  // throne room with a hero held in place: a hero close by draws him, but he does not follow it past his realm, and he goes home; badly hurt,
+  // he stands (he ran up to 42 tiles off when his morale fell below 40)
+  const lord=await p.evaluate(()=>{
+    newCampaign('Alpha'); startLevel(world.nodes.find(n=>LOCATION_TYPES[n.type].playable&&!LOCATION_TYPES[n.type].goals).id); setSpeed(0);
+    const L=state.creatures.find(c=>c.kind==='dungeonlord'), g=state.grid, hx=L.home.x, hy=L.home.y, dir=hx<WORLD_COLS/2?1:-1, far=LORD_REALM+6;
+    for(let k=1;k<=far+1;k++) Object.assign(g[hy][hx+dir*k], { type:'floor', reinforced:false, fixed:false, tree:false, root:false, lava:false });
+    const foe=createHero('barbarian', hx+dir*5, hy); foe.maxHp=1e6; state.creatures.push(foe);
+    const fromHome=()=>Math.abs(L.x-hx)+Math.abs(L.y-hy);
+    let engaged=false;
+    let ran=false;
+    const run=(k,n,life=1)=>{ let most=0; engaged=false; for(let i=0;i<n;i++){ Object.assign(foe, { x:hx+dir*k, y:hy, path:[], hp:foe.maxHp, energy:ENERGY_MAX, unconscious:false });
+      state.tickCount++; tickCreature(L); if(L.state==='fleeing') ran=true; Object.assign(L, { hp:Math.max(1, Math.round(L.maxHp*life)), energy:ENERGY_MAX, unconscious:false });
+      most=Math.max(most, fromHome()); if(L.fightTarget===foe&&L.state==='fighting') engaged=true; } return most; };
+    run(5, 60); const drawn=engaged, chased=run(far, 300);
+    L.hp=Math.max(1, Math.round(L.maxHp*0.05)); const hurt=run(3, 100, 0.05);
+    state.creatures=state.creatures.filter(c=>c!==foe);
+    return { drawn, chased, home:fromHome(), limit:LORD_REALM+1, hurt, ran }; });
+  if(!lord.drawn) fail+='the Lord did not fight a hero 5 tiles from the throne; ';
+  if(lord.chased>lord.limit||lord.home>2) fail+='the Lord followed a hero '+lord.chased+' tiles from the throne (ended '+lord.home+' from it); ';
+  if(lord.ran||lord.hurt>lord.limit) fail+='the Lord ran from a hero, hurt ('+lord.hurt+' tiles from the throne); ';
+  console.log('  the Lord holds the throne: '+JSON.stringify(lord));
   if(!st.vanilla) fail+='a first place has modifiers; ';
   if(st.gold.some(g=>g<12)) fail+='too little gold near the throne: '+st.gold.join(',')+'; ';
   console.log('  start '+JSON.stringify(st));

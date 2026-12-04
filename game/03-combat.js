@@ -265,6 +265,7 @@ function shouldFlee(c){
   if(!sp.canFight) return true;            // Imps fliehen immer
   if(c.category==='undead') return false;  // Untote kennen keine Furcht
   if(c.category==='hero') return false;    // Helden weichen nicht
+  if(c.kind==='dungeonlord') return false;       // he holds the throne: beaten, he faints into it (below 40 % of his life he ran up to 42 tiles off, December 2026)
   if(giftOn(c,'fearless')) return false;
   return moraleOf(c) < 40;
 }
@@ -521,8 +522,12 @@ function noticesFoe(c,o){
 // The good side's bosses and their guards keep to their realm the same way, BOSS_REALM tiles around their home: the frontal way storms their hall
 // (design.md, "Pforten"). Unleashed, a boss followed a foe out of it to the throne and sank down there, and the gate was won without a fight
 // (December 2026, docs/run-balancing.md).
-const BOSS_REALM=14;
-const leashOf=c=> !c.home || state.arena ? 0 : (c.faction==='neutral' ? (c.roam||6)+4 : (c.category==='boss' && c.faction==='good' ? BOSS_REALM : 0));
+// The Dungeon Lord holds the throne (design.md: the banner leaves him there) on a leash of LORD_REALM tiles around his home in the throne room
+// (and he does not run, shouldFlee).
+// Unleashed, he followed foes 10 to 30 tiles out and sank down there; he lay unconscious in the throne room for 240 ticks, the heroes came after
+// him and drained his reserve in one go: 9 of the 10 runs lost in the run measurement of December 2026 (docs/run-balancing.md).
+const BOSS_REALM=14, LORD_REALM=8;
+const leashOf=c=> !c.home || state.arena ? 0 : (c.faction==='neutral' ? (c.roam||6)+4 : (c.category==='boss' && c.faction==='good' ? BOSS_REALM : (c.kind==='dungeonlord' ? LORD_REALM : 0)));
 const offLeash=(c,o)=>{ const L=leashOf(c); return L>0 && Math.abs(o.x-c.home.x)+Math.abs(o.y-c.home.y)>L; };
 // the way to a foe stays on the leash too: a foe inside the realm but reached only the long way round led Oberon 50 tiles out of it (December 2026)
 const leashWay=c=>{ const L=leashOf(c); return L>0 ? { within:(x,y)=>Math.abs(x-c.home.x)+Math.abs(y-c.home.y)<=L } : undefined; };

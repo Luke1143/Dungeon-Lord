@@ -102,3 +102,41 @@ Pforten lassen sich jetzt direkt messen: `GATES=1` spielt die Pforten und die Ha
 - **Camelot** gewonnen.
 - **Alberichs Hallen** offen, jetzt aus einem anderen Grund: Die Imps sterben in den Angriffen der Burg (anfangs 6, ab Tick 5000 nur noch einer), danach kommt kein Gold mehr, und der letzte Imp baut die bezahlte Brücke nie, weil er nahe Arbeit immer vorzieht. Die Burg ist ab Tick 5500 leer, das Heer (15 bis 18 Kämpfer) wartet. Das gehört zum nächsten Schritt: wie die Imps die Angriffe überstehen.
 - **Der Hain des Weltenbaums und die Hauptstadt** offen: Der Banner stand auf dem Boss, das Heer von 6 Kämpfern besiegte ihn in der Zeit nicht.
+
+## Die zweite Messung (16 Läufe)
+
+Nach den Reparaturen bis hierher (der Boss bleibt in seinem Reich, Abreißen für Brücke und Banner, ferne Aufträge der Imps, der Feind hinter der Wand, die Front des Rechner-Spielers) noch einmal 16 Läufe mit 12000 Ticks je Level:
+
+| | erste Messung | zweite Messung |
+|---|---|---|
+| Läufe | 1 Hauptstadt, 10 verloren, 5 offen | keine Hauptstadt, 10 verloren, 6 offen |
+| Level | 68 gespielt, 53 gewonnen | 54 gespielt, 38 gewonnen |
+| Verloren | 10 durch den Tod des Lords | 9 durch den Tod des Lords, 1 durch den Thron |
+| Pforten | 12 gewonnen, 7 davon ohne Kampf | 7 gewonnen, 3 davon mit dem Banner auf dem Boss |
+
+- **Die Pforten fallen jetzt im Kampf.** Wo der Rechner-Spieler keinen Banner gesetzt hatte, kämpfte der Boss in seinem Reich mit Kreaturen, die dorthin kamen; keiner lief mehr bis an den Thron.
+- **Spalte 1 ist die Hürde:** 6 der 16 Läufe enden schon im zweiten Level (in der ersten Messung 3).
+- **Der Lord fällt weit draußen:** In 9 der 10 Niederlagen fiel er 10 bis 30 Felder vom Thron entfernt (Mitte 17). Bewusstlos liegt er 240 Ticks im Thronsaal. Die Helden kamen nach und zehrten seine Reserve (gut 100 in Spalte 1) in einem Zug auf: Fällt er, während Helden in der Nähe sind, ist der Lauf verloren.
+
+## Der Lord hält den Thron
+
+Laut Design hält der Lord den Thron (der Banner lässt ihn dort). Er hatte aber keine Leine und verfolgte jeden Gegner, den er sah, beliebig weit. Fiel seine Moral unter 40, floh er wie jede Kreatur, bis zu 42 Felder weit.
+
+- **Eine Leine:** 8 Felder um seinen Platz im Thronsaal (`LORD_REALM`, wie das Reich der Bosse). Einen Gegner weiter draußen verfolgt er nicht, der Weg zu einem Gegner bleibt in diesem Umkreis, und ohne Gegner darin geht er heim.
+- **Keine Flucht:** Er weicht nicht. Niedergestreckt kommt er ohnehin in den Thronsaal.
+- `tests/places.js` prüft es: Ein Held fünf Felder vor dem Thron lockt ihn heraus, über die Leine hinaus folgt er ihm nicht, und schwer verwundet flieht er nicht.
+
+| 16 Läufe | ohne Leine | mit Leine | mit Leine, ohne Flucht |
+|---|---|---|---|
+| Läufe | 10 verloren, 6 offen | 12 verloren, 4 offen | 13 verloren, 3 offen |
+| davon in Spalte 1 verloren | 6 | 6 | 7 |
+| Stürze des Lords in verlorenen Leveln | 12 | 12 | 13 |
+| Felder vom Thron dabei (Mitte, höchstens) | 17 (30) | 8 (42, auf der Flucht) | 6 (7) |
+
+Der Lord fällt jetzt nur noch am Thron, die Läufe enden aber genauso: Die Helden kommen in den Thronsaal, er steht dort allein, fällt, und die Reserve ist in einem Zug weg (in 12 von 13 Stürzen ganz). Die Frage liegt also früher: warum er allein steht. Ein Beispiel ist das Lager Stagwatch in der Welt Xi (Spalte 1, verloren nach 12 Minuten):
+
+- Bis Tick 2000 hat der Spieler zwei Räume (Schlafsaal und Hühnerfarm), sein Gold ist auf 1 gefallen.
+- Von 5 Imps lebt noch einer. Die anderen starben beim Graben 36 bis 48 Felder vom Thron, durch einen Höllenhund, einen Dieb und einen Barbaren.
+- Das Heer zählt 1 bis 2 Kämpfer. Neun Helden kamen ohne Banner zum Thron, sie jagten.
+
+Das ist der nächste Schritt: wie die frühe Phase in Spalte 1 trägt (die Imps, das Gold, das erste Heer gegen die ersten Helden).
