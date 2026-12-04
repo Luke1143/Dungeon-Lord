@@ -165,7 +165,7 @@ Seit November 2026 sind Spezies und Klasse laut Design getrennt (`docs/design.md
 
 Vorschlag:
 
-1. **Die Bibliothek lockt den Dunkelelf** (deine Anlock-Idee, sein Lieblingsraum). **Forschen darf jede Kreatur, die Geistesarbeit liebt:** Dunkelelf und Lich (der „will in Ruhe forschen“). Wer lange forscht, wird zur Klasse Warlock. Robe und Hut holt er sich aus dem Lager, sobald Kleidung ein Ding ist. Die Kreatur „Warlock“ verschwindet; Spielstände mit Warlocks laden sie als Dunkelelfen mit ihrer Idee.
+1. **Die Bibliothek lockt den Dunkelelf** (deine Anlock-Idee, sein Lieblingsraum). **Forschen darf jede Kreatur, die Geistesarbeit liebt:** Dunkelelf und Lich (der „will in Ruhe forschen“). Wer forscht, übt Intelligenz und wird Gelehrter; mit Weisheit dazu wird er Zauberer, auf der bösen Seite Warlock (`docs/klassen.md`, Dezember 2026). Robe und Hut holt er sich aus dem Lager, sobald Kleidung ein Ding ist. Die Kreatur „Warlock“ verschwindet; Spielstände mit Warlocks laden sie als Dunkelelfen mit ihrer Idee.
 2. **Dunkler Ritter und Dunkler Priester** kommen nicht mehr über Köder. Sie sind **korrumpierte Helden** aus dem Gefängnis: Ein bekehrter Ritter wird Dunkler Ritter, ein bekehrter Priester oder Paladin Dunkler Priester. Das ist dein „Korrumpierter Held“. Schmiede, Wachposten und Tempel locken dann niemanden mehr allein; der Tempel bleibt Teil der Köder von Banshee und Lich.
 3. **Reihenfolge:** Zuerst der Warlock, weil der Dunkelelf heute schon als Kreatur da ist. Danach Ritter und Priester. Den frühen Spielverlauf messe ich mit dem Computer-Spieler. Der Warlock ist heute die erste Kreatur, der Dunkelelf ist ein stärkerer Kämpfer.
 

@@ -1,22 +1,277 @@
-# Spezies, Klassen, Werte, Fähigkeiten — Entwurf
+# Klassen, Werte, Fähigkeiten — Entwurf zum Besprechen
 
-**Stand:** Entwurf vom 26.11.2026, zur gemeinsamen Entscheidung. Nichts davon ist im Spiel umgesetzt außer dem, was unter „Bestand“ steht. Danach wird `docs/godhand.md` (Teil 4, 16, 22) angepasst.
+**Stand:** am 4.12.2026 neu gefasst aus den rohen Notizen des Nutzers („erst einmal Ideen gesponnen“), mit Vorschlägen von Claude. **Nichts davon ist im Spiel.** Der Entwurf vom 26.11.2026 ist darin aufgegangen. Seine Bestandsaufnahme steht im Anhang: die Werte, Kreaturen und Fähigkeiten von heute.
 
-## Leitlinien (Nutzer, 26.11.2026)
+## Die Leitlinien des Nutzers
 
-1. Jede **Spezies** bekommt eine angeborene **aktive** und eine angeborene **passive** Fähigkeit.
-2. Jede Kreatur bekommt ein **Grundaussehen aus ihrer DNA** (Gene), dazu **Aussehen durch ihre Werte**.
-3. Jede Kreatur bekommt **zufällige Startwerte in einer Spanne ihrer Spezies**: Orks wenig Intelligenz, dafür stark; Menschen ausgeglichen usw.
-4. Jede Kreatur kann einen von **mehreren Pfaden** einschlagen; nicht jede kann alles (Ork: Krieger oder Schamane).
-5. Der eingeschlagene Pfad ist ihre **Klasse**. Die Klasse schaltet **klassenspezifische Fähigkeiten** frei (wie eine RPG-Klasse): Mensch-Paladin = aktive und passive Fähigkeit der Spezies Mensch, dazu Fähigkeitsplätze und Fähigkeiten der Klasse Paladin.
-6. **Hierarchisch:** Ork → Krieger oder Schamane; Ork-Krieger → Berserker oder Stürmer; Ork-Schamane → Priester oder Unheilsprophet (Namen nicht final).
-7. Eine Klasse hat **kein eigenes Aussehen**: das Aussehen hängt diegetisch davon ab, was die Kreatur trägt. Die Klasse bestimmt nur, was sie bevorzugt (ein Warlock holt sich Robe und Zauberhut aus dem Lager, ein Krieger die Plattenrüstung, ein Jäger Leder).
-8. Vermutung des Nutzers zur Klassenwahl: eine Mischung aus **Werten und Stufe**. Ein Goblin, der in der Bibliothek arbeitet, steigert seine Intelligenz und schlägt den Magiepfad ein; einer in der Schmiede steigert Stärke und schlägt den Stärkepfad ein.
-9. *(Nutzer, Dezember 2026)* Zwei angeborene aktive Fähigkeiten (Stufe 5 und 10, `docs/faehigkeiten.md`, so heute im Spiel) sind **überholt**: angeboren sind **eine aktive und eine passive** (Leitlinie 1). **Welche Art von zusätzlichen Fähigkeiten** eine Kreatur lernen kann, hängt von ihrer **Klasse und ihrem WIS-Wert** ab. WIS ist noch nicht festgelegt; im Vorschlag unten kommen ihm Wille und Intelligenz am nächsten. Die Notizen des Nutzers zum Klassensystem folgen, danach wird dieser Entwurf neu gefasst.
+1. **Vier Werte:** Stärke (STR), Geschick (DEX), Intelligenz (INT) und Weisheit (WIS, statt „Wille“). Sie formen das Aussehen.
+2. **Lernen durch Tun:** Wer Stärke braucht, übt Stärke. Jede Handlung im Spiel, jeder Schwung, übt einen Wert. Jeder Raum übt seine Werte.
+3. **Angeborene Fähigkeiten:** Jede Spezies hat eine aktive und eine passive.
+4. **Horde (Humanoide):** Die klassischen Stufen fallen weg, jede Klasse ist eine Stufe. Eine Klasse hebt alle Grundwerte, bringt Zauberplätze und schaltet neue Klassen frei. Andere sperrt sie (Hyperspezialisierung). Jede Klasse macht die nächste exponentiell teurer.
+5. **Klassen lassen sich stapeln:** Aus zweien wird eine neue, etwa aus Krieger und Priester der Paladin.
+6. **Zauber gehören zu Klassen:** Mächtige Zauber gibt es nur für mächtige Klassen. Welche Art Zauber eine Kreatur lernen kann, hängt von ihrer Klasse und ihrer Weisheit ab.
+7. **Untote** lernen eine einzige Klasse. Ihre Werte sind vermutlich starr und kommen aus ihrem früheren Leben (der Nutzer ist sich nicht mehr sicher). Danach wachsen alle Werte gleichmäßig und langsam.
+8. **Bestien** lernen keine Klasse. Sie steigen klassisch in Stufen, sobald die Summe ihrer Übung eine Schwelle erreicht. Jede Stufe hebt alle Werte.
+9. **Legendäre** verbinden die Vorteile zweier Arten: Lich = Horde + Untot, Drache = Bestie + Horde.
+10. **Klassen, die nicht ins Spiel passen,** werden konsequent gestrichen.
+
+## Kurzfassung des Vorschlags
+
+- **Vier Werte, zwei Gegensätze** (deine Paare): Stärke gegen Intelligenz (Muskel gegen Kopf), Geschick gegen Weisheit (Hast gegen Ruhe). Wer einen Wert zu seiner Klasse macht, übt den Gegensatz langsamer und kann dessen Klassen nicht mehr lernen.
+- **Vier Klassen zum Lernen:** Krieger (STR), Jäger (DEX), Gelehrter (INT) und Mönch (WIS).
+- **Acht Namen für zwei Klassen:** Was eine Kreatur aus zweien davon wird, hat einen eigenen Namen. Das sind Barbar, Waffenmeister, Paladin, Scharfschütze, Schurke, Alchemist, Zauberer und Priester. Der Spieler muss nur vier Dinge verstehen; die Namen erzählen, was daraus geworden ist.
+- **Gestrichen:**
+  - Kleriker, Druide, Spielmann und Kampfmönch (Gründe in 4.5).
+  - Ritter, Bogenschütze, Dieb, Warlock und andere sind keine eigenen Klassen mehr. Sie werden zu Namen oder zu Voreinstellungen der Helden.
+- **Zauber** brauchen eine Klasse und den Wert ihrer Schule: Weisheit für Heilung, Segen und Flüche, Intelligenz für Feuer, Teleport und Beschwören. Die Plätze kommen aus den Klassen.
+- **Untote** sind erstarrt: Werte und Klasse stammen aus ihrem früheren Leben, durch Tun lernen sie nichts.
+- **Bestien** steigen in Stufen und wachsen an festen Stufen in eine größere Form.
+- **Legendäre** folgen den Regeln zweier Arten zugleich.
+
+## 1. Die vier Werte
+
+| Wert | im Kampf | bei der Arbeit (schneller, besser) | Aussehen (Nutzer) |
+|---|---|---|---|
+| **Stärke** (STR) | Nahkampfschaden, ein Teil des Lebens, Tragen | Graben, Schmieden, Schmelzen, Schleppen | größere Muskeln, Körper und Arme |
+| **Geschick** (DEX) | Treffen, Ausweichen, Schlagtempo, Fernkampf | Hühnerfarm, Taverne, Handwerk, Fallen | längere Beine, Flügel |
+| **Intelligenz** (INT) | Schaden arkaner Zauber (Feuer, Blitz) | Forschen, Schreiben, Lesen, Labor | größerer Kopf |
+| **Weisheit** (WIS) | Heilung, Segen, Flüche; Widerstand gegen Fluch, Lähmung, Verzauberung und Furcht; Moral | Beten, Bestatten, Bekehren, Wachen | größere Hauer, Hörner, längere Haare |
+
+Zu deiner Frage, ob das so passt: fast. Ich würde drei Dinge verschieben:
+
+- **Intelligenz bekommt mehr.** Sie beschleunigt Forschen und die Arbeit im Labor, und arkane Zauber setzen sie voraus (Abschnitt 4.4). Sonst wäre sie nur ein Faktor auf den Zauberschaden. Ein Gelehrter hätte dann außerhalb des Kampfes nichts von ihr.
+- **Tempo:** Geschick beschleunigt den Schlag, nicht das Laufen. Das Laufen bleibt Sache der Spezies, sonst wäre Geschick der stärkste Wert.
+- **Leben** kommt vor allem aus der Spezies und den Klassen, die Stärke gibt nur einen Teil dazu. Die Verteidigung bleibt bei Spezies und Rüstung.
+
+Die Figuren haben diese vier Regler schon: `klug`, `stark`, `flink` und `wild` in `svg-rig.js`. Sie würden dann an INT, STR, DEX und WIS hängen.
+
+**Die Gegensätze** sind deine Paare: Stärke ↔ Intelligenz und Geschick ↔ Weisheit. Wer eine Klasse mit einem Wert hat, kann keine Klasse des Gegensatzes mehr lernen und übt ihn nur halb so schnell. So entstehen:
+- der reine Kämpfer (Stärke und Geschick),
+- der reine Zauberkundige (Intelligenz und Weisheit),
+- zwei Mischungen: Paladin (Stärke und Weisheit) und Schurke (Geschick und Intelligenz).
+
+Es gibt dann keinen Kampfmagier und keinen Spielmann.
+
+## 2. Lernen durch Tun
+
+- **Jede Handlung übt einen Wert**, jeder Schwung gibt einen Punkt Übung. Im Code ist das eine Spalte in der Tabelle der Rezepte (`RECIPES`). Eine neue Arbeit ist eine neue Zeile mit ihrem Wert.
+- **Ein Wert steigt um eins**, wenn seine Übung eine Schwelle erreicht. Die Schwelle wächst mit dem Wert: Je höher er ist, desto langsamer steigt er.
+- **Klassen beschleunigen das Lernen** (deine Frage: ja). Jede Klasse übt ihren Wert schneller und den Gegensatz langsamer. Ein Beispiel: Ein Krieger übt Stärke um 50 % schneller und Intelligenz um 50 % langsamer. Ein Barbar, also zweimal Krieger, übt Stärke doppelt so schnell und Intelligenz viermal so langsam. Die Zahlen messen wir.
+- **Der Inspektor zeigt, woher ein Wert kam:** „Stärke 12 (+3 aus der Schmiede, +1 aus der Arena)“.
+
+| Handlung | Wert |
+|---|---|
+| Graben, Schmieden, Schmelzen, Tragen, Heizen, an der Trainingspuppe | STR |
+| Nahkampf mit schwerer Waffe oder mit der Faust | STR |
+| Nahkampf mit leichter Waffe (Dolch, Schwert), Fernkampf, Ausweichen | DEX |
+| Hühner füttern und fangen, Kochen und Ausschenken, Handwerk, Fallen bauen, an der Zielscheibe | DEX |
+| Forschen, Schreiben, Lesen, Arbeit im Labor | INT |
+| Arkane Zauber wirken (Feuer, Teleport, Beschwören) | INT |
+| Beten, Opfern, Bestatten, Bekehren, Wachen | WIS |
+| Heilen, Segnen, Verfluchen, einem Fluch widerstehen | WIS |
+
+## 3. Die Räume und ihre Werte
+
+| Raum | übt | Raum | übt |
+|---|---|---|---|
+| Schmiede | STR | Bibliothek | INT |
+| Schmelze | STR | Labor (in deiner Liste noch leer) | INT |
+| Lager (Schleppen) | STR | Tempel | WIS |
+| Trainingskammer | STR an der Puppe, DEX an der Zielscheibe | Friedhof | WIS |
+| Arena | STR oder DEX, je nach Waffe | Gefängnis (Bekehren) | WIS |
+| Hühnerfarm | DEX | Wachposten | WIS |
+| Taverne | DEX | Schlafsaal, Badehaus, Rüstkammer | keinen (erholen, ausrüsten) |
+| Handwerkskammer | DEX | | |
+
+Intelligenz hat die wenigsten Räume. Das Labor aus deiner Raumliste könnte ihr zweiter werden (siehe den Alchemisten in 4.2).
+
+## 4. Klassen (Horde und Helden)
+
+### 4.1 Wie eine Kreatur eine Klasse lernt
+
+- **Erfahrung:** Alle Übung zusammen ist die Erfahrung. Erreicht sie die Schwelle, lernt die Kreatur eine Klasse. Es ist die Grundklasse des Werts, den sie seit ihrer letzten Klasse am meisten geübt hat. Gesperrte Klassen überspringt sie.
+- **Jede Klasse ist eine Stufe.** Sie bringt:
+  - +1 auf alle vier Werte und mehr Leben (deine „Erhöhung aller Grundwerte“),
+  - einen neuen Zauberplatz,
+  - den nächsten Zauber ihrer Liste.
+  Die nächste Klasse kostet doppelt so viel Erfahrung.
+- **Eine Klasse zieht ihre Kreatur zu ihrer Arbeit.** Sie bekommt einen kleinen Bonus in der Abwägung der Wünsche, ein Krieger geht also lieber in die Schmiede. Das verstärkt die Spezialisierung, und der Spieler sieht es.
+- **Der Spieler lenkt** über die Arbeit, denn die Räume sind die Vorarbeiter. Er lenkt auch durch Besessenheit: Was er mit der Kreatur tut, übt sie. Die Kreatur entscheidet nach der Regel, ohne Fenster und ohne Zufall. Der Inspektor zeigt, wohin es geht („wird Krieger, 80 %“).
+
+### 4.2 Die vier Grundklassen und ihre Namen
+
+Gelernt werden nur die vier Grundklassen, jede kann man mehrmals lernen. Die ersten beiden geben der Kreatur ihren Namen (die Reihenfolge ist gleich):
+
+| | Krieger (STR) | Jäger (DEX) | Gelehrter (INT) | Mönch (WIS) |
+|---|---|---|---|---|
+| **Krieger** | Barbar | Waffenmeister | gesperrt | Paladin |
+| **Jäger** | Waffenmeister | Scharfschütze | Schurke | gesperrt |
+| **Gelehrter** | gesperrt | Schurke | Alchemist | Zauberer |
+| **Mönch** | Paladin | gesperrt | Zauberer | Priester |
+
+Mit nur einer Klasse heißt die Kreatur wie diese, mit keiner Rekrut.
+
+| Name | aus | Rolle | eigener Zauber | ersetzt heute |
+|---|---|---|---|---|
+| Barbar | Krieger + Krieger | wütet, steckt ein, liest nie | Raserei (neu: je weniger Leben, desto mehr Schaden) | Barbar |
+| Waffenmeister | Krieger + Jäger | der vollständige Kämpfer, trifft und hält | Panzerhaltung | Ritter |
+| Paladin | Krieger + Mönch | heiliger Kämpfer, heilt und segnet; auf der bösen Seite heißt er **Dunkler Ritter** | Richten | Paladin, Dunkler Ritter |
+| Scharfschütze | Jäger + Jäger | Fernkampf | Pfeilhagel (neu) | Bogenschütze |
+| Schurke | Jäger + Gelehrter | Fallen, Schlösser, Angriffe aus dem Schatten | Stehlen (aus der Schatzkammer des Gegners) | Dieb |
+| Alchemist | Gelehrter + Gelehrter | braut im Labor Tränke und Brandbomben, forscht am schnellsten | Brandbombe (neu) | neu |
+| Zauberer | Gelehrter + Mönch | Feuer, Flüche, Teleport, Beschwören; auf der bösen Seite heißt er **Warlock** | Fluch | Zauberer, Warlock |
+| Priester | Mönch + Mönch | heilt, segnet, weckt; auf der bösen Seite **Dunkler Priester**, bei Orks und Goblins **Schamane** | Wecken | Priester, Dunkler Priester |
+
+Die Helden werden **Voreinstellungen** aus Spezies, Klassen und Ausrüstung. Eine Klasse hat ja kein eigenes Aussehen, die Kleidung zeigt es (Leitlinie vom November):
+
+| Held | Spezies | Klassen | Ausrüstung |
+|---|---|---|---|
+| Ritter | Mensch | Waffenmeister | Plattenrüstung |
+| Bogenschütze | Mensch | Scharfschütze | Bogen |
+| Dieb | Mensch | Schurke | — |
+| Mönch | Mensch | Mönch | — |
+| Waldläufer | Elf | Jäger | — |
+| Handwerker | Mensch | keine | — |
+
+### 4.3 Die dritte Klasse und mehr
+
+Deine „finalen Klassen“ sind noch offen. Mein Vorschlag: vorerst keine eigenen Namen. Die dritte Klasse vertieft nur: höhere Ränge der Zauberlisten, höhere Werte. Namen für Meister (Erzmagier, Hohepriester …) können später kommen, wenn wir sehen, wie weit Kreaturen in einem Level kommen.
+
+Eine Ausnahme wäre schon jetzt ein schönes Ziel: **der Aufstieg zum Lich.** Ein Warlock, der seine nächste Klasse mit dem Necronomicon lernt, wird Lich (Horde und Untot, Abschnitt 7).
+
+### 4.4 Zauber
+
+- **Zauberlisten:** Jede Grundklasse hat eine Zauberliste in Rängen. Rang 1 kommt mit der ersten Klasse dieser Art, Rang 2 mit der zweiten, Rang 3 mit der dritten. So gibt es mächtige Zauber nur für mächtige Klassen. Jeder Name hat zusätzlich einen eigenen Zauber (Tabelle in 4.2).
+- **Ein Zauber braucht den Wert seiner Schule:**
+  - Weisheit für Heilung, Segen, Wecken, Flüche, Lähmen und Verzaubern,
+  - Intelligenz für Feuerball, Teleport und Beschwören,
+  - Stärke oder Geschick für Kampftechniken.
+
+  So hängt die Art der Zauber an Klasse und Weisheit, wie du es willst, und Intelligenz hat ihre eigenen.
+- **Plätze:** Jede Klasse bringt einen. Deine Frage, ob Weisheit mehr Plätze geben soll: Ich rate ab. Weisheit hat schon Heilung, Flüche, Widerstand und Moral. Kämen Plätze dazu, wollte jede Kreatur vor allem Weisheit. Plätze aus Klassen sind außerdem leicht zu zählen und zu zeigen.
+- **Bücher** lehren nur Zauber der eigenen Klassen: Ein Krieger kann ein Feuerball-Buch nicht lesen.
+- **Die angeborenen Fähigkeiten** der Spezies, eine aktive und eine passive, brauchen keinen Platz.
+
+Eine erste Ordnung der Fähigkeiten, die es heute gibt:
+
+| Grundklasse | Rang 1 | Rang 2 | Rang 3 |
+|---|---|---|---|
+| Krieger | Rundumhieb | Wutschrei | Mauerbruch |
+| Jäger | Ausfallschritt | Eile | gezielter Schuss (neu) |
+| Gelehrter | Feuerball | Teleport | Beschwören |
+| Mönch | Heilung | Segen | Lähmen |
+
+Den Spezies bleiben als angeborene Fähigkeiten, was der Körper kann: Atem (Drache, Dämon), Schwarm (Fliege), Heulen (Höllenhund), Selbstzerstörung (Dämonenbrut), Verzehren (Ghul, Zombie), Verzaubern (Sukkubus, Vampir), Sturzflug (Greif), Dornen (Dryade, Elf), Wiedergeburt (Phönix).
+
+### 4.5 Gestrichen, und warum
+
+- **Kleriker** (WIS + INT + STR): drei Werte, darunter der Gegensatz Stärke–Intelligenz. Der kämpfende Heiler ist der Paladin, der reine Heiler der Priester.
+- **Druide** (WIS + STR + DEX): drei Werte mit dem Gegensatz Geschick–Weisheit. Außerdem passt Natur schlecht in ein Dungeon. Die Naturzauber (Dornen) bleiben Dryade und Elf als Fähigkeit ihrer Spezies.
+- **Spielmann** (WIS + DEX) und **Kampfmönch** (DEX + WIS): Geschick und Weisheit sind Gegensätze. Unterstützung (heilen, stärken, schwächen) leisten Priester und Zauberer. Der Mönch bleibt die Grundklasse der Weisheit.
+- **„Priest = INT“** aus deiner ersten Liste: Ich nehme an, das ist der Gelehrte. Der Priester ist hier reine Weisheit.
+- **Ritter, Bogenschütze, Dieb, Waldläufer, Warlock, Dunkler Ritter, Dunkler Priester und Schamane** sind keine eigenen Klassen mehr. Sie werden Namen (je nach Seite) oder Voreinstellungen der Helden.
+
+Falls dir Spielmann oder Kampfmönch wichtig sind: Mit den Gegensätzen Stärke–Geschick und Intelligenz–Weisheit gingen beide. Dafür fielen Waffenmeister und Zauberer weg, also der Ritter und der heutige Warlock mit Feuer und Fluch. Deshalb rate ich zu deinen Paaren.
+
+## 5. Untote
+
+Dein Gedanke war, dass ihre Werte starr sind und aus dem früheren Leben kommen. Dazu mein Vorschlag, **„erstarrt“**:
+
+- **Sie erben ihr früheres Leben.** Ein Untoter, der aus einer Leiche aufsteht, bekommt die Werte und die erste Klasse des Toten, etwas schwächer.
+  - Ein Skelett aus einem Ritter ist ein starker Krieger, eines aus einem Goblin ist schwach.
+  - Damit werden Leichen wertvoll: Wen man begräbt oder liegen lässt, bestimmt, wer aufsteht.
+  - Die Leiche merkt sich dafür, wer sie war. Heute merkt sie sich schon Art und Stufe.
+- **Sie lernen nicht durch Tun.** Ihre Werte sind starr.
+  - Wer keine Klasse mitbringt, etwa eine Bestie, lernt genau eine und danach nichts mehr. Das gilt auch für Untote, die nicht aus einer Leiche kommen (Banshee, Geist): Sie haben die Werte ihrer Spezies.
+  - Sie wachsen nur langsam und gleichmäßig, wie in deinem Entwurf. Was sie wachsen lässt, ist der Tod um sie herum: jeder Tod in ihrer Nähe, jede verzehrte Leiche.
+- **Keine Furcht, keine Heilung.** Sie fliehen nie und sind immun gegen Verzauberung und Furcht. Dafür heilen sie nicht von selbst, sondern nur auf dem Friedhof, durch Verzehren oder durch die Hand des Lords.
+
+Einiges davon gibt es heute schon:
+- Skelette stehen aus alten Leichen auf, Ghule aus Gräbern.
+- Untote schlafen und essen nicht.
+- Untote heilen auf dem Friedhof.
+
+## 6. Bestien
+
+Dein Entwurf: keine Klasse; Stufen, sobald die Summe der Übung Schwellen erreicht; jede Stufe hebt alle Werte. Damit sie sich abheben, schlage ich zwei Dinge vor:
+
+- **Wachstum statt Klasse:** An festen Stufen wächst eine Bestie in eine größere Form. Sie wird eine Größenklasse größer, bekommt ein neues Merkmal im Aussehen, und ihre angeborene Fähigkeit wird stärker. Beispiele:
+  - Der Höllenhund bekommt einen zweiten Kopf.
+  - Die Spinne wird zur Riesenspinne, der Käfer zum Panzerkäfer.
+  - Die Dämonenbrut wächst zum Dämon heran.
+
+  Man sieht das Wachstum, und es braucht keine Wahl.
+- **Rudel:** Bestien derselben Art machen einander in der Nähe stärker, etwa Höllenhunde, Fliegen und Brut. Bestien sind dann viele Schwache statt weniger Starker.
+
+Lohn wollen Bestien schon heute keinen, nur Futter und ihr Revier. Bezahlt werden nur die Humanoiden.
+
+## 7. Legendäre: zwei Arten in einer
+
+| Legendär | Arten | was das heißt |
+|---|---|---|
+| Lich | Horde + Untot | Lernt Klassen und hat viele Plätze (Horde). Seine Werte wachsen aber nur langsam und gleichmäßig, er kennt keine Furcht und heilt nicht von selbst (Untot). |
+| Drache | Bestie + Horde | Steigt in Stufen und wächst (Bestie), lernt dazu Klassen und Plätze (Horde). |
+| Vampir | Horde + Untot | Wie der Lich, dazu heilt er sich an jedem Biss. |
+| Werwolf | Horde + Bestie | Lernt Klassen (Mensch) und ist im Rudel stärker (Wolf). |
+| Korrumpierter Held | Held + Horde | Behält seine Klassen, der Name wechselt auf die böse Seite: Paladin → Dunkler Ritter, Priester → Dunkler Priester, Zauberer → Warlock. |
+
+## 8. Aussehen: was bei welcher Spezies wächst
+
+Das ist dein offener Punkt „für jede Spezies ausarbeiten“. Hier ein erster Vorschlag, nach deiner Regel: STR für Muskeln, Körper und Arme, DEX für Beine und Flügel, INT für den Kopf, WIS für Hauer, Hörner und Haare. Wo die Spezies das nicht hat, steht ein Ersatz.
+
+| Spezies | STR | DEX | INT | WIS |
+|---|---|---|---|---|
+| Goblin | Arme, Bauch | Beine | Kopf | Ohren |
+| Ork | Schultern, Arme | Beine | Kopf | Hauer |
+| Troll | Rumpf, Arme | Beine | Kopf | Hauer, Haar |
+| Dunkelelf | Schultern, Arme | Beine | Kopf | Haar |
+| Sukkubus | Arme | Flügel | Kopf | Hörner, Haar |
+| Dämon | Rumpf, Arme | Beine, Schwanz | Kopf | Hörner |
+| Mensch | Schultern, Arme | Beine | Kopf | Haar, Bart |
+| Skelett | dickere Knochen | Beine | Schädel | Glut in den Augen |
+| Zombie | Rumpf | Beine | Kopf | Haarreste |
+| Ghul | Arme, Krallen | Beine | Kopf | Rückenkamm |
+| Banshee | Arme | Schleppe (sie schwebt) | Kopf | Haar |
+| Geist | Größe | Schweif | Kopf | Glühen |
+| Vampir | Schultern | Beine | Kopf | Fangzähne, Haar |
+| Werwolf | Oberkörper | Beine | Kopf | Mähne |
+| Lich | bleibt dürr | bleibt dürr | Schädel | Krone, Glut |
+| Fliege | Leib | Flügel | Kopf, Augen | Fühler |
+| Käfer | Panzer | Beine | Kopf | Horn |
+| Höllenhund | Brust | Beine | Kopf | flammende Mähne |
+| Echse | Rumpf | Schwanz, Beine | Kopf | Kamm |
+| Spinne | Leib | Beine | Kopf, Augen | Borsten |
+| Dämonenbrut | Leib | Beine | Kopf | Hörnchen |
+| Drache | Rumpf, Arme | Flügel | Kopf | Hörner |
+| Imp | Rumpf | Flügel | Kopf | Hörnchen |
+
+## 9. Umsetzung in Schritten
+
+Jeder Schritt wird mit dem Computer-Spieler gemessen. Die Spielstärke soll gleich bleiben, wo sie sich nicht mit Absicht ändert.
+
+1. **Die vier Werte** als Zahlen, im Panel und im Aussehen. INT und WIS wirken zunächst noch nicht. Das Spiel spielt gleich (Golden-Läufe).
+2. **Lernen durch Tun:** Übung je Schwung, die Werte wirken auf Arbeit und Kampf.
+3. **Die vier Grundklassen und ihre Namen** für die Horde, mit Zauberlisten und Plätzen. Die Stufen fallen weg, der Warlock wird ein Name.
+4. **Untote, Bestien und Legendäre.**
+5. **Die Helden als Voreinstellungen.**
+
+## 10. Fragen an dich
+
+1. **Gegensätze:** Sollen Stärke–Intelligenz und Geschick–Weisheit sperren und das Lernen halbieren? *Empfehlung: ja, deine Paare.*
+2. **Klassen:** Vier lernbare Grundklassen, acht Namen für zwei, die dritte Klasse vorerst ohne Namen? *Empfehlung: ja.*
+3. **Streichungen:** Kleriker, Druide, Spielmann und Kampfmönch? *Empfehlung: ja.*
+4. **Zauber:** Sie brauchen den Wert ihrer Schule, die Plätze kommen nur aus Klassen? *Empfehlung: ja.*
+5. **Untote:** Sie erben ihr früheres Leben, lernen nicht durch Tun und wachsen nur langsam durch den Tod um sie herum? *Empfehlung: ja.*
+6. **Bestien:** Sie wachsen an festen Stufen in eine größere Form und sind im Rudel stärker? *Empfehlung: ja.*
+7. **Alchemist und Labor:** Soll das Labor der zweite Raum der Intelligenz werden? *Empfehlung: ja, aber nach den Grundklassen.*
 
 ---
 
-## Bestand: die Werte heute
+## Anhang: Bestand vom 26.11.2026
+
+Die Werte, Kreaturen und Fähigkeiten, wie sie im Spiel sind. Die Spalte „Vorschlag“ bei den Kreaturen stammt aus dem alten Entwurf. Wo sie abweicht, gelten die Abschnitte 4 bis 7 oben.
+
+### Bestand: die Werte heute
 
 | Wert | Woher | Wächst mit der Stufe |
 |---|---|---|
@@ -35,50 +290,11 @@ Dazu Flags der Art: Typ (Bestie, Horde, Untot, Held, Boss), `intellectual` (kann
 
 **Es gibt keinen Wert für Intelligenz oder Magie.** Die Figuren haben vier Merkmale, die ihr Aussehen formen (`klug`: Kopf, `stark`: Schultern, `flink`: Beine, `wild`: Hauer und Brauen); im Spiel kommt davon nur Stärke und Geschick aus echten Werten.
 
-## Vorschlag: vier Grundwerte
-
-| Grundwert | Wirkt auf | Wächst durch (Arbeit, die die Kreatur tut) | Aussehen |
-|---|---|---|---|
-| **Stärke** | Schaden, Tragen, Leben (teilweise) | Schmiede, Schmelze, Graben, Trainingspuppe, Nahkampf | breitere Schultern, größere Hände |
-| **Geschick** | Treffen, Ausweichen, Fernkampf, Tempo (wenig) | Fernkampf, Fallen, Diebstahl, Kundschaften, Werkbank | längere, schlankere Beine |
-| **Intelligenz** | Zauberschaden, Forschung, Wissensplätze | Bibliothek (forschen, schreiben, lesen) | größerer Kopf, kleinerer Kiefer |
-| **Wille** | Heilung, Flüche, Widerstand, Moral | Tempel (beten, opfern), Friedhof, Gefängnis (bekehren) | finsterere Brauen, längere Hauer (heute „Wildheit“) |
-
-- **Startwerte:** je Spezies eine Spanne je Grundwert, gewürfelt bei der Geburt (Ork: Stärke hoch, Intelligenz niedrig; Mensch: alles mittel; Goblin: Geschick hoch, Stärke niedrig; Dunkelelf: Geschick und Intelligenz hoch …).
-- **Wachstum durch Tun:** Erfahrung bleibt wie heute (jede gelungene Arbeit), aber sie ist nach Quelle markiert. Beim Stufenaufstieg wachsen die Grundwerte im Verhältnis der Erfahrung, die aus ihren Quellen kam. Deterministisch und im Inspektor nachlesbar („Stärke +2 aus der Schmiede, Intelligenz +1 aus der Bibliothek“).
-- **Leben, Verteidigung, Tempo, Glück, Ausdauer** bleiben abgeleitete Werte wie heute (Art, Stufe, Ausrüstung). Die Zahlen des Balancings bleiben damit nutzbar.
-- **Aussehen durch Werte** hängt dann wirklich an den vier Grundwerten.
-
-## Vorschlag: wie eine Kreatur ihre Klasse wählt
-
-**Werte und Stufe, wie vorgeschlagen.** Die Klasse wird an festen Stufen gewählt, an denen heute schon die Fähigkeiten kommen:
-
-| Stufe | Was geschieht |
-|---|---|
-| 1–4 | ohne Klasse: nur Spezies (aktive und passive Fähigkeit der Spezies) |
-| **5** | **erste Klasse**: unter den Pfaden ihrer Spezies der, dessen Leitwert am höchsten ist (Ork: Krieger ← Stärke, Schamane ← Wille) |
-| **10** | **zweite Klasse**: unter den Zweigen ihrer Klasse der, dessen Leitwert am höchsten ist (Ork-Krieger: Berserker ← Stärke, Stürmer ← Geschick) |
-| später | evtl. dritte Stufe oder ein **Aufstieg**, der die Spezies ändert (Warlock → Lich mit dem Necronomicon) |
-
-- Der Spieler lenkt die Klasse **über die Arbeit** (die Räume sind die Vorarbeiter): wer in die Bibliothek geht, wird klüger und eher Magier. Besitzergreifung funktioniert genauso (der Spieler arbeitet selbst in der Bibliothek).
-- Gleichstand: der Wert, der zuletzt gewachsen ist.
-- Ob der Spieler zusätzlich bestimmen kann (z. B. ein Ritual am Altar), ist offen.
-
-## Vorschlag: Hierarchie und Überlappung
-
-- **Klassen sind gemeinsame Bausteine** (Krieger, Magier, Priester, Schurke, Jäger und ihre Zweige). Jede Spezies hat eine **Auswahl** davon als Pfade. So können Mensch und Ork **dieselbe Klasse** erreichen (Mensch: Akolyth → Priester; Ork: Schamane → Priester), aber nicht jede Spezies jede Klasse.
-- Die Spezies färbt die Klasse über ihre eigene aktive und passive Fähigkeit und ihre Werte. Ein Ork-Priester und ein Mensch-Priester teilen die Klassenfähigkeiten, nicht die Spezies-Fähigkeiten.
-- Ein Name kann je Spezies anders heißen (Ork „Schamane“ = Klasse Priester, Stufe 1), wenn wir das wollen.
-- **Bestien** haben keine Klassen (oder höchstens einen Pfad); **Bosse** und **Legendäre** sind feste Einzelstücke.
-- Die heutigen Arten, die eigentlich Klassen sind (Warlock, Zauberer, Dunkler Priester, Dunkler Ritter, Ritter, Paladin, Dieb, Bogenschütze, Mönch, Barbar, Handwerker), werden **Voreinstellungen**: Mensch mit Klasse X und Stufe Y. Die Spiegelkreaturen (Zauberer ↔ Warlock, Barbar ↔ Ork) sind dann dieselbe Klasse auf zwei Seiten.
-
----
-
-## Bestand: alle Kreaturen
+### Bestand: alle Kreaturen
 
 Spalte **Vorschlag**: was die Art nach der Trennung wäre. *Kursiv* = geplant, nicht im Spiel.
 
-### Die dunkle Seite
+#### Die dunkle Seite
 
 | Typ | Art | Vorschlag |
 |---|---|---|
@@ -109,7 +325,7 @@ Spalte **Vorschlag**: was die Art nach der Trennung wäre. *Kursiv* = geplant, n
 | Legendär | Drache | Einzelstück |
 | Legendär | *Gefallener Held* | *Aufstieg eines Helden?* |
 
-### Die gute Seite
+#### Die gute Seite
 
 | Typ | Art | Vorschlag |
 |---|---|---|
@@ -137,19 +353,19 @@ Spalte **Vorschlag**: was die Art nach der Trennung wäre. *Kursiv* = geplant, n
 | Himmlische | Schutzengel | Engel + Klasse? |
 | Legendär | *Lord des Landes*, *Held*, *Avatar* | *Einzelstücke* |
 
-### Bosse
+#### Bosse
 
 Zwergenkönig, Artus, Herakles, Oberon, Dungeon Lord: Einzelstücke mit eigener Spezies (Zwerg, Mensch, Mensch, Elf, offen) und eigenen Fähigkeiten.
 
-### Spezies danach (Vorschlag)
+#### Spezies danach (Vorschlag)
 
 **Mensch, Ork, Goblin, Troll, Dunkelelf, Elf, Zwerg, Riese, Dämon, Succubus, Skelett, Ghul, Zombie, Vampir, Werwolf, Banshee, Geist, Engel, Dryade, Fee, Wichtel.** Für jede legen wir gemeinsam fest: Pfade (Stufe 5), Zweige (Stufe 10), aktive und passive Fähigkeit, Spannen der vier Grundwerte.
 
 ---
 
-## Bestand: alle Fähigkeiten
+### Bestand: alle Fähigkeiten
 
-### Aktive (im Spiel, `creatures.js`)
+#### Aktive (im Spiel, `creatures.js`)
 
 | Fähigkeit | Ziel | Wirkung | Heute angeboren bei (Stufe 5 / 10) |
 |---|---|---|---|
@@ -183,7 +399,7 @@ Zwergenkönig, Artus, Herakles, Oberon, Dungeon Lord: Einzelstücke mit eigener 
 
 Lernwege: Stufe 5 und 10 (angeboren), Fähigkeitsbuch in der Bibliothek, Verzehren, Beute. Wissensplätze: Bestien 2, Horde 3, Untote 2, Lich und Drache 4, Dungeon Lord 5.
 
-### Passive Eigenheiten (je Art, `SPECIES.passive`)
+#### Passive Eigenheiten (je Art, `SPECIES.passive`)
 
 | Art | Eigenheit |
 |---|---|
@@ -236,15 +452,3 @@ Lernwege: Stufe 5 und 10 (angeboren), Fähigkeitsbuch in der Bibliothek, Verzehr
 | Handwerker | baut für die Gegner, flieht |
 
 Viele dieser Eigenheiten sind heute nur Text (Lockmittel, Vorlieben) und keine Regel. Mit Leitlinie 1 bekommt jede Spezies genau eine passive Fähigkeit als Regel.
-
----
-
-## Zu entscheiden (gemeinsam, der Reihe nach)
-
-1. Die vier Grundwerte (Stärke, Geschick, Intelligenz, Wille): so, oder andere?
-2. Klassenwahl an Stufe 5 und 10 nach dem höchsten Leitwert: so?
-3. Welche Arten Spezies werden, welche Klasse, welche Bestie oder Einzelstück (Tabelle oben).
-4. Die Klassenbäume: gemeinsame Bausteine (Krieger, Magier, Priester, Schurke, Jäger …) mit Zweigen.
-5. Je Spezies: Pfade, aktive und passive Fähigkeit, Spannen der Grundwerte.
-6. Je Klasse: Fähigkeiten, Plätze, bevorzugte Ausrüstung und Kleidung.
-7. Bestien: ohne Klasse? Bosse: fest?
