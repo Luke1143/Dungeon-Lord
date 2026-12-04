@@ -306,7 +306,7 @@ function playLevel(cfg){
   // ---- what happens: the first time of each thing ----
   let lordDown=false, lordFalls=0, lordAt=null, minThrone=w.throneHp, maxArmy=0, lastGood=null;
   const lordLog=[];
-  const kinds=new Set(), attacks=[];       // the keep's attacks: when its banner went up, with how many, whether it reached the throne room
+  const kinds=new Set(), attacks=[];       // the keep's attacks: when its banner went up, with how many against how many of ours, whether it reached the throne room
   function observe(){
     const ours=state.creatures.filter(c=>factionOf(c)==='evil'&&!c.removed&&c.kind!=='dungeonlord');
     if(ours.length) at('creature');
@@ -322,7 +322,7 @@ function playLevel(cfg){
     if(heroes.some(h=>!h.unconscious&&[-2,-1,0,1,2].some(dy=>[-2,-1,0,1,2].some(dx=>{ const q=g[h.y+dy]&&g[h.y+dy][h.x+dx]; return q&&q.owned; })))) at('contact');
     const gb=state.banners&&state.banners.good;
     if(gb){ at('enemy_banner'); if(g[gb.y][gb.x].room==='throne') at('enemy_banner_throne');
-      if(!lastGood) attacks.push({ t:state.tickCount, n:heroes.filter(c=>!c.post&&!c.unconscious&&!c.guardRoot).length, throne:false });
+      if(!lastGood) attacks.push({ t:state.tickCount, n:heroes.filter(c=>!c.post&&!c.unconscious&&!c.guardRoot).length, army:fighters().length, throne:false });
       if(g[gb.y][gb.x].room==='throne') attacks[attacks.length-1].throne=true; }
     lastGood=gb;
     if(w.siege) at('siege');
@@ -471,7 +471,7 @@ if(require.main===module) (async()=>{
   const T=v=>v===undefined?'    -':String(v).padStart(5);
   console.log('place                    type        ai          mods             end                  creature entrance recruit scout contact e-banner siege lord tunnel open banner army  throne attacks');
   rows.forEach((r,i)=>{ errs.push(...r.errs); const e=r.ev;
-    console.log(`${(cases[i].seed+' '+r.place).slice(0,24).padEnd(24)} ${String(r.type).slice(0,11).padEnd(11)} ${String(r.ai).padEnd(11)} ${r.mods.padEnd(16)} ${(r.over+(r.lostBy?'/'+r.lostBy:'')+' '+r.tick+' ('+Math.round(r.tick*0.35/60)+'m)').padEnd(20)} ${T(e.creature)}    ${T(e.entrance)}   ${T(e.recruit)} ${T(e.scout)}  ${T(e.contact)}    ${T(e.enemy_banner)} ${T(e.siege)} ${String(r.lordFalls).padStart(4)} ${T(e.tunnel_start)} ${T(e.tunnel_open)} ${T(e.banner)} ${String(e.armyAtBanner??r.maxArmy).padStart(4)} ${String(r.minThrone).padStart(6)} ${r.attacks.map(a=>a.t+':'+a.n+(a.throne?'T':'')+(a.siege?`(${a.siege}t>${a.low})`:'')).join(' ')}`);
+    console.log(`${(cases[i].seed+' '+r.place).slice(0,24).padEnd(24)} ${String(r.type).slice(0,11).padEnd(11)} ${String(r.ai).padEnd(11)} ${r.mods.padEnd(16)} ${(r.over+(r.lostBy?'/'+r.lostBy:'')+' '+r.tick+' ('+Math.round(r.tick*0.35/60)+'m)').padEnd(20)} ${T(e.creature)}    ${T(e.entrance)}   ${T(e.recruit)} ${T(e.scout)}  ${T(e.contact)}    ${T(e.enemy_banner)} ${T(e.siege)} ${String(r.lordFalls).padStart(4)} ${T(e.tunnel_start)} ${T(e.tunnel_open)} ${T(e.banner)} ${String(e.armyAtBanner??r.maxArmy).padStart(4)} ${String(r.minThrone).padStart(6)} ${r.attacks.map(a=>a.t+':'+a.n+'v'+a.army+(a.throne?'T':'')+(a.siege?`(${a.siege}t>${a.low})`:'')).join(' ')}`);
     if(base.trace){ console.log(`  rooms ${r.built.join(' ')} · kinds ${r.kinds} · keep ${r.recruited}/${r.pool}, rooms ${r.keepRooms} · heroes beaten ${r.heroKills}`); r.trace.forEach(l=>console.log(l)); }
   });
   const by=o=>rows.filter(r=>r.over===o), med=a=>{ const v=a.map(r=>r.tick).sort((x,y)=>x-y); return v.length?v[Math.floor(v.length/2)]:'-'; };

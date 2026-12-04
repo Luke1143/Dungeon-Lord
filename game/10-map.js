@@ -284,13 +284,14 @@ function findIronPickupJob(imp){
   return null;
 }
 
-function findOreHaulJob(imp){
-  if(computeStorageSlots('ore').length===0) return null; // kein Lager nimmt Erz an
+// own: the dungeon's own ore wherever it lies (as findHaulJob)
+function findOreHaulJob(imp, own){
+  if(computeStorageSlots('ore').length===0) return null;       // no store takes ore
   if(storageFreeSpace('ore')<=0){ warnStorageFull('ore'); return null; }
   clearStorageWarning('ore');
   if(!findStorageTile(imp,'ore')) return null;   // no reachable store: leave the ore lying
-  if(!anyTile(t=>t.orePile>0 && t.reserved===null)) return null;
-  const test=(x,y)=>{ const t=state.grid[y][x]; return t.orePile>0 && t.reserved===null && fogSeen(t) && !enemyGround(t) && nearHome(x,y); };
+  if(!anyTile(t=>t.orePile>0 && t.reserved===null && (!own||t.ownPile))) return null;
+  const test=(x,y)=>{ const t=state.grid[y][x]; return t.orePile>0 && t.reserved===null && fogSeen(t) && !enemyGround(t) && (own ? t.ownPile : nearHome(x,y)); };
   const res=bfsFind(imp.x,imp.y,test);
   if(!res) return null;
   return { path:res.path, pileTile:res.target };
@@ -298,14 +299,19 @@ function findOreHaulJob(imp){
 
 // the enemy's ground: their rooms, the floor they hold, their portal and their halls (the king's hoard is taken only once its floor is conquered)
 const enemyGround=t=>!t.owned&&!!(t.goodRoom||t.enemy||t.room==='portal'||t.hoard||t.castle||t.grove);
-function findHaulJob(imp){
+// Gold to fetch: on own or neutral ground the player has seen, never on the enemy's (user, November 2026), and near home (nearHome); with own,
+// the dungeon's own gold instead, wherever it lies: what its imps dug (a vein, a diamond field), what one of them dropped, what the hand put
+// down (t.ownPile; the order that freed it took the imps there). Gold dug beyond a cave was left lying for good: in Gamma Moormarket the imps
+// mined a vein and a diamond field 55 tiles off, past a river and a cave more than HOME_REACH wide, and 60 units lay there while the treasury
+// stood at 4 for 4000 ticks (December 2026, docs/run-balancing.md).
+function findHaulJob(imp, own){
   // Only take a pile if the gold can actually be delivered: a store that accepts gold, has room and can be reached.
   // Otherwise the imp picked it up, found nowhere to go, dropped it and picked it up again, forever.
   if(computeStorageSlots('gold').length===0) return null;
   if(storageFreeSpace('gold')<=0) return null;
   if(!findStorageTile(imp,'gold')) return null;
-  if(!anyTile(t=>t.goldPile && t.reserved===null)) return null;
-  const test=(x,y)=>{ const t=state.grid[y][x]; return t.goldPile && t.reserved===null && fogSeen(t) && !enemyGround(t) && nearHome(x,y); };       // only gold on own or neutral ground the player has seen, never on the enemy's (user, November 2026)
+  if(!anyTile(t=>t.goldPile && t.reserved===null && (!own||t.ownPile))) return null;
+  const test=(x,y)=>{ const t=state.grid[y][x]; return t.goldPile && t.reserved===null && fogSeen(t) && !enemyGround(t) && (own ? t.ownPile : nearHome(x,y)); };
   const res=bfsFind(imp.x,imp.y,test);
   if(!res) return null;
   return { path:res.path, pileTile:res.target };

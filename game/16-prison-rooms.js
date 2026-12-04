@@ -221,6 +221,7 @@ const CARGO={
       const taken=Math.min(space, t.goldPile);
       if(taken<=0) return false;
       t.goldPile-=taken; if(t.goldPile<=0) t.goldPile=0;
+      if(!t.goldPile&&!t.orePile) t.ownPile=false;       // (the mark of the dungeon's own pile goes with the last of it)
       t.reserved=null;
       imp.carryAmount=(imp.carryAmount||0)+taken;
       imp.carrying=true;
@@ -242,7 +243,7 @@ const CARGO={
       imp.carryAmount=0; imp.carrying=false;
     },
     abandon(imp){
-      dropGold(imp.x, imp.y, imp.carryAmount||1);
+      dropGold(imp.x, imp.y, imp.carryAmount||1, true);       // (the dungeon's own: its imps fetch it wherever it falls)
       imp.carryHoard=0;
       imp.carryAmount=0; imp.carrying=false;
     }
@@ -258,6 +259,7 @@ const CARGO={
       const taken=Math.min(space, t.orePile);
       if(taken<=0) return false;
       t.orePile-=taken; if(t.orePile<=0) t.orePile=0;
+      if(!t.goldPile&&!t.orePile) t.ownPile=false;
       t.reserved=null;
       imp.carryOre=(imp.carryOre||0)+taken;
       return true;
@@ -268,7 +270,7 @@ const CARGO={
       return findStorageTile(imp,'ore');
     },
     drop(imp){ state.ore=(state.ore||0)+(imp.carryOre||1); imp.carryOre=0; },
-    abandon(imp){ dropOre(imp.x, imp.y, imp.carryOre||1); imp.carryOre=0; }
+    abandon(imp){ dropOre(imp.x, imp.y, imp.carryOre||1, true); imp.carryOre=0; }
   },
 
   oreToSmelter: {
@@ -292,10 +294,10 @@ const CARGO={
     drop(imp){
       const s=state.smelters[imp.smelterKey];
       if(s) s.ore+=(imp.carryOre||1);
-      else dropOre(imp.x, imp.y, imp.carryOre||1);
+      else dropOre(imp.x, imp.y, imp.carryOre||1, true);
       imp.carryOre=0; imp.smelterKey=null;
     },
-    abandon(imp){ dropOre(imp.x, imp.y, imp.carryOre||1); imp.carryOre=0; }
+    abandon(imp){ dropOre(imp.x, imp.y, imp.carryOre||1, true); imp.carryOre=0; }
   },
 
   iron: {

@@ -115,7 +115,7 @@ function handlePickClick(x,y){
     const t=state.grid[y][x];
     if(t.goldPile){
       t.goldPile-=1;
-      if(t.goldPile<=0){ t.goldPile=0; t.reserved=null; }
+      if(t.goldPile<=0){ t.goldPile=0; t.reserved=null; if(!t.orePile) t.ownPile=false; }
       heldEntity={kind:'gold', obj:{kind:'gold'}};
       setInspect('Ihr haltet Gold in der Hand — legt es ins Lager oder belohnt damit eine Kreatur.');
       draw(); updateUI(); markDirty(); return;
@@ -219,7 +219,7 @@ function handlePickClick(x,y){
       state.gold+=1;
       setInspect(target.room==='throne'?'Gold liegt jetzt im Hort des Thronsaals.':'Gold wurde ins Lager eingezahlt.');
     } else {
-      dropGold(x, y, 1);
+      dropGold(x, y, 1, true);       // (the dungeon's own: the imps fetch it wherever it lies)
       setInspect('Das Gold liegt nun auf dem Boden — Imps werden es einsammeln.');
     }
     heldEntity=null; exitPickMode();

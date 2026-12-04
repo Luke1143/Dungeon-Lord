@@ -10,23 +10,26 @@ function beginHaul(imp, kind, target, path){
 }
 
 // The imps' work as a table: weight (what it is worth), the finder (nearest target and the way), where it is, and how it starts. order: an order of
-// the player (dig, build, bridge); its way counts only so far that it still scores a point above the wall next door (IMP_ORDER_FLOOR, the weight
-// of reinforcing and one; TUNING.deeds[id].maxWay): at a point a tile without end, a tunnel marked to a far boss, its bridge and a vein beyond the
-// river lost for good to the next wall to reinforce (Iota's dwarf gate: digging -1 with a way of 59, reinforcing 22 next door, the gate never
-// reached; December 2026, docs/run-balancing.md). Everything else goes first as before, near work by its way (with a cap of 24 tiles instead, an
-// order worth at least 34, the imps claimed the entrance later than before in 13 of 36 places, earlier in 9; with this rule as before). The imps'
-// own work goes by its whole way: with a cap on every job they fetched prisoners and gold from 80 tiles off too, beside a waking dragon (Gamma
-// Stonelookout: 34 imps killed one after another).
+// the player (dig, build, bridge, and fetching what the digging freed: the dungeon's own gold and ore, goldOwn and oreOwn, findHaulJob); its way
+// counts only so far that it still scores a point above the wall next door (IMP_ORDER_FLOOR, the weight of reinforcing and one;
+// TUNING.deeds[id].maxWay): at a point a tile without end, a tunnel marked to a far boss, its bridge and a vein beyond the river lost for good to
+// the next wall to reinforce (Iota's dwarf gate: digging -1 with a way of 59, reinforcing 22 next door, the gate never reached; December 2026,
+// docs/run-balancing.md). Everything else goes first as before, near work by its way (with a cap of 24 tiles instead, an order worth at least 34,
+// the imps claimed the entrance later than before in 13 of 36 places, earlier in 9; with this rule as before). The imps' own work goes by its whole
+// way: with a cap on every job they fetched prisoners and gold from 80 tiles off too, beside a waking dragon (Gamma Stonelookout: 34 imps killed
+// one after another).
 const IMP_DIST_W=1, IMP_CROWD_W=15, IMP_CROWD_R=4;
 // (gem, a marked diamond field: it never runs dry, so it is the lowest dig, after building and claiming (user, November 2026), but before corpses,
 // items and walls, as in the list before the weights; at 8 below the walls, autoplay found a treasury empty for 5000 ticks while the imps reinforced)
 const IMP_JOBS=[
   { id:'prisoner', w:80, find:imp=>findPrisonerJob(imp), at:j=>j.target, start:(imp,j)=>{ const pr=state.creatures.find(c=>carriable(c,true,true) && Math.round(c.x)===j.target.x && Math.round(c.y)===j.target.y); if(!pr) return false; pr.reservedBy=imp.id; beginHaul(imp,'prisoner',j.target,j.path); return true; } },
   { id:'gold', w:60, find:imp=>findHaulJob(imp), at:j=>j.pileTile, start:(imp,j)=>{ state.grid[j.pileTile.y][j.pileTile.x].reserved=imp.id; beginHaul(imp,'gold',j.pileTile,j.path); return true; } },
+  { id:'goldOwn', w:60, order:true, find:imp=>findHaulJob(imp,true), at:j=>j.pileTile, start:(imp,j)=>{ state.grid[j.pileTile.y][j.pileTile.x].reserved=imp.id; beginHaul(imp,'gold',j.pileTile,j.path); return true; } },
   { id:'dig', w:58, order:true, find:imp=>findDigJob(imp), at:j=>j.digTile, start:(imp,j)=>{ imp.task='dig'; imp.digTile=j.digTile; imp.path=j.path; imp.state=imp.path.length?'walking':'digging'; imp.digProgress=0; return true; } },
   { id:'build', w:52, order:true, find:imp=>findBuildJob(imp), at:j=>j.target, start:(imp,j)=>{ state.grid[j.target.y][j.target.x].reserved=imp.id; imp.task='build'; imp.path=j.path; imp.buildTile=j.target; imp.state=imp.path.length?'walking':'building'; imp.digProgress=0; return true; } },
   { id:'bridge', w:52, order:true, find:imp=>findBuildBridgeJob(imp), at:j=>j.target, start:(imp,j)=>{ state.grid[j.target.y][j.target.x].reserved=imp.id; imp.task='buildBridge'; imp.path=j.path; imp.buildTile=j.target; imp.state=imp.path.length?'walking':'buildingBridge'; imp.digProgress=0; return true; } },
   { id:'ore', w:48, find:imp=>findOreHaulJob(imp), at:j=>j.pileTile, start:(imp,j)=>{ state.grid[j.pileTile.y][j.pileTile.x].reserved=imp.id; beginHaul(imp,'ore',j.pileTile,j.path); return true; } },
+  { id:'oreOwn', w:48, order:true, find:imp=>findOreHaulJob(imp,true), at:j=>j.pileTile, start:(imp,j)=>{ state.grid[j.pileTile.y][j.pileTile.x].reserved=imp.id; beginHaul(imp,'ore',j.pileTile,j.path); return true; } },
   { id:'iron', w:46, find:imp=>findIronPickupJob(imp), at:j=>j.target, start:(imp,j)=>{ imp.smelterKey=j.key; beginHaul(imp,'iron',j.target,j.path); return true; } },
   { id:'smelt', w:44, find:imp=>findSmelterSupplyJob(imp), at:j=>j.target, start:(imp,j)=>{ imp.smelterKey=j.key; beginHaul(imp,'oreToSmelter',j.target,j.path); return true; } },
   { id:'claim', w:42, find:imp=>{ const r=findClaimJob(imp); return r&&{ path:r.path, target:r.target }; }, at:j=>j.target, start:(imp,j)=>{ state.grid[j.target.y][j.target.x].reserved=imp.id; imp.task='claim'; imp.path=j.path; imp.claimTile=j.target; imp.state=imp.path.length?'walking':'claiming'; imp.digProgress=0; return true; } },
@@ -67,17 +70,18 @@ function gd(amount){ return (amount*GOLD_DISPLAY_FACTOR).toLocaleString(typeof L
 
 const GOLD_PILE_MAX=3; // pro Kachel stapelbar - passt zu 🪙/💰/💎
 
-// Puts gold down on a tile. When it is full, the rest flows over onto free neighbouring tiles,
-// damit beim Diamantenabbau nichts mehr stillschweigend verloren geht.
-function dropOre(x, y, amount){
-  return dropResource(x, y, amount, 'orePile');
+// Puts gold down on a tile. When it is full, the rest flows over onto free neighbouring tiles, so that nothing is lost silently when
+// diamonds are mined. own: it is the dungeon's own (its imps mined it or carried it, the hand put it down): the tiles it lands on are
+// marked (t.ownPile) and the imps fetch it wherever it lies (findHaulJob)
+function dropOre(x, y, amount, own){
+  return dropResource(x, y, amount, 'orePile', own);
 }
 
-function dropGold(x, y, amount){
-  return dropResource(x, y, amount, 'goldPile');
+function dropGold(x, y, amount, own){
+  return dropResource(x, y, amount, 'goldPile', own);
 }
 
-function dropResource(x, y, amount, field){
+function dropResource(x, y, amount, field, own){
   let left=amount;
   const visited=new Set();
   const queue=[{x,y}];
@@ -94,13 +98,14 @@ function dropResource(x, y, amount, field){
         const put=Math.min(space, left);
         t[field]=(t[field]||0)+put;
         left-=put;
+        if(own) t.ownPile=true;
       }
     }
     if(left>0 && visited.size<40){
       neighbors(cur.x,cur.y).forEach(([nx,ny])=> queue.push({x:nx,y:ny}));
     }
   }
-  return amount-left; // tatsaechlich abgelegte Menge
+  return amount-left;       // what was put down
 }
 
 function goldIcon(amount){

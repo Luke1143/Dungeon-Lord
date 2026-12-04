@@ -36,6 +36,30 @@ const { open, buildScene, finish }=require('./lib');
       w.pendingTopic='tavern'; w.state='writing'; completeResearch(w); out.shelfOver=isTopicUnlocked('tavern'); }
     { let far=null; for(let y=1;y<state.grid.length-1&&!far;y++) for(let x=1;x<state.grid[0].length-1&&!far;x++){ const t=state.grid[y][x]; if(t.type==='floor'&&!t.owned&&!nearHome(x,y)) far={x,y}; }
       out.farLeft=!far || !nearHome(far.x,far.y); }
+    // the dungeon's own gold is fetched wherever it lies (December 2026): a vein the imps dug beyond a cave wider than HOME_REACH leaves a pile of
+    // its own, and they fetch it (goldOwn, an order); gold lying there that is not theirs stays (Gamma Moormarket's treasury stood at 4 for 4000
+    // ticks while 60 units of mined gold lay beyond a cave). A way out of the dungeon's ground into the rock: 8 tiles of cave, then the vein
+    { const g=state.grid, imp=state.imps[0], was={ x:imp.x, y:imp.y }, piles=[];
+      g.forEach(row=>row.forEach(t=>{ if(t.goldPile){ piles.push([t,t.goldPile]); t.goldPile=0; } }));       // (only the test's pile)
+      const free=(x,y)=>x>0&&y>0&&x<WORLD_COLS-1&&y<WORLD_ROWS-1&&g[y][x].type==='rock'&&!g[y][x].room;
+      let way=null;
+      for(let y=1;y<WORLD_ROWS-1&&!way;y++) for(let x=1;x<WORLD_COLS-1&&!way;x++){ if(!g[y][x].owned||g[y][x].type!=='floor') continue;
+        for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]){
+          const line=[]; for(let i=1;i<=10;i++) line.push({ x:x+dx*i, y:y+dy*i });
+          const alone=p=>neighbors(p.x,p.y).every(([nx,ny])=>(nx===x&&ny===y)||line.some(o=>o.x===nx&&o.y===ny)||free(nx,ny)||g[ny][nx].type==='bedrock');       // (nothing open beside it: no shortcut home)
+          if(line.every(p=>free(p.x,p.y)&&alone(p))){ way=line; break; } } }
+      out.ownWay=!!way;
+      if(way){
+        way.slice(0,8).forEach(p=>Object.assign(g[p.y][p.x], { type:'floor', natural:true, owned:false, seen:true, discovered:true, gold:false, gem:false }));
+        const v=way[8], vt=g[v.y][v.x]; Object.assign(vt, { gold:true, marked:true, seen:true, discovered:true });
+        Object.assign(imp, { x:way[7].x, y:way[7].y, path:[] });
+        DIG.done(imp, vt, v.x, v.y); homeDist=null;       // (the vein dug; the map of home anew)
+        out.ownPile=vt.goldPile===1&&vt.ownPile===true&&!nearHome(v.x,v.y);
+        const near=findHaulJob(imp), own=findHaulJob(imp,true);
+        out.ownNear=!!near; out.ownFound=!!own&&own.pileTile.x===v.x&&own.pileTile.y===v.y;
+        vt.ownPile=false; out.foreignFound=!!findHaulJob(imp,true)||!!findHaulJob(imp);
+        vt.goldPile=0; way.slice(0,9).forEach(p=>Object.assign(g[p.y][p.x], { type:'rock', natural:false, dugBy:undefined, marked:false })); homeDist=null; }
+      Object.assign(imp, was); piles.forEach(([t,n])=>{ t.goldPile=n; }); }
     // autoplay, December 2026: an idea dies with the warlock who had it, and what was studied for it is forgotten (else nobody could ever have it
     // again: the water counted as studied, the bridge never came); a tired creature that finds no free bed goes about its business (it stood still)
     { const tp=RESEARCH_TOPICS.find(t=>!t.parts&&!isTopicUnlocked(t.id)); state.studies={ [tp.id]:{ seen:['1,1'] } }; w.pendingTopic=tp.id; forgetLostIdeas();
@@ -58,6 +82,8 @@ const { open, buildScene, finish }=require('./lib');
   if(r.bathEarly) fail+='the bathhouse idea came from the temple alone; ';
   if(r.bath!=='bathhouse') fail+='no bathhouse idea from temple, smelter and an unhappy creature; ';
   if(!r.hatchNeeds) fail+='a hatchery with grains and no chickens is not fed; ';
+  if(!r.ownWay) fail+='no way out of the throne room for the test of own gold; ';
+  else if(!r.ownPile||r.ownNear||!r.ownFound||r.foreignFound) fail+=`own gold beyond a cave: a pile of its own ${r.ownPile}, found as near gold ${r.ownNear}, as own gold ${r.ownFound}, gold not ours found there ${r.foreignFound}; `;
   if(!r.hatchFreed) fail+='a hatchery reserved by a missing imp stays reserved; ';
   if(!r.shelfOver) fail+='a finished idea found no shelf over an ability book; ';
   if(!r.ideaKept) fail+='an idea a warlock holds was forgotten; ';

@@ -40,7 +40,8 @@ const { open, buildScene, finish }=require('./lib');
       Object.assign(MEASURED,real); }
     // the imps' work weighed with its way; an order of the player counts its way only so far that it stays a point above the wall next door
     // (IMP_ORDER_FLOOR): a tunnel the player marked far off goes before the wall to reinforce (it waited for good, December 2026), but after
-    // ground to claim 10 tiles off (near work first, as before); the imps' own work far off (a diamond field, a prisoner to fetch) does not
+    // ground to claim 10 tiles off (near work first, as before); the imps' own work far off (a diamond field, a prisoner to fetch) does not;
+    // the gold the digging freed far off counts as the order (goldOwn: Gamma Moormarket's treasury stood at 4 for 4000 ticks), other gold not
     { const imp=state.imps[0], real={}, began=[], at={ x:imp.x, y:imp.y }, others=state.imps.filter(o=>o!==imp).map(o=>[o,o.jobKind]);
       others.forEach(([o])=>{ o.jobKind=null; });       // (no crowd of other imps at either kind of work)
       for(const id of TUNING.points.imp){ real[id]=MEASURED[id]; MEASURED[id]={ find:()=>null, at:()=>at, start:()=>{ began.push(id); return true; } }; }
@@ -49,8 +50,10 @@ const { open, buildScene, finish }=require('./lib');
       MEASURED.claim.find=()=>way(10); decide(imp,'imp');
       MEASURED.claim.find=()=>null; MEASURED.dig.find=()=>null; MEASURED.gem.find=()=>way(85); decide(imp,'imp');
       MEASURED.gem.find=()=>null; MEASURED.prisoner.find=()=>way(85); decide(imp,'imp');
+      MEASURED.prisoner.find=()=>null; MEASURED.goldOwn.find=()=>way(85); decide(imp,'imp');
+      MEASURED.goldOwn.find=()=>null; MEASURED.gold.find=()=>way(85); decide(imp,'imp');
       Object.assign(MEASURED,real); others.forEach(([o,k])=>{ o.jobKind=k; }); imp.jobKind=null; imp.jobAt=null;
-      if(began.join()!=='dig,claim,reinforce,reinforce') bad.push('the imps\' work with its way: began '+began.join()+' (the tunnel 85 tiles off before the wall next door, ground to claim 10 tiles off before the tunnel, the wall before a diamond field or a prisoner 85 tiles off)'); }
+      if(began.join()!=='dig,claim,reinforce,reinforce,goldOwn,reinforce') bad.push('the imps\' work with its way: began '+began.join()+' (the tunnel 85 tiles off before the wall next door, ground to claim 10 tiles off before the tunnel, the wall before a diamond field or a prisoner 85 tiles off, the dug gold 85 tiles off before the wall, other gold there not)'); }
     // boredom: no urgency at first, full after BORED_TICKS idle ticks; a bored one with nothing else to do goes strolling (and is no longer bored)
     { ork.idle=0; if(urgency(ork,'boredom')!==0) bad.push('boredom when just busy: '+urgency(ork,'boredom'));
       ork.idle=BORED_TICKS; if(urgency(ork,'boredom')!==1) bad.push('boredom after BORED_TICKS: '+urgency(ork,'boredom'));

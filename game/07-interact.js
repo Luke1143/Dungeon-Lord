@@ -74,7 +74,7 @@ const DIG={ sound:'break', fx:t=>['dig',{ color: t.root?'#6a4426':(t.gold?'#d4af
     else if(state.war.spawnAt==='grove' && !state.war.over) spawnSortie(2, 'Oberon schickt Krieger, um die Wurzeln zu rächen!');
     for(let i=0;i<2;i++) emitFx('claim', x, y); },
   done:(a,t,x,y)=>{
-    if(t.gem){ const firstTime=!t.gemRevealed; t.gemRevealed=true; dropGold(a.x, a.y, 1);
+    if(t.gem){ const firstTime=!t.gemRevealed; t.gemRevealed=true; dropGold(a.x, a.y, 1, factionOf(a)==='evil');
       if(firstTime) logEvent('Ihr habt ein Diamantenfeld freigelegt - eine unerschoepfliche Goldquelle!', x, y); return; }
     const hadGold=t.gold, hadOre=t.ore;
     t.type='floor'; t.gold=false; t.ore=false; t.marked=false; t.reserved=null; t.owned=false; t.reinforced=false;
@@ -82,6 +82,7 @@ const DIG={ sound:'break', fx:t=>['dig',{ color: t.root?'#6a4426':(t.gold?'#d4af
     t.dugBy = factionOf(a);       // (the player's own tunnels count as home even where they cannot be claimed, e.g. beyond water: nearHome)
     if(hadGold) t.goldPile=t.crystal?2:1;
     if(hadOre) t.orePile=1;
+    if((hadGold||hadOre) && factionOf(a)==='evil') t.ownPile=true;       // the yield of the player's digging: his imps fetch it wherever it lies (findHaulJob)
     if(!state.grid.some(row=>row.some(rt=>rt.marked)) && a.faction!=='good') logEvent('Alle Grabaufgaben abgeschlossen.', x, y);
     const cave=neighbors(x,y).find(([nx,ny])=>hiddenCave(nx,ny));
     if(cave){ const wet=markCaveDiscovered(cave[0], cave[1]);
