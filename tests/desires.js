@@ -1,6 +1,6 @@
 // Desires (game/13b-desires.js): the curves give the urgency they draw, the needs point acts only on what a creature must; a deed's weight and a kind's factor decide the order the deeds are tried in;
 // food is weighed with its way (what the rooms offer); rooms in sight are remembered, chats tell them on, a deed of an unknown room is passed over;
-// the free time is weighed with its way; boredom sends the idle strolling; antics are drawn by lot; wages owed are a need;
+// the free time is weighed with its way, the imps' work too (an order of the player far off before the wall next door); boredom sends the idle strolling; antics are drawn by lot; wages owed are a need;
 // a deed that finds nothing gives way to the next; the weighing is kept (c._why) and shown by the inspector. (That the defaults are the old
 // rules was checked once with tools/golden.js; tests/determinism.js keeps the rest from drifting.)
 // Usage: NODE_PATH=$(npm root -g) node tests/desires.js
@@ -38,6 +38,17 @@ const { open, buildScene, finish }=require('./lib');
       MEASURED.arena.find=()=>way(10); decide(ork,'free');
       if(began.join()!=='leisure,arena') bad.push('free time with its way: began '+began.join()+' (leisure next door, then the arena when near)');
       Object.assign(MEASURED,real); }
+    // the imps' work weighed with its way, which counts up to IMP_FAR tiles for the player's orders: a tunnel the player marked far off goes before the
+    // wall next door to reinforce (it waited for good, December 2026); the imps' own work far off (a diamond field, a prisoner to fetch) does not
+    { const imp=state.imps[0], real={}, began=[], at={ x:imp.x, y:imp.y }, others=state.imps.filter(o=>o!==imp).map(o=>[o,o.jobKind]);
+      others.forEach(([o])=>{ o.jobKind=null; });       // (no crowd of other imps at either kind of work)
+      for(const id of TUNING.points.imp){ real[id]=MEASURED[id]; MEASURED[id]={ find:()=>null, at:()=>at, start:()=>{ began.push(id); return true; } }; }
+      const way=n=>({ path:Array.from({ length:n },()=>at), target:at });
+      MEASURED.reinforce.find=()=>way(0); MEASURED.dig.find=()=>way(85); decide(imp,'imp');
+      MEASURED.dig.find=()=>null; MEASURED.gem.find=()=>way(85); decide(imp,'imp');
+      MEASURED.gem.find=()=>null; MEASURED.prisoner.find=()=>way(85); decide(imp,'imp');
+      Object.assign(MEASURED,real); others.forEach(([o,k])=>{ o.jobKind=k; }); imp.jobKind=null; imp.jobAt=null;
+      if(began.join()!=='dig,reinforce,reinforce') bad.push('the imps\' work with its way: began '+began.join()+' (the tunnel 85 tiles off before the wall next door, the wall before a diamond field or a prisoner 85 tiles off)'); }
     // boredom: no urgency at first, full after BORED_TICKS idle ticks; a bored one with nothing else to do goes strolling (and is no longer bored)
     { ork.idle=0; if(urgency(ork,'boredom')!==0) bad.push('boredom when just busy: '+urgency(ork,'boredom'));
       ork.idle=BORED_TICKS; if(urgency(ork,'boredom')!==1) bad.push('boredom after BORED_TICKS: '+urgency(ork,'boredom'));

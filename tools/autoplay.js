@@ -17,7 +17,7 @@
 //   the front (default 500); ROUND=r and CONQUERED=n: the campaign's progress (default 0: the first levels);
 //   CAMPAIGN=1: both follow the place's column instead (a player who took one place a column);
 //   DEFEND=1: it never digs to the portal nor plants its banner, it only builds and defends (how long the throne stands against the keep);
-//   TRACE=1: a line every 500 ticks for each level; ONLY=name,name: only the places whose seed and name hold one of these. Every level plays without a browser in a page of its own, all cores at once
+//   TRACE=1: a line every 500 ticks for each level (WATCH=n as well: each imp's last choice of work and its way then, every n ticks); ONLY=name,name: only the places whose seed and name hold one of these. Every level plays without a browser in a page of its own, all cores at once
 //   (tools/headless.js; JOBS=n limits them); BROWSER=1 plays in Chromium, one after another.
 // RUN=1: whole runs instead (roadmap stage 2), one for each seed: the campaign from its first place on, through the buttons of the world map, until
 //   the capital falls, a level is lost (the run is over) or a level is not over after maxTicks. Between the levels it reads the messages, spends
@@ -45,9 +45,31 @@ function playLevel(cfg){
   const inside=(x,y)=>x>0&&y>0&&x<W-1&&y<H-1;
   const ownFloor=t=>t.type==='floor'&&t.owned;
   const roomOpen=type=>{ const topic=RESEARCH_TOPICS.find(tp=>tp.unlocksRoom===type); return !topic||isTopicUnlocked(topic.id); };
+  // where imps died to a beast or the dragon (an awake creature of neither side beside the spot): a player sees it and leaves its lair alone:
+  // nothing marked within its reach (its leash, leashOf in game/03-combat.js, and 3 more), the marks there taken away, the ways around it where
+  // they can (Gamma Stonelookout: 34 imps went one after another to the veins beside the sleeping dragon, 80 tiles off, and he killed each of them)
+  const deadly=[], lastAt=new Map();
+  const nearDeadly=(x,y)=>deadly.some(p=>Math.abs(x-p.x)+Math.abs(y-p.y)<=p.r);
+  function mourn(){
+    const alive=new Set(state.imps.map(i=>i.id));
+    for(const [id,p] of lastAt){
+      if(alive.has(id)) continue;
+      lastAt.delete(id);
+      const beast=state.creatures.find(o=>factionOf(o)==='neutral'&&!o.unconscious&&!o.removed&&!o.dormant&&Math.abs(o.x-p.x)+Math.abs(o.y-p.y)<=5);
+      if(!beast) continue;
+      const lair=beast.home||p, r=(leashOf(beast)||6)+3;       // (a beast keeps to its home: its lair and how far it goes from it)
+      if(!deadly.some(d=>d.x===lair.x&&d.y===lair.y)) deadly.push({ x:lair.x, y:lair.y, r }); at('imp_lost_to_beast');
+      for(let y=1;y<H-1;y++) for(let x=1;x<W-1;x++){ const t=g[y][x]; if(t.marked&&nearDeadly(x,y)) t.marked=false; }
+    }
+    state.imps.forEach(i=>lastAt.set(i.id,{ x:Math.round(i.x), y:Math.round(i.y) }));
+  }
   // the cost of a step on the way: own ground nearly free, open ground walked, rock dug (gold a little cheaper: it pays), water only with bridges
   const stepCost=(x,y,water)=>{
     if(!inside(x,y)) return Infinity;
+    if(deadly.length&&nearDeadly(x,y)) return 30+baseCost(x,y,water);
+    return baseCost(x,y,water);
+  };
+  const baseCost=(x,y,water)=>{
     const t=g[y][x];
     if(t.type==='floor') return t.owned?0.5:1;
     if(t.type==='water'){ if(t.room==='bridge') return 0.5; if(water==='wade') return t.lava?Infinity:2; return water?(t.lava?9:6):Infinity; }       // (wade: imps walk through water to dig and fetch, but only a bridge makes it their ground)
@@ -85,7 +107,7 @@ function playLevel(cfg){
     return n;
   }
   // a hollow the imps heard: marked again, they break through (the player wants the way)
-  function breakIn(){ for(const row of g) for(const t of row) if(t.caveSensed&&!t.marked&&t.type==='rock'&&isDiggable(t)){ t.marked=true; t.breakIn=true; } }
+  function breakIn(){ for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const t=g[y][x]; if(t.caveSensed&&!t.marked&&t.type==='rock'&&isDiggable(t)&&!(deadly.length&&nearDeadly(x,y))){ t.marked=true; t.breakIn=true; } } }
   // a site for a room: w x h tiles of seen rock or bare own ground, touching the player's ground, near the throne, little to dig.
   // walls: a library wants rock around it (a room tile next to open floor is a doorway and holds no shelf: a library among corridors had one shelf, the ideas waited for good)
   function findSite(wd,ht,maxFar,walls){
@@ -160,8 +182,14 @@ function playLevel(cfg){
   // gold: the nearest vein it sees, its tiles and the way to it (a limited number of marks at a time)
   function gold(){
     if(marks()>=cfg.maxMarks) return;
-    const vein=(x,y)=>{ const t=g[y][x]; return t.type==='rock'&&t.gold&&!t.marked&&isDiggable(t)&&!t.gem; };
-    const r=route(vein, false, 45)||route(vein, 'wade', 150);       // (the near ones first; then farther, through water too, as a player whose gold runs out would)
+    const vein=(x,y)=>{ const t=g[y][x]; return t.type==='rock'&&t.gold&&!t.marked&&isDiggable(t)&&!t.gem&&!(deadly.length&&nearDeadly(x,y)); };
+    // the near ones first; farther, through water too, and a diamond field last, only once no vein is marked any more, as a player whose gold
+    // runs out would. (It marked veins 60 to 90 tiles off while the near ones were still dug, and the imps went there, once a far order counted
+    // for them, IMP_FAR: the entrance was claimed later in 25 of 36 levels. Then it marked the diamond field as soon as every near vein was
+    // marked: in Iota's Wolftower two of four imps walked 50 tiles to it, the entrance was not claimed before the first attack, the level lost)
+    const veinMarked=anyTile(t=>t.type==='rock'&&t.gold&&!t.gem&&t.marked);
+    const r=route(vein, false, 45)||(!veinMarked&&route(vein, 'wade', 150));
+    if(!r&&veinMarked) return;
     if(!r){       // no vein left in reach: a diamond field (its gold never ends; the imps work it when there is nothing else to do)
       const gem=t=>t.type==='rock'&&t.gem&&isDiggable(t);
       let done=false;
@@ -197,15 +225,18 @@ function playLevel(cfg){
   const targetRoute=tg=>route(tg.is, false)||route(tg.is, true);       // (over water only where there is no other way)
   const planted=p=>{ const e=state.banners&&state.banners.evil; return !!e&&e.x===p.x&&e.y===p.y; };       // (a banner elsewhere, at the front, does not count)
   let tunnelOn=false, bannerUp=false, calmSince=0;
-  // no gold for the bridge the way needs, and none coming (no gold vein marked): a tile of a room torn down for it, as a player would (tearing
-  // down gives the full cost back); the least needed rooms first, a tile without a book or a hatchery's brood. (Iota's and Omikron's dwarf gate
-  // stayed open for good: the veins dug out, a river between the dungeon and Alberich's hall, the idea of the bridge known, no gold)
+  // no gold for the bridge the way needs, and none coming (the treasury has not grown for a while): a tile of a room torn down for it, as a
+  // player would (tearing down gives the full cost back); the least needed rooms first, a tile without a book or a hatchery's brood. (Iota's and
+  // Omikron's dwarf gate stayed open for good: the near veins dug out, a river between the dungeon and Alberich's hall, the idea of the bridge
+  // known, no gold. The veins it had marked lay 70 to 85 tiles from the imps, beyond what their work is worth to them against a wall nearby
+  // (the way costs a point a tile, game/17-imps.js): a marked vein was no gold coming)
   const TEAR=[ 'arena', 'training', 'temple', 'graveyard', 'prison', 'tavern', 'library', 'hatchery' ];
-  let brokeSince=0, torn=0;
+  let brokeSince=0, torn=0, goldSeen=0;
   function broke(r){
     const shore=p=>neighbors(p.x,p.y).some(([nx,ny])=>{ const q=g[ny][nx]; return ownFloor(q)||q.room==='bridge'||q.queuedRoom==='bridge'; });
     const water=r.find(p=>{ const t=g[p.y][p.x]; return t.type==='water'&&!t.lava&&t.room!=='bridge'&&t.queuedRoom!=='bridge'; });
-    if(!water||!shore(water)||!roomOpen('bridge')||roomCanPay(ROOM_TYPES.bridge)||anyTile(t=>t.type==='rock'&&t.gold&&t.marked)){ brokeSince=state.tickCount; return; }
+    const coming=state.gold>goldSeen; goldSeen=state.gold;
+    if(!water||!shore(water)||!roomOpen('bridge')||roomCanPay(ROOM_TYPES.bridge)||coming){ brokeSince=state.tickCount; return; }
     if(state.tickCount-brokeSince<300) return;
     const busy=key=>state.libraryBooks[key]||(state.hatcheries[key]&&(state.hatcheries[key].chickens||[]).length);
     for(const type of TEAR){
@@ -214,7 +245,7 @@ function playLevel(cfg){
         if(t.room===type&&t.owned&&!busy(x+','+y)){ pick={ x, y }; break; } }
       if(!pick) continue;
       handleDemolishClick(pick.x, pick.y); torn++; at('tear_down');
-      brokeSince=state.tickCount-280;       // (the next tile soon, while the gold is still short)
+      brokeSince=state.tickCount-280; goldSeen=state.gold;       // (the next tile soon, while the gold is still short; what it gave back is no gold coming)
       return;
     }
   }
@@ -300,8 +331,10 @@ function playLevel(cfg){
       lordLog.push({ t:state.tickCount, from:lordAt?Math.abs(lordAt.x-lord.x)+Math.abs(lordAt.y-lord.y):0, foes:state.creatures.filter(o=>factionOf(o)==='good'&&!o.unconscious&&!o.removed&&near(o)).length, pool:Math.round(w.lordPool) }); }
     if(!down&&lordDown&&lordLog.length) lordLog[lordLog.length-1].rose=Math.round(w.lordPool);
     lordDown=down; lordAt=lord&&!down?{ x:lord.x, y:lord.y }:lordAt;
+    if(cfg.watchImps&&state.tickCount%cfg.watchImps===0) trace.push(`  t${state.tickCount} imps: `+state.imps.map(im=>{ const y=im._why, d=y&&y.deed&&y.tried.find(t=>t[0]===y.deed);       // (each imp's last choice and its way then)
+      return d?`${y.deed}(${d[3]})`:im.state; }).join(' '));
     if(state.tickCount%cfg.every) continue;
-    observe(); breakIn();
+    mourn(); observe(); breakIn();
     if(!entranceFullyClaimed()){ const r=route((x,y)=>g[y][x].room==='entrance', false); if(r) markWay(r, 40); }
     imps(); rooms(); gold(); if(!cfg.defend) attack();
     if(cfg.trace&&state.tickCount%500===0){ const k=state.keep, r=tunnelOn&&targetRoute(target());
@@ -413,7 +446,7 @@ if(require.main===module) (async()=>{
   const cols=(process.argv[4]||'0').split(',').map(Number);
   const env=process.env, num=(k,d)=>env[k]!==undefined?Number(env[k]):d;
   const base={ maxTicks, round:num('ROUND',0), conquered:num('CONQUERED',0), army:num('ARMY',6), tunnelAt:num('TUNNEL',2000), bannerAt:num('BANNER',7000),
-    maxImps:num('IMPS',6), frontCalm:num('CALM',500), maxMarks:24, every:10, trace:!!env.TRACE, defend:!!env.DEFEND };
+    maxImps:num('IMPS',6), frontCalm:num('CALM',500), maxMarks:24, every:10, trace:!!env.TRACE, watchImps:num('WATCH',0), defend:!!env.DEFEND };
   if(env.RUN){ await runMain(base, seeds, env); return; }
   // the places: in each seed's world, the ordinary places (no gate, not the capital) of the chosen columns
   const { browser, page }=await open();

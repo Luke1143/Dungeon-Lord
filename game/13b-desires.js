@@ -130,7 +130,7 @@ function decideBest(c,pointId,M){
     const D=MEASURED[id], found=D.find(c); if(!found) continue;
     const at=D.at ? D.at(found) : (found.target || found.path[found.path.length-1] || { x:c.x, y:c.y }); if(!at) continue;
     const way=found.path?found.path.length:0, crowd=M.crowd?crowdAt(c,id,at,M.crowdRadius):0;
-    const score=base-M.dist*way-M.crowd*crowd;
+    const far=TUNING.deeds[id].maxWay, score=base-M.dist*(far!==undefined?Math.min(way,far):way)-M.crowd*crowd;       // (a deed's maxWay: a longer way counts no more, the imps' IMP_FAR)
     tried.push([id,Math.round(score*100)/100,'-',way,crowd]);
     if(score>bestScore){ bestScore=score; best={ id, found, at, k:tried.length-1 }; }
   }
