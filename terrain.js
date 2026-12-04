@@ -7,7 +7,40 @@ const DEFAULT_DIMS=[48,32];
 // everything depends on the map's area: veins, lakes and distances grow with it
 const areaFactor=()=> (WORLD_COLS*WORLD_ROWS)/(DEFAULT_DIMS[0]*DEFAULT_DIMS[1]);
 
-function terrainInZone(x,y){ return x>=2 && y>=2 && x<WORLD_COLS-2 && y<WORLD_ROWS-2 && !(x<=7 && y<=7); }   // the rock around the throne stays
+// The home band (user, December 2026: one dug quickly into a big cave that joined the own dungeon to the foe's, and the building of the dungeon was
+// cut short): a ring of solid rock round the throne's corner. No cave, tunnel, river, lake or lava opens in it: inside it the dungeon is built,
+// beyond it the world begins with the foe's caves, and only digging gets through, for the Lord as for the heroes. The ring runs in Manhattan
+// distance from the throne, from r to r+w (both times the square root of the map's area factor), its inner edge wandering by up to `wobble` tiles
+// along the ring. Veins, bedrock and gems lie in it as anywhere. `homeBand` (per tile 1 the band, 2 the home inside it, 0 the world beyond) is
+// made by makeDefaultState and mirrored with the map; what startLevel places after the map keeps out of it too (the hidden chambers, the entrance;
+// the bosses' halls stand in the world), and startLevel clears it. Null otherwise: the arena's maps have no home (levelGen.homeBand 0).
+const HOME_BAND={ r:22, w:6, wobble:3, steps:9 };
+let homeBand=null;
+function makeHomeBand(areaK){
+  const W=WORLD_COLS, H=WORLD_ROWS, s=Math.sqrt(areaK), r=Math.round(HOME_BAND.r*s), w=Math.round(HOME_BAND.w*s), n=HOME_BAND.steps, lim=HOME_BAND.wobble;
+  const off=[]; for(let i=0,o=randInt(-lim,lim);i<n;i++){ off.push(o); o=Math.max(-lim,Math.min(lim,o+randInt(-1,1))); }       // the inner edge, from the left edge (below the throne) round to the top one
+  const band=new Uint8Array(W*H);
+  for(let y=1;y<H-1;y++) for(let x=1;x<W-1;x++){
+    const dx=Math.max(0,x-2), dy=Math.max(0,y-2), d=Math.abs(x-2)+Math.abs(y-2);
+    const f=dx+dy?dx/(dx+dy)*(n-1):0, i=Math.min(n-2,Math.floor(f)), inner=r+off[i]+(off[i+1]-off[i])*(f-i);
+    band[y*W+x]= d<inner ? 2 : d<inner+w ? 1 : 0;
+  }
+  return band;
+}
+function mirrorHomeBand(fx,fy){
+  if(!homeBand||(!fx&&!fy)) return;
+  const W=WORLD_COLS, H=WORLD_ROWS, out=new Uint8Array(W*H);
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++) out[(fy?H-1-y:y)*W+(fx?W-1-x:x)]=homeBand[y*W+x];
+  homeBand=out;
+}
+function inHomeBand(x,y){ return homeBand!==null && homeBand[y*WORLD_COLS+x]===1; }
+// whether a block (x0..x1, y0..y1) reaches into the band, or with `orHome` into the home inside it
+function homeBandTouches(x0,y0,x1,y1,orHome){
+  if(!homeBand) return false;
+  for(let y=Math.max(0,y0);y<=Math.min(WORLD_ROWS-1,y1);y++) for(let x=Math.max(0,x0);x<=Math.min(WORLD_COLS-1,x1);x++){ const v=homeBand[y*WORLD_COLS+x]; if(v===1||(orHome&&v===2)) return true; }
+  return false;
+}
+function terrainInZone(x,y){ return x>=2 && y>=2 && x<WORLD_COLS-2 && y<WORLD_ROWS-2 && !(x<=7 && y<=7) && !inHomeBand(x,y); }   // the rock around the throne stays, and the home band
 function carveNatural(g,x,y){
   if(!terrainInZone(x,y)) return;
   const t=g[y][x];
@@ -100,7 +133,7 @@ function growVaults(g,count){
       const w=randInt(3,5), h=randInt(3,4), x=randInt(4,WORLD_COLS-w-4), y=randInt(4,WORLD_ROWS-h-4);
       if(Math.abs(x-2)+Math.abs(y-2)<16) continue;
       let ok=true;
-      for(let yy=y-2;yy<=y+h+1&&ok;yy++) for(let xx=x-2;xx<=x+w+1;xx++){ const t=g[yy][xx]; if(t.type!=='rock'||t.room||t.gold||t.ore||t.gem||t.natural){ ok=false; break; } }
+      for(let yy=y-2;yy<=y+h+1&&ok;yy++) for(let xx=x-2;xx<=x+w+1;xx++){ const t=g[yy][xx]; if(t.type!=='rock'||t.room||t.gold||t.ore||t.gem||t.natural||inHomeBand(xx,yy)){ ok=false; break; } }
       if(!ok) continue;
       carveRect(g,x,y,x+w-1,y+h-1);
       const cells=[]; for(let yy=y;yy<y+h;yy++) for(let xx=x;xx<x+w;xx++) cells.push([xx,yy]);
@@ -132,14 +165,14 @@ function blobCells(x,y,size){
 // lava: like water an obstacle for walkers (only a bridge crosses it), but nobody swims and nobody bathes in it
 function growLava(g,count){
   for(let i=0;i<count;i++){
-    let x,y,tries=0; do{ x=randInt(8,WORLD_COLS-8); y=randInt(8,WORLD_ROWS-8); tries++; } while(!farFromThrone(x,y,14) && tries<60);
-    blobCells(x,y,randInt(7,16)).forEach(([cx,cy])=>{ const t=g[cy][cx]; if((t.type==='rock'||t.type==='floor') && !t.room && t.type!=='bedrock'){ t.type='water'; t.lava=true; t.natural=false; t.owned=false; t.gold=false; t.ore=false; } });
+    let x,y,tries=0; do{ x=randInt(8,WORLD_COLS-8); y=randInt(8,WORLD_ROWS-8); tries++; } while((!farFromThrone(x,y,14)||inHomeBand(x,y)) && tries<60);
+    blobCells(x,y,randInt(7,16)).forEach(([cx,cy])=>{ const t=g[cy][cx]; if(inHomeBand(cx,cy)) return; if((t.type==='rock'||t.type==='floor') && !t.room && t.type!=='bedrock'){ t.type='water'; t.lava=true; t.natural=false; t.owned=false; t.gold=false; t.ore=false; } });
   }
 }
 // crystal caves: a cavern whose walls are crystal veins (a richer kind of gold, shown in blue)
 function growCrystalCave(g,count){
   for(let i=0;i<count;i++){
-    let cx,cy,tries=0; do{ cx=randInt(10,WORLD_COLS-10); cy=randInt(10,WORLD_ROWS-10); tries++; } while(!farFromThrone(cx,cy,16) && tries<60);
+    let cx,cy,tries=0; do{ cx=randInt(10,WORLD_COLS-10); cy=randInt(10,WORLD_ROWS-10); tries++; } while((!farFromThrone(cx,cy,16)||inHomeBand(cx,cy)) && tries<60);
     const r=randInt(4,6);
     for(let y=cy-r;y<=cy+r;y++) for(let x=cx-r;x<=cx+r;x++){
       if(!terrainInZone(x,y)) continue; const d=DMath.hypot(x-cx,y-cy); if(d>r) continue;
@@ -156,7 +189,7 @@ function growRuins(g,count){
       const w=randInt(7,9), h=randInt(5,6), x=randInt(4,WORLD_COLS-w-4), y=randInt(4,WORLD_ROWS-h-4);
       if(!farFromThrone(x,y,18)) continue;
       let ok=true;
-      for(let yy=y-1;yy<=y+h&&ok;yy++) for(let xx=x-1;xx<=x+w;xx++){ const t=g[yy][xx]; if(t.type!=='rock'||t.room||t.gold||t.ore||t.gem||t.natural){ ok=false; break; } }
+      for(let yy=y-1;yy<=y+h&&ok;yy++) for(let xx=x-1;xx<=x+w;xx++){ const t=g[yy][xx]; if(t.type!=='rock'||t.room||t.gold||t.ore||t.gem||t.natural||inHomeBand(xx,yy)){ ok=false; break; } }       // (not in the home band: a ruin across it would be a way through)
       if(!ok) continue;
       for(let yy=y-1;yy<=y+h;yy++) for(let xx=x-1;xx<=x+w;xx++){
         const t=g[yy][xx], wall=(yy===y-1||yy===y+h||xx===x-1||xx===x+w);

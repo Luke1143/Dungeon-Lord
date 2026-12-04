@@ -57,7 +57,7 @@ function setupDwarfHoard(){
     const x0=randInt(10,WORLD_COLS-11), y0=randInt(2,WORLD_ROWS-9);   // 9 x 7 block
     // phases: solid rock far from everything, then solid rock anywhere, then also through caves (never water, bedrock, gems or rooms)
     const phase=attempt<300?0:(attempt<450?1:2), cx=x0+4, cy=y0+3;
-    if(!structureFits(cx,cy,4,3,phase<2?0:1)) continue;
+    if(!structureFits(cx,cy,4,3,phase<2?0:1) || homeBandTouches(x0,y0,x0+8,y0+6,true)) continue;       // (in the world, beyond the home band: terrain.js)
     if(phase===0 && (Math.abs(cx-throneAt.x)+Math.abs(cy-throneAt.y)<18 || Math.abs(cx-portal.x)+Math.abs(cy-portal.y)<7)) continue;
     spot={ cx, cy };
   }
@@ -95,7 +95,7 @@ function findStructureSpot(hx,hy,minThrone,minPortal){
   for(let attempt=0;attempt<700;attempt++){
     const cx=randInt(hx+3,WORLD_COLS-hx-4), cy=randInt(hy+2,WORLD_ROWS-hy-3);
     const phase=attempt<350?0:(attempt<550?1:2);
-    if(!structureFits(cx,cy,hx,hy,phase<2?0:1)) continue;
+    if(!structureFits(cx,cy,hx,hy,phase<2?0:1) || homeBandTouches(cx-hx-4,cy-hy-4,cx+hx+4,cy+hy+4,true)) continue;       // (with its gate's path, in the world beyond the home band)
     if(phase===0 && (Math.abs(cx-throneAt.x)+Math.abs(cy-throneAt.y)<minThrone || Math.abs(cx-portal.x)+Math.abs(cy-portal.y)<minPortal)) continue;
     return { cx, cy };
   }
@@ -356,6 +356,7 @@ function startLevelSeeded(nodeId){
     (campaign.allies||[]).forEach((a,ai)=>{ const off=[[0,0],[-1,0],[1,0],[0,-1],[0,1]][ai%5], throneTile=[throneAt.x+off[0],throneAt.y+off[1]]; const b=createBoss(a.kind, throneTile[0], throneTile[1], { faction:'evil', name:a.name, level:a.level, extraHp:40, gear:BOSS_GEAR[a.kind] }); state.creatures.push(b); logEvent(`${a.name} steht euch als Verbündeter zur Seite.`, throneAt.x, throneAt.y); }); }
   if(recipe.beasts) spawnNeutralBeasts(recipe.beasts);
   placeSites(recipe.sites);
+  homeBand=null;       // (the level is made: terrain.js)
   state.gold+=SKILLS.find(s=>s.id==='startGold').gold*skillRank('startGold');       // (it gave 150 units a point, 15,000 shown, where its text said 150: a level's whole economy is some 50 units)
   spawnDungeonLord();
   applyCarry();

@@ -121,7 +121,7 @@ const PLACES=(()=>{
   function recipe(node,typeGen,pool){
     const p=node.place||{ biome:'grassland', civ:'village', mods:[] }, forces=forcesOf(p,pool);
     let gen=addGen(typeGen||{},BIOMES[p.biome].gen);
-    if(p.vanilla) gen=Object.assign({},typeGen||{},{ rivers:[0,1], lakes:[0,0] });       // the first place: the type's map without the biome's share and little water
+    if(p.vanilla) gen=Object.assign({},typeGen||{},{ rivers:0, lakes:0 });       // the first place: the type's map without the biome's share and without water
     const keep={};
     const merge=t=>{ if(!t) return; if(t.gen) gen=addGen(gen,t.gen); Object.assign(keep,t.keep||{}); };
     merge(CIVS[p.civ]); merge(FORCES[forces]);

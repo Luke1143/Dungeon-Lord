@@ -13,6 +13,7 @@ const { open, buildScene, extendToTown, finish }=require('./lib');
     const walk=(x,y)=>{ for(let d=0;d<12;d++) for(const [dx,dy] of [[d,0],[-d,0],[0,d],[0,-d]]) if(g[y+dy]&&g[y+dy][x+dx]&&isWalkable(x+dx,y+dy)&&!tileOccupied(x+dx,y+dy,null)) return { x:x+dx, y:y+dy }; return null; };
     const put=(c,x,y)=>{ const q=walk(x,y); c.x=q.x; c.y=q.y; free(c); return c; };
     state.creatures.filter(c=>c.faction==='evil' && c.category==='beast').forEach(c=>{ c.x=at.x; c.y=at.y-1; free(c); });       // (the scene's own beasts out of the way)
+    state.creatures=state.creatures.filter(c=>c.kind!=='fly');       // (and its flies: a spider would hunt them, December 2026: with the home band two flew in the scene)
     // the spider, a little hungry, hunts a fly a few tiles off and eats it (only the spider moves here)
     const sp=put(createHorde('spider',at.x-8,at.y),at.x-8,at.y); state.creatures.push(sp);
     const fly=put(createFly(at.x-3,at.y),at.x-3,at.y); state.creatures.push(fly);

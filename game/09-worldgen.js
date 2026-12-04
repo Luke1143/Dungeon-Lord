@@ -104,7 +104,7 @@ function placeEntrance(g, minDist, maxDist, room){
     for(let y=cy;y<cy+GATE_SIZE && ok;y++){
       for(let x=cx;x<cx+GATE_SIZE;x++){
         const t=g[y][x];
-        if(t.type!=='rock' || t.gold || t.gem || t.ore || t.room){ ok=false; break; }
+        if(t.type!=='rock' || t.gold || t.gem || t.ore || t.room || inHomeBand(x,y)){ ok=false; break; }       // (the entrance lies in the home, not in the band round it)
       }
     }
     if(!ok) continue;
@@ -136,10 +136,10 @@ function placeMapBorder(g){
 // Caves come from cellular automata (organic caverns) and are joined by winding tunnels into one network, so the underground
 // has real structure to defend. Rivers and lakes cut across it: water cannot be reinforced, so a dungeon is hard to seal completely.
 let levelGen={};   // terrain parameters of the current region (see REGION_TYPES.gen), set by startLevel
-const genRange=(r,def)=>{ const v=r||def; return Array.isArray(v)?randInt(v[0],v[1]):v; };
+const genRange=(r,def)=>{ const v=r==null?def:r; return Array.isArray(v)?randInt(v[0],v[1]):v; };       // (a 0 of the place's own is none, not the default)
 function growCaveSystem(g){
   const W=WORLD_COLS, H=WORLD_ROWS;
-  const inZone=(x,y)=> x>=2 && y>=2 && x<W-2 && y<H-2 && !(x<=7 && y<=7);   // keep the rock around the throne
+  const inZone=terrainInZone;   // keep the rock around the throne and the home band (terrain.js)
   const density=levelGen.caveDensity||0.41;
   let m=Array.from({length:H},(_,y)=>Array.from({length:W},(_,x)=> inZone(x,y) && rand()<density));
   for(let it=0;it<4;it++){
@@ -181,7 +181,7 @@ function growCaveSystem(g){
 function growRivers(g,count){
   const W=WORLD_COLS, H=WORLD_ROWS;
   for(let r=0;r<count;r++){
-    // from the top or the left edge to the opposite side, wandering; never through the throne corner
+    // from the top or the left edge to the opposite side, wandering; never through the throne corner or the home band (terrain.js)
     const fromTop=rand()<0.5;
     let x=fromTop ? randInt(12,W-6) : 1, y=fromTop ? 1 : randInt(10,H-6);
     const width=rand()<0.4?2:1;
@@ -189,7 +189,7 @@ function growRivers(g,count){
       for(let w=0;w<width;w++){
         const wx=fromTop?x+w:x, wy=fromTop?y:y+w;
         if(wx<1||wy<1||wx>=W-1||wy>=H-1) continue;
-        if(wx<=6 && wy<=6) continue;
+        if((wx<=6 && wy<=6) || inHomeBand(wx,wy)) continue;
         const t=g[wy][wx];
         if(t.type==='rock'||t.type==='floor'){ if(!t.room){ t.type='water'; t.natural=false; t.owned=false; t.gold=false; t.ore=false; } }
       }
@@ -209,7 +209,7 @@ function growLake(g,x,y,size){
       if(cells.length<size && !seen.has(k) && nx>1 && ny>1 && nx<WORLD_COLS-2 && ny<WORLD_ROWS-2 && rand()<0.75){ seen.add(k); cells.push([nx,ny]); }
     });
   }
-  cells.forEach(([cx,cy])=>{ if(cx<=6&&cy<=6) return; const t=g[cy][cx]; if((t.type==='rock'||t.type==='floor') && !t.room){ t.type='water'; t.natural=false; t.owned=false; t.gold=false; t.ore=false; } });
+  cells.forEach(([cx,cy])=>{ if((cx<=6&&cy<=6) || inHomeBand(cx,cy)) return; const t=g[cy][cx]; if((t.type==='rock'||t.type==='floor') && !t.room){ t.type='water'; t.natural=false; t.owned=false; t.gold=false; t.ore=false; } });
 }
 
 function makeDefaultState(){
@@ -235,8 +235,9 @@ function makeDefaultState(){
     do{ x=randInt(0,WORLD_COLS-1); y=randInt(0,WORLD_ROWS-1); tries++; } while(!farFromStart(x,y) && tries<50);
     growOreVein(g,x,y, randInt(4,9));
   }
+  homeBand=levelGen.homeBand===0?null:makeHomeBand(areaK);       // (terrain.js)
   growTerrainLayout(g);
-  growRivers(g, scaled0(genRange(levelGen.rivers,[1,2])));
+  growRivers(g, scaled0(genRange(levelGen.rivers,0)));       // a river only where the place names one (user, December 2026: both levels played had one across the map)
   for(let i=0,n=scaled0(genRange(levelGen.lakes,[0,2]));i<n;i++){ let x,y,tries=0; do{ x=randInt(8,WORLD_COLS-4); y=randInt(8,WORLD_ROWS-4); tries++; } while(!farFromStart(x,y) && tries<50); growLake(g,x,y,randInt(8,18)); }
   for(let i=0;i<scaled(3+(levelGen.bedrock||0));i++){
     let x,y,tries=0;
@@ -263,7 +264,7 @@ function makeDefaultState(){
   placeEntrance(g, 6, Math.round(20*Math.sqrt(areaK)));
   placeEntrance(g, Math.round(30*Math.sqrt(areaK)), Math.round(72*Math.sqrt(areaK)), 'portal');
   placeMapBorder(g);
-  const mir=mirrorLevel(g); throneAt=mir.throne;
+  const mir=mirrorLevel(g); throneAt=mir.throne; mirrorHomeBand(mir.fx,mir.fy);
 
   const imps=[ createImp(mir.fx?WORLD_COLS-2:1, mir.fy?WORLD_ROWS-2:1) ];
   const st={ grid:g, imps, gold:0, eventLog:[], creatures:[], flySpawnTimer:randInt(30,60), hatcheries:{}, tickCount:0, paydayTimer:PAYDAY_INTERVAL, corpses:[], libraryBooks:{}, warlockSpawnTimer:randInt(40,70), looseItems:[], effects:[], researchExhaustedLogged:false, ore:0, iron:0, storageFilters:{}, smelters:{}, forges:{}, arenas:{}, beetleSpawnTimer:randInt(80,140), houndSpawnTimer:randInt(90,160), storageWarnings:{}, war:newWar(), rng:Math.floor(rand()*4294967296) };

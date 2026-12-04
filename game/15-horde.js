@@ -250,6 +250,7 @@ function siteSpot(w,h,taken){
     if(Math.abs(cx-throneAt.x)+Math.abs(cy-throneAt.y)<far) continue;
     if(portal&&Math.abs(cx-portal.x)+Math.abs(cy-portal.y)<10) continue;
     if(taken.some(o=>Math.abs(cx-o.x)+Math.abs(cy-o.y)<8)) continue;
+    if(homeBandTouches(x0-1,y0-1,x0+w,y0+h)) continue;       // (the home band is solid rock: terrain.js)
     let ok=true;
     for(let y=y0-1;y<=y0+h&&ok;y++) for(let x=x0-1;x<=x0+w&&ok;x++){ const t=g[y][x]; if(t.type!=='rock'&&t.type!=='bedrock'||t.reinforced||t.room||t.goodRoom||(t.type==='bedrock'&&y>=y0&&y<y0+h&&x>=x0&&x<x0+w)) ok=false; }
     if(ok) return { x0, y0, x:cx, y:cy };

@@ -90,7 +90,7 @@ function arenaBuild(setup,seedExtra){
   let st;
   withRandom(seedWord?seededRng(arenaHash(seedWord)):Math.random, ()=>{
     const m=setup.map, stage=typeof ARENA_STAGE_LIST!=='undefined'&&ARENA_STAGE_LIST.some(x=>x[0]===m.layout), layout=(m.layout==='pit'||stage)?'caverns':m.layout;
-    levelGen={ dims:m.dims, layout, rivers:[0,0], lakes:[m.water||0,m.water||0], lava:[m.lava||0,m.lava||0], crystal:[m.crystal||0,m.crystal||0], ruins:[0,0], vaults:[0,0], goldVeins:-6, oreVeins:-6, bedrock:-3 };
+    levelGen={ dims:m.dims, layout, rivers:[0,0], lakes:[m.water||0,m.water||0], lava:[m.lava||0,m.lava||0], crystal:[m.crystal||0,m.crystal||0], ruins:[0,0], vaults:[0,0], goldVeins:-6, oreVeins:-6, bedrock:-3, homeBand:0 };
     st=makeDefaultState();
     const g=st.grid;
     for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){ const t=g[y][x]; if(t.room==='throne'||t.room==='entrance'||t.room==='portal') t.room=null; }

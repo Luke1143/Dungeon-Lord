@@ -130,7 +130,7 @@ Die Kräfte des Guten bekommen eine **spielergleiche Wirtschaft**, plus die **Ka
 
 **Was es davon schon gibt** (Stand November 2026):
 - *Gelände:* Die Weltkarte hat Gelände (Gras, Wald, Hügel, Gebirge, Sumpf, Wasser); jeder Ortstyp hat `gen` für den Level-Generator (Lava, Kristall, Ruinen mit Gold und Relikt, Flüsse, Seen, Höhlendichte, Erz- und Goldadern, Grundfels, Größe, Form wie Tunnel, Hallen, Schlucht).
-- *Siedlung:* `REGION_TYPES` in `overworld.js` (Flussdorf, Handelsdorf, Farmland, Trainingslager, Zwergenschmiede, Bergwerk, Magierturm, Elfenwald, Festung, Moorsiedlung, die Pforten, die Hauptstadt) mit KI-Profil (`ai`), Bauplan der Burg (`build`), Nebenziel (`sideGoal`), Heldenpool, Boss und Aufbau-Funktion (`setup`: Alberichs Hort, Oberons Hain, Camelot, Herakles' Halle); Pforten mit zwei Wegen (`goals`: frontal oder listig).
+- *Siedlung:* `REGION_TYPES` in `overworld.js` (Weiler, Handelsdorf, Farmland, Trainingslager, Zwergenschmiede, Bergwerk, Magierturm, Elfenwald, Festung, Moorsiedlung, die Pforten, die Hauptstadt) mit KI-Profil (`ai`), Bauplan der Burg (`build`), Nebenziel (`sideGoal`), Heldenpool, Boss und Aufbau-Funktion (`setup`: Alberichs Hort, Oberons Hain, Camelot, Herakles' Halle); Pforten mit zwei Wegen (`goals`: frontal oder listig).
 - *Lage:* Der Zug der Guten kennt Alarm (Nachbarn rüsten auf, `campaign.fort`: „Die Gegner haben sich vorbereitet“), Boten, Armeen, die eine Region verstärken (`encounter`: mehr Rekruten, höhere Stufe), und Hinterhalte.
 - *Gegner-Modus:* „Wettbewerb“ ist der Standard (eigene Sicht, eigenes Gold, Späher, Banner); „Wellen“ gibt es als Merkmal (`waves`: Oberon und jede große oder riesige Streitmacht; eine Welle zieht los, sobald die Burg ein Ziel kennt und so viele Helden bereitstehen, wie der Pool für diese Welle vorsieht); „vorgebaut“ nur als Ansatz (entwickelte Regionen beginnen mit ein paar fertigen Räumen; die Pforten haben feste Aufbauten). Zwei Fraktionen gibt es noch nicht.
 - *Ziele:* `GOALS` (Portal, Boss, Gold stehlen, Wurzeln, Löwenfell, Excalibur) und `SIDE_GOALS` (Räume erobern, Helden besiegen, den Ritter, Vorrat) in `objectives.js`; ein Nebenziel je Ort, Belohnung ein Artefakt.
@@ -159,7 +159,7 @@ Die Kräfte des Guten bekommen eine **spielergleiche Wirtschaft**, plus die **Ka
 
 **Ideen: Zivilisationsstufen** (Startbauten der KI)
 - *Verlassen:* keine Burg; nur das Portal, von Resten bewacht. Ruinen, Fallen, Schätze; die Guten schicken erst später eine Expedition.
-- *Dorf:* eine kleine Burg, wenige Arbeiter, panisch (heute das Flussdorf).
+- *Dorf:* eine kleine Burg, wenige Arbeiter, panisch (heute der Weiler).
 - *Siedlung:* einige Räume fertig, eine Besatzung, die schon trainiert hat.
 - *Festung:* ein vorgebautes, verstärktes Dungeon, Veteranen mit Klasse, Stufe und Ausrüstung, eine Schatzkammer, ein Burgherr.
 - *Bergfried / Zitadelle:* mehrere Mauerringe, Torhäuser, Elite, der König; das Portal ganz innen.
@@ -290,7 +290,7 @@ Ein Ort setzt sich aus **sieben Achsen** zusammen: Biom und Biom-Modifikator pr�
 
 | Ort | Charakter | Beispiel-Nebenziel |
 |---|---|---|
-| **Flusswasser** | Startdorf. Eine Karte mit vielen Flüssen. Leichter Einstieg. | Das gesamte Dorf untergraben |
+| **Weiler** (früher Flusswasser) | Startdorf. Eine schlichte Karte ohne Wasser *(Nutzer, Dezember 2026: in beiden gespielten Leveln zog ein Fluss quer durch die Karte)*. Leichter Einstieg. | Das gesamte Dorf untergraben |
 | **Zwergberg** | Siedlung des Zwergenkönigs. Viele Tunnel und Strukturen. | Gegnerischen Thronsaal erobern und ein mächtiges Artefakt stehlen; oder die Schatzkammer des Zwergenkönigs plündern |
 | **Elfenwald** | Auf der Spielkarte von Wurzeln durchzogen. | Oberon unterwerfen und den Weltenbaum entwurzeln |
 | **... (weitere Orte)** | Je Ortstyp ein eigener Flavour. | Noch zu entwerfen |
@@ -308,7 +308,7 @@ Alle Level werden **vollständig prozedural** erzeugt. Der **Ortstyp** auf der O
 
 - Ein **Elfenwald** ist auf der Spielkarte von **Wurzeln** durchzogen.
 - Eine **Zwergenzivilisation** enthält **Zwergenbauwerke** (Tunnel, Hallen, Strukturen).
-- Ein **Flussdorf** hat viele **Flüsse**.
+- **Flüsse** gibt es nur, wo der Ort sie ankündigt: das Merkmal **Fluss**, das Biom Sumpf, die Moorsiedlung, die Hydra *(Nutzer, Dezember 2026; vorher hatten 97 % der Level einen Fluss, jetzt 12 %)*.
 
 Zwei Elfenwälder sehen also verschieden aus, fühlen sich aber gleich an. Neue Ortstypen sollen als neuer Tabelleneintrag aus Bausteinen entstehen, nicht als neuer Code.
 
@@ -547,7 +547,7 @@ Ziel: Jede Stufe ist **in sich spielbar**. Man kann nach jeder Stufe aufhören u
 
 | Bereich | Stand |
 |---|---|
-| Karte | Größe je Ortstyp S/M/L/XL (66×44 bis 104×70), je Ort 90–115 % aus dem Seed; immer mindestens 12 Goldfelder in Thronnähe; der erste Ort ist schlicht (keine Modifikatoren, Grasland, wenig Wasser); Biome, Höhlen, Flüsse, Seen, Lava, Grundfels. Nebel: Ungesehenes sieht aus wie Fels, Gold und Grundfels sind immer sichtbar, ein Diamantfeld sieht vor dem Fund wie Gold aus |
+| Karte | Größe je Ortstyp S/M/L/XL (66×44 bis 104×70), je Ort 90–115 % aus dem Seed; immer mindestens 12 Goldfelder in Thronnähe; der erste Ort ist schlicht (keine Modifikatoren, Grasland, ohne Wasser); Biome, Höhlen, Seen, Lava, Grundfels; Flüsse nur, wo der Ort sie ankündigt (Merkmal Fluss, Sumpf, Moorsiedlung). **Der Heimatgürtel** *(Nutzer, Dezember 2026: man grub schnell in eine große Höhle, die das eigene Dungeon mit dem des Gegners verband, und der Aufbau fiel weg)*: um den Thron ein Ring aus festem Fels (`HOME_BAND` in `terrain.js`, etwa 22 bis 28 Felder Weg vom Thron mal der Wurzel der Kartengröße, der innere Rand wellig). Keine Höhle, kein Tunnel, Fluss, See, keine Lava, Stätte oder Bosshalle öffnet sich darin; drinnen liegen das eigene Gebiet mit eigenen kleinen Höhlen und der Eingang, dahinter beginnt die Welt mit dem Portal. Hindurch kommt nur, wer gräbt, der Lord wie die Helden. Nebel: Ungesehenes sieht aus wie Fels, Gold und Grundfels sind immer sichtbar, ein Diamantfeld sieht vor dem Fund wie Gold aus |
 | Graben, Imps | Markieren (auch über Getarntem, ohne verräterische Lücken), Graben, Verstärken, Erobern; Höhlen spüren; Arbeit nach Punkten (Gewicht, Weg, Andrang), Dringendes zuerst; feindliche Räume werden als Ganzes erobert |
 | Räume | Thronsaal (Hort), Lager, Schlafsaal, Bibliothek, Hühnerfarm sofort; Brücke, Schmelze, Schmiede, Rüstkammer, Friedhof, Taverne (Küche, Tische), Gefängnis (Hunger, Gemüt), Trainingskammer, Wachposten, Arena, Tempel, Badehaus über Forschung; Kosten pro Feld nach der Raumliste des Nutzers. Abreißen nimmt auch Baupläne und Grabaufträge zurück |
 | Forschung | Warlocks untersuchen Dinge im Dungeon, manche Ideen brauchen mehrere Funde; was sie brauchen, verrät das Spiel nicht |

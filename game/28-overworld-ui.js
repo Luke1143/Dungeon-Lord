@@ -222,7 +222,8 @@ function owGlyph(g,type,px,py,dim){
    const col=c=>dim?'#6a6258':c;
   switch(type){
     case 'farmland': R(-6,0,12,5,col('#d8b04a')); R(-4,-3,8,4,col('#e8c860')); R(-1,-6,2,3,col('#a07a30')); break;
-    case 'village': case 'river_village': R(-6,-1,6,6,col('#e6d9bd')); R(1,0,5,5,col('#d0c3a6')); R(-7,-4,8,3,col('#7a3b1e')); R(0,-3,7,3,col('#8a4a28')); if(type==='river_village') R(-6,5,12,2,col('#4a7fb0')); break;
+    case 'village': R(-6,-1,6,6,col('#e6d9bd')); R(1,0,5,5,col('#d0c3a6')); R(-7,-4,8,3,col('#7a3b1e')); R(0,-3,7,3,col('#8a4a28')); break;
+    case 'river_village': R(-6,-1,7,6,col('#e6d9bd')); R(-7,-4,9,3,col('#7a3b1e')); R(-3,2,2,3,col('#5a3a20')); R(3,-3,5,5,col('#3f7a3a')); R(5,2,1,3,col('#4b3320')); break;       // the hamlet: one house and a tree
     case 'camp': g.fillStyle=col('#c8b070'); g.beginPath(); g.moveTo(px,py-7); g.lineTo(px+7,py+5); g.lineTo(px-7,py+5); g.closePath(); g.fill(); R(-1,0,2,5,col('#3a2a18')); R(-1,-9,2,3,col('#a02a2a')); break;
     case 'forge': R(-6,-1,12,3,col('#9aa2aa')); R(-4,2,8,3,col('#7a828a')); R(-8,-2,3,2,col('#9aa2aa')); R(-2,-7,4,5,col('#ff8a2a')); R(-1,-9,2,3,col('#ffd23f')); break;
     case 'mine': R(-5,0,10,6,col('#5a4a3a')); R(-3,2,6,4,col('#1a1208')); R(-1,-6,2,7,col('#8a5a34')); R(-6,-6,12,2,col('#c4cad1')); break;
