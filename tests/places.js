@@ -18,6 +18,15 @@ const { open, buildScene, finish }=require('./lib');
     const th=tilesOfRoom('throne')[0]; state.corpses.push({ id:999, x:th.x, y:th.y, kind:'barbarian', level:2, decayTimer:CORPSE_DECAY_TICKS, reservedBy:null });
     for(let i=0;i<160;i++) gameTick(); return { risen:state.eventLog.some(e=>/Fluch/.test(e.msg)), neutral:state.creatures.filter(c=>c.faction==='neutral').length }; });
   if(!cu.risen) fail+='cursed: no corpse rose; ';
+  // ... unless an imp carries it off in time: to the chickens (its job 'corpse'; until December 2026 the imp walked to the corpse and stood there)
+  const cf=await p.evaluate(()=>{ buildScene(); state.war.recipe.mods.push({ axis:'biomeMod', id:'cursed' }); state.allowCorpseFeeding=true;
+    const imp=state.imps[0], ix=Math.round(imp.x), iy=Math.round(imp.y); resetImp(imp);
+    const spot=[[2,0],[-2,0],[0,2],[0,-2],[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>({ x:ix+dx, y:iy+dy })).find(s=>isWalkable(s.x,s.y));
+    const co={ id:998, x:spot.x, y:spot.y, kind:'barbarian', level:2, decayTimer:CORPSE_DECAY_TICKS, reservedBy:null }; state.corpses.push(co);
+    const J=IMP_JOBS.find(j=>j.id==='corpse'), job=J.find(imp); if(job) J.start(imp,job);       // (the job itself; which work goes first is the desires' and tools/tune.js's)
+    let carried=false; for(let i=0;i<160;i++){ gameTick(); if(state.imps.some(m=>m.carryingCorpse===co)) carried=true; }
+    return { hatcheries:Object.keys(state.hatcheries).length, carried, left:state.corpses.includes(co)||state.imps.some(m=>m.carryingCorpse===co), risen:state.creatures.some(c=>c.faction==='neutral') }; });
+  if(!cf.carried||cf.left||cf.risen) fail+=`cursed: a corpse beside an imp: carried ${cf.carried}, still there ${cf.left}, risen ${cf.risen} (hatcheries ${cf.hatcheries}); `;
   // neutral beasts: an underworld's caves hold beasts that stay near home and are not the player's
   const nb=await p.evaluate(()=>{ startLevel(0); setSpeed(0); spawnNeutralBeasts({ n:[6,6], kinds:['spider','beetle','hound','lizard'] });
     const b=state.creatures.filter(c=>c.faction==='neutral'); for(let i=0;i<300;i++) gameTick();

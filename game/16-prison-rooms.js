@@ -374,20 +374,20 @@ const CARGO={
   corpse: {
     icon: ()=> CORPSE_ICON,
     label: 'Leiche',
+    // (what it carries is the corpse itself: put down again, it is the same one, of its kind and level)
     take(imp,x,y){
       const idx=state.corpses.findIndex(c=> c.x===x && c.y===y && c.reservedBy===imp.id);
       if(idx<0) return false;
-      state.corpses.splice(idx,1);
-      imp.carryingCorpse=true;
+      imp.carryingCorpse=state.corpses.splice(idx,1)[0];
       return true;
     },
     findDest(imp){
-      // with a graveyard every second corpse is buried (the dead rise from there), the rest feeds the chickens
+      // with a graveyard every second corpse is buried (the dead rise from there), the rest feeds the chickens; with only one of the two, all go there
       state.graves=state.graves||{};
       const free=graveSpots().filter(s=>!state.graves[s.x+','+s.y]);
+      const grave=()=>{ if(!free.length) return null; const set=new Set(free.map(s=>s.x+','+s.y)); return bfsFind(imp.x,imp.y,(x,y)=>set.has(x+','+y)); };
       state.burialToggle=!state.burialToggle;
-      if(free.length && state.burialToggle){ const set=new Set(free.map(s=>s.x+','+s.y)); const r=bfsFind(imp.x,imp.y,(x,y)=>set.has(x+','+y)); if(r) return r; }
-      return findAnyHatcheryTile(imp);
+      return state.burialToggle ? grave()||findAnyHatcheryTile(imp) : findAnyHatcheryTile(imp)||grave();
     },
     drop(imp,x,y){
       if(state.grid[y][x].room==='graveyard'){ state.graves[x+','+y]={ age:0 }; imp.carryingCorpse=false; logEvent('Eine Leiche wurde auf dem Friedhof bestattet.', x, y); return; }
@@ -396,10 +396,10 @@ const CARGO={
       logEvent('Eine Leiche wurde an die Hühner verfüttert - kräftiger Wachstumsschub!', x, y);
     },
     abandon(imp){
-      if(imp.carryingCorpse){
-        state.corpses.push({ id: corpseIdCounter++, x:imp.x, y:imp.y, kind:'imp', level:imp.level, decayTimer:CORPSE_DECAY_TICKS, reservedBy:null });
-        imp.carryingCorpse=false;
-      }
+      const co=imp.carryingCorpse; if(!co) return;
+      state.corpses.push(co.kind ? Object.assign(co, { x:Math.round(imp.x), y:Math.round(imp.y), reservedBy:null })
+        : { id: corpseIdCounter++, x:Math.round(imp.x), y:Math.round(imp.y), kind:'imp', level:imp.level, decayTimer:CORPSE_DECAY_TICKS, reservedBy:null });       // (a save from before: only that it carried one)
+      imp.carryingCorpse=false;
     }
   }
 };

@@ -666,10 +666,13 @@ function findFeedHatcheryJob(imp){
   return { path:res.path, feedTile:{x:trough[0], y:trough[1]} };
 }
 
+// a corpse for a hatchery or a grave (CARGO.corpse): only when there is one to take it to (else the imp picked it up, found nowhere to go and put it
+// down, again and again), and on seen ground that is not the enemy's
 function findCorpseHaulJob(imp){
   if(!state.allowCorpseFeeding) return null;
   if(!state.corpses.some(c=>!c.reservedBy)) return null;
-  const test=(x,y)=> state.corpses.some(c=>c.x===x && c.y===y && !c.reservedBy);
+  if(!Object.keys(state.hatcheries||{}).length && !graveSpots().some(s=>!(state.graves||{})[s.x+','+s.y])) return null;
+  const test=(x,y)=> !enemyGround(state.grid[y][x]) && fogSeen(state.grid[y][x]) && state.corpses.some(c=>c.x===x && c.y===y && !c.reservedBy);
   const res=bfsFind(imp.x,imp.y,test);
   if(!res) return null;
   return { path:res.path, target:res.target };
@@ -680,7 +683,7 @@ function findLooseItemJob(imp){
   const stored=(it)=> it.kind==='equipment' && (onArmoryTile(it.x,it.y) || state.grid[it.y][it.x].room==='storage' || (it.itemId==='seal_stasis' && state.grid[it.y][it.x].room==='library'));   // already put away
   // only what can be put somewhere (playtests: imps picked a sword up, found no store, dropped it and began again, for ever), on seen ground that is not the enemy's
   const hasStore=tilesOfRoom('storage').length>0||tilesOfRoom('armory').length>0, hasLib=tilesOfRoom('library').length>0;
-  const placeable=it=> it.kind==='gold' || (it.kind==='equipment'&&(hasStore||it.itemId==='seal_stasis')) || (it.kind==='book'&&hasLib);
+  const placeable=it=> (it.kind==='equipment'&&(hasStore||it.itemId==='seal_stasis')) || (it.kind==='book'&&hasLib);
   if(!state.looseItems.some(it=>!it.reservedBy && !stored(it) && canCarry(it) && placeable(it))) return null;
   const test=(x,y)=> !enemyGround(state.grid[y][x]) && fogSeen(state.grid[y][x]) && nearHome(x,y) && state.looseItems.some(it=>it.x===x && it.y===y && !it.reservedBy && !stored(it) && canCarry(it) && placeable(it));
   const res=bfsFind(imp.x,imp.y,test);

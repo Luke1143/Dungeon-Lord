@@ -3,7 +3,7 @@
 function emptyTile(){ return { type:'rock', gold:false, gem:false, gemRevealed:false, ore:false, goldPile:0, orePile:0, marked:false, fakeMarked:false, room:null, queuedRoom:null, owned:false, reinforced:false, natural:false, discovered:false, seen:false, reserved:null, lairOwner:null }; }
 
 function createImp(x,y){
-  return applySpecies({ id: impIdCounter++, x, y, state:'idle', task:null, path:[], digTile:null, wallTile:null, claimTile:null, buildTile:null, feedTile:null, corpseTile:null, itemTile:null, shelfTile:null, carryingBook:null, carryingCorpse:false, carryAmount:0, carryOre:0, carryIron:0, smelterKey:null, cargoKind:null, cargoTile:null, loiterCooldown:0, digRequired:null, digProgress:0, carrying:false, targetPile:null, targetStorage:null, waterStep:0, held:false,
+  return applySpecies({ id: impIdCounter++, x, y, state:'idle', task:null, path:[], digTile:null, wallTile:null, claimTile:null, buildTile:null, feedTile:null, corpseTile:null, shelfTile:null, carryingBook:null, carryingCorpse:false, carryAmount:0, carryOre:0, carryIron:0, smelterKey:null, cargoKind:null, cargoTile:null, loiterCooldown:0, digRequired:null, digProgress:0, carrying:false, targetPile:null, targetStorage:null, waterStep:0, held:false,
     name: IMP_NAMES[randInt(0,IMP_NAMES.length-1)], flavor: IMP_FLAVORS[randInt(0,IMP_FLAVORS.length-1)], hasteTicks:0, hasteCooldown:0, teleportCooldown:0 }, 'imp');
 }
 

@@ -21,6 +21,8 @@ function beginHaul(imp, kind, target, path){
 const IMP_DIST_W=1, IMP_CROWD_W=15, IMP_CROWD_R=4;
 // (gem, a marked diamond field: it never runs dry, so it is the lowest dig, after building and claiming (user, November 2026), but before corpses,
 // items and walls, as in the list before the weights; at 8 below the walls, autoplay found a treasury empty for 5000 ticks while the imps reinforced)
+// a corpse to a hatchery or a grave (CARGO.corpse): the corpse is the imp's until it takes it up (the reservation sweep keeps it while corpseTile is set)
+const startCorpseHaul=(imp,j)=>{ const corpse=state.corpses.find(c=>c.x===j.target.x && c.y===j.target.y && !c.reservedBy); if(!corpse) return false; corpse.reservedBy=imp.id; imp.corpseTile=j.target; beginHaul(imp,'corpse',j.target,j.path); return true; };
 const IMP_JOBS=[
   { id:'prisoner', w:80, find:imp=>findPrisonerJob(imp), at:j=>j.target, start:(imp,j)=>{ const pr=state.creatures.find(c=>carriable(c,true,true) && Math.round(c.x)===j.target.x && Math.round(c.y)===j.target.y); if(!pr) return false; pr.reservedBy=imp.id; beginHaul(imp,'prisoner',j.target,j.path); return true; } },
   { id:'gold', w:60, find:imp=>findHaulJob(imp), at:j=>j.pileTile, start:(imp,j)=>{ state.grid[j.pileTile.y][j.pileTile.x].reserved=imp.id; beginHaul(imp,'gold',j.pileTile,j.path); return true; } },
@@ -33,10 +35,12 @@ const IMP_JOBS=[
   { id:'iron', w:46, find:imp=>findIronPickupJob(imp), at:j=>j.target, start:(imp,j)=>{ imp.smelterKey=j.key; beginHaul(imp,'iron',j.target,j.path); return true; } },
   { id:'smelt', w:44, find:imp=>findSmelterSupplyJob(imp), at:j=>j.target, start:(imp,j)=>{ imp.smelterKey=j.key; beginHaul(imp,'oreToSmelter',j.target,j.path); return true; } },
   { id:'claim', w:42, find:imp=>{ const r=findClaimJob(imp); return r&&{ path:r.path, target:r.target }; }, at:j=>j.target, start:(imp,j)=>{ state.grid[j.target.y][j.target.x].reserved=imp.id; imp.task='claim'; imp.path=j.path; imp.claimTile=j.target; imp.state=imp.path.length?'walking':'claiming'; imp.digProgress=0; return true; } },
-  { id:'corpse', w:30, find:imp=>findCorpseHaulJob(imp), at:j=>j.target, start:(imp,j)=>{ const corpse=state.corpses.find(c=>c.x===j.target.x && c.y===j.target.y); if(corpse) corpse.reservedBy=imp.id; imp.task='haulCorpse'; imp.path=j.path; imp.corpseTile=j.target; imp.state=imp.path.length?'walking':'atCorpse'; imp.digProgress=0; return true; } },
-  { id:'item', w:28, find:imp=>findLooseItemJob(imp), at:j=>j.target, start:(imp,j)=>{ const item=state.looseItems.find(it=>it.x===j.target.x && it.y===j.target.y && !it.reservedBy); if(!item) return false; item.reservedBy=imp.id;
-      if(item.kind==='equipment'){ beginHaul(imp,'gear',j.target,j.path); return true; } if(item.kind==='book'){ beginHaul(imp,'book',j.target,j.path); return true; }
-      imp.task='fetchItem'; imp.path=j.path; imp.itemTile=j.target; imp.state=imp.path.length?'walking':'atItem'; imp.digProgress=0; return true; } },
+  // in a cursed land (places.js) a corpse rises as a neutral undead CURSE_RISE_TICKS after death unless it is carried off: there it goes before most
+  // work (Epsilon Goldfarm, December 2026: at the weight of an ordinary corpse 50 of 60 corpses rose, and the risen struck the Lord down)
+  { id:'corpseCursed', w:56, find:imp=>placeHas('cursed')?findCorpseHaulJob(imp):null, at:j=>j.target, start:startCorpseHaul },
+  { id:'corpse', w:30, find:imp=>findCorpseHaulJob(imp), at:j=>j.target, start:startCorpseHaul },
+  { id:'item', w:28, find:imp=>findLooseItemJob(imp), at:j=>j.target, start:(imp,j)=>{ const item=state.looseItems.find(it=>it.x===j.target.x && it.y===j.target.y && !it.reservedBy && (it.kind==='equipment'||it.kind==='book')); if(!item) return false; item.reservedBy=imp.id;
+      beginHaul(imp,item.kind==='equipment'?'gear':'book',j.target,j.path); return true; } },
   { id:'reinforce', w:22, find:imp=>findReinforceJob(imp), at:j=>j.wallTile, start:(imp,j)=>{ state.grid[j.wallTile.y][j.wallTile.x].reserved=imp.id; imp.task='reinforce'; imp.wallTile=j.wallTile; imp.path=j.path; imp.state=imp.path.length?'walking':'reinforcing'; imp.digProgress=0; return true; } },
   { id:'gem', w:32, find:imp=>findDigJob(imp,true), at:j=>j.digTile, start:(imp,j)=>{ imp.task='dig'; imp.digTile=j.digTile; imp.path=j.path; imp.state=imp.path.length?'walking':'digging'; imp.digProgress=0; return true; } }
 ];
@@ -59,7 +63,7 @@ function releaseImpTiles(imp){
 function resetImp(imp){
   releaseImpTiles(imp);
   imp.jobKind=null; imp.jobAt=null;
-  imp.state='idle'; imp.task=null; imp.path=[]; imp.digTile=null; imp.wallTile=null; imp.claimTile=null; imp.buildTile=null; imp.feedTile=null; imp.corpseTile=null; imp.itemTile=null; imp.shelfTile=null; imp.cargoKind=null; imp.cargoTile=null; imp.digRequired=null; imp.digProgress=0;
+  imp.state='idle'; imp.task=null; imp.path=[]; imp.digTile=null; imp.wallTile=null; imp.claimTile=null; imp.buildTile=null; imp.feedTile=null; imp.corpseTile=null; imp.shelfTile=null; imp.cargoKind=null; imp.cargoTile=null; imp.digRequired=null; imp.digProgress=0;
   imp.targetPile=null; imp.targetStorage=null;
 }
 
@@ -230,13 +234,9 @@ function tickImpOnce(imp){
       resetImp(imp); return;
     }
   }
-  if(imp.task==='haulCorpse' && imp.corpseTile){
+  if(imp.task==='haulTake' && imp.corpseTile){       // on its way to a corpse: it may have risen (a cursed land), rotted or been taken by the hand
     const still=state.corpses.some(c=>c.x===imp.corpseTile.x && c.y===imp.corpseTile.y && c.reservedBy===imp.id);
-    if(!still){ resetImp(imp); return; } // someone else was quicker or the corpse has rotted
-  }
-  if(imp.task==='fetchItem' && imp.itemTile){
-    const still=state.looseItems.some(it=>it.x===imp.itemTile.x && it.y===imp.itemTile.y && it.reservedBy===imp.id);
-    if(!still){ resetImp(imp); return; } // the player has picked the item up himself in the meantime
+    if(!still){ resetImp(imp); return; }
   }
 
   if(imp.state==='idle'){

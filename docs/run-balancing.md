@@ -140,3 +140,30 @@ Der Lord fällt jetzt nur noch am Thron, die Läufe enden aber genauso: Die Held
 - Das Heer zählt 1 bis 2 Kämpfer. Neun Helden kamen ohne Banner zum Thron, sie jagten.
 
 Das ist der nächste Schritt: wie die frühe Phase in Spalte 1 trägt (die Imps, das Gold, das erste Heer gegen die ersten Helden).
+
+## Spalte 1 für sich gemessen
+
+Um Spalte 1 ohne die Zufälle eines ganzen Laufs zu sehen, spielt der Rechner-Spieler alle 40 gewöhnlichen Orte der Spalte 1 der 16 Welten als einzelne Level, mit dem Fortschritt eines Laufs, der dort ankommt (`CAMPAIGN=1 POINTS=1`, 9000 Ticks): 30 gewonnen, 6 verloren, 4 offen. In den Läufen gingen 7 von 16 in Spalte 1 verloren. Ein Ort im Lauf unterscheidet sich vom einzeln gespielten nur wenig (Artefakte, Belohnungen von Ereignissen, Alarm); die Orte stehen auf der Kippe, kleine Änderungen drehen einzelne Orte in beide Richtungen.
+
+Die Angriffe der Burg schreibt der Rechner-Spieler jetzt mit dem eigenen Heer auf: `1980:10v5T` heißt, bei Tick 1980 rückten 10 Helden an, 5 eigene Kämpfer standen dagegen, und ihr Banner kam in den Thronsaal. In den verlorenen Orten traf der erste große Angriff (7 bis 12 Helden) auf 0 bis 5 Kämpfer.
+
+### Gold jenseits einer Höhle
+
+Gamma Moormarket ging verloren, weil die Kasse 4000 Ticks lang bei 4 stand: keine Bibliothek, kein Heer. Die Imps hatten die nächste Goldader hinter einer natürlichen Höhle gegraben, die breiter ist als `HOME_REACH` (3 Felder). Gold holen sie nur aus der Nähe des eigenen Gebiets (`nearHome`), und so blieb das Gold liegen, das sie selbst gegraben hatten.
+
+- **Eigenes Gold:** Gold und Erz, das die eigenen Imps graben (eine Ader, ein Diamantfeld), das ein Imp abgelegt oder die Hand hingelegt hat, gehört dem Dungeon (`t.ownPile`). Die Imps holen es von überall, wo sie es gesehen haben, außer von feindlichem Boden, als Auftrag (`goldOwn`, `oreOwn`: der Weg zählt höchstens 37 bzw. 25 Felder). Anderes Gold holen sie weiter nur in der Nähe. `tests/rooms.js` prüft es mit einer Ader am Ende eines Gangs durch eine Höhle.
+- **Spalte 1 danach:** 31 gewonnen, 7 verloren, 2 offen. Moormarket, Moorshaft, Mooracre und Goldpit sind jetzt gewonnen, Stagcastle, Stagwatch und Birchwatch verloren, Nightcross offen.
+- **Die Läufe danach** (16 Läufe, 12000 Ticks): Spalte 1 in 10 von 16 gewonnen (vorher 7), alle Läufe zusammen 11 verloren und 5 offen (vorher 13 und 3), 36 von 52 Leveln gewonnen (vorher 38 von 54). Die späteren Spalten schwanken stark: Beta, Kappa und Omikron kamen vorher bis Spalte 6 oder 7, jetzt bis Spalte 2 oder 3.
+
+### Eine Festung mit großer Streitmacht
+
+Lambda Stagcastle ist eine Festung mit der Eigenheit „große Streitmacht“ (Angriffswellen, die das Dungeon suchen, `waves` in `places.js`). Ihre erste Welle steht vom Start an (8 Helden, der Burgherr darunter): Sie greift an, sobald sie Boden des Spielers gesehen hat, hier bei Tick 660 mit 8 Helden gegen keinen Kämpfer. Der Thron fiel auf 16, der Lord bei Tick 937. Vorher war der Ort gewonnen (bei Tick 8765), damals sah die Burg den Spieler später. So ist es gewollt und auf der Weltkarte angesagt; in einem Lauf meidet der Rechner-Spieler solche Orte, er wählt den, an dem die wenigsten Helden warten.
+
+### Die Leichen der Imps
+
+Epsilon Goldfarm (verflucht) ging erst bei Tick 8489 verloren, lange nachdem keine Helden mehr kamen. Den Lord erschlugen Untote: In einem verfluchten Land steht eine Leiche nach 100 Ticks als neutraler Zombie oder Geist auf, wenn sie nicht fortgetragen ist, und greift jeden an. In Goldfarm gab es 176 Leichen; keine wurde verfüttert oder begraben, 164 standen auf, und jeder erschlagene Untote stand 100 Ticks später wieder auf.
+
+- **Der Fehler:** Die Arbeit `corpse` der Imps hatte kein Ende. Ein Imp ging zur Leiche und blieb dort stehen, bis sie verweste; sie war für ihn vorgemerkt, also stand sie nicht auf, und kein anderer holte sie. Das war so seit dem ersten Commit.
+- **Jetzt** trägt der Imp die Leiche wie jede andere Last (`beginHaul`, `CARGO.corpse`) zu einem freien Grab oder zu den Hühnern (gibt es beides, jede zweite aufs Grab), nur wenn es eines von beiden gibt, und nur von gesehenem Boden, der nicht dem Feind gehört. Abgelegt bleibt sie dieselbe Leiche (Art und Stufe). `tests/places.js` prüft es: Ein Imp trägt eine Leiche neben sich zu den Hühnern, bevor sie aufsteht; mit dem alten Code schlägt es fehl.
+- **Spalte 1 danach:** 32 gewonnen, 6 verloren, 2 offen. Goldfarm blieb verloren, jetzt schon bei Tick 4231: Von 60 Leichen wurden 3 verfüttert, 50 standen auf. Leichen tragen ist den Imps 30 wert, fast jede andere Arbeit geht vor.
+- **Verfluchte Leichen:** Die drei verfluchten Orte der Spalte 1 (Goldfarm, Nightstone, Stagham) sind genau die, die verloren gehen oder offen bleiben. In einem verfluchten Land ist eine Leiche jetzt eine eigene Arbeit der Imps (`corpseCursed`, Gewicht 56: nach dem Gold und dem Graben, vor dem Bauen).

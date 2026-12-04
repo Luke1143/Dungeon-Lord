@@ -55,7 +55,7 @@ function computeHomeDist(){
 function nearHome(x,y){ return homeDistances()[y*WORLD_COLS+x]<=HOME_REACH; }
 function sweepReservations(){
   const busy=new Map(state.imps.map(i=>[i.id,i]));
-  const uses=(i,x,y)=>[i.digTile,i.claimTile,i.buildTile,i.wallTile,i.feedTile,i.cargoTile,i.targetPile,i.corpseTile,i.itemTile].some(t=>t&&t.x===x&&t.y===y);
+  const uses=(i,x,y)=>[i.digTile,i.claimTile,i.buildTile,i.wallTile,i.feedTile,i.cargoTile,i.targetPile,i.corpseTile].some(t=>t&&t.x===x&&t.y===y);
   for(let y=0;y<WORLD_ROWS;y++) for(let x=0;x<WORLD_COLS;x++){ const t=state.grid[y][x]; if(t.reserved===null||t.reserved===undefined) continue;
     const i=busy.get(t.reserved); if(!i||i.held||!uses(i,x,y)) t.reserved=null; }
   // the same for what is not a tile (playtest run 6: a hatchery stayed reserved by an imp that was gone, and never got fed again)
