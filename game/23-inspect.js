@@ -519,6 +519,7 @@ function highlightRoomAt(t,x,y){
     else if(room && room.type==='forge'){ renderForgePanel(room); }
     else if(room && room.type==='armory'){ renderArmoryPanel(room); }
     else if(room && room.type==='guardpost'){ renderGuardPanel(room); }
+    else if(room && room.type==='hatchery'){ renderHatcheryPanel(room); }
     else { renderStoragePanel(null); }
   } else {
     selectedRoomTiles=null;

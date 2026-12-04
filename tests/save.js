@@ -27,6 +27,7 @@ const { open, buildScene, finish }=require('./lib');
     if(!roomsOk()) out.push('cached rooms differ from a fresh count');
     const refs=state.creatures.filter(c=>c.fightTarget||c.chatPartner||c.aimFor).length;
     updateFog();       // (loading lights the fog again: what is in sight now counts as seen before the comparison too)
+    const hen=Object.values(state.hatcheries)[0]; if(hen) hen.noCorpses=true; else out.push('the scene has no hatchery');       // (a room's own switch is saved with it)
     const before=JSON.parse(saveSnapshot()), stamp={ lordHp:lord&&lord.hp, lordInv:lord&&lord.inventory.length, orkHp:ork.hp, orkLevel:ork.level, orkInv:ork.inventory.length, n:state.creatures.length, imps:state.imps.length };
     await save(); const ok=await load();
     if(!ok){ out.push('load failed'); return { out }; }
@@ -68,7 +69,7 @@ const { open, buildScene, finish }=require('./lib');
         corpseIdCounter,
         libraryBooks: state.libraryBooks,
         warlockSpawnTimer: state.warlockSpawnTimer,
-        allowCorpseFeeding: state.allowCorpseFeeding,
+        allowCorpseFeeding: false,       // (the old switch for the whole dungeon: after loading each hatchery refuses corpses)
         looseItems: state.looseItems,
         researchExhaustedLogged: state.researchExhaustedLogged,
         ore: state.ore,
@@ -84,6 +85,7 @@ const { open, buildScene, finish }=require('./lib');
       if(!await load()) out.push('a save of format 1 did not load');
       else { const o4=state.creatures.find(c=>o3&&c.id===o3.id);
         if(!o4 || o4.hp!==want.hp || o4.level!==want.level || o4.inventory.length!==want.inv) out.push('format 1: the ork came back as hp '+(o4&&o4.hp)+' level '+(o4&&o4.level));
+        const hs=Object.values(state.hatcheries); if(!hs.length || hs.some(h=>!h.noCorpses)) out.push('format 1: the old corpse switch did not carry over to the hatcheries ('+hs.length+')');
         for(let i=0;i<100;i++) gameTick();
         state.creatures.forEach(c=>{ if(typeof c.hp!=='number'||Number.isNaN(c.hp)) out.push('format 1: '+c.kind+' has life '+c.hp); }); }
       return { out:[...new Set(out)], refs, size:size2, stamp };

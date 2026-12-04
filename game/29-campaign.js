@@ -356,7 +356,6 @@ function startLevelSeeded(nodeId){
     (campaign.allies||[]).forEach((a,ai)=>{ const off=[[0,0],[-1,0],[1,0],[0,-1],[0,1]][ai%5], throneTile=[throneAt.x+off[0],throneAt.y+off[1]]; const b=createBoss(a.kind, throneTile[0], throneTile[1], { faction:'evil', name:a.name, level:a.level, extraHp:40, gear:BOSS_GEAR[a.kind] }); state.creatures.push(b); logEvent(`${a.name} steht euch als Verbündeter zur Seite.`, throneAt.x, throneAt.y); }); }
   if(recipe.beasts) spawnNeutralBeasts(recipe.beasts);
   placeSites(recipe.sites);
-  state.allowCorpseFeeding=document.getElementById('corpseFeedToggle').checked;
   state.gold+=SKILLS.find(s=>s.id==='startGold').gold*skillRank('startGold');       // (it gave 150 units a point, 15,000 shown, where its text said 150: a level's whole economy is some 50 units)
   spawnDungeonLord();
   applyCarry();

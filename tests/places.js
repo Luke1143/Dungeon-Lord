@@ -14,12 +14,12 @@ const { open, buildScene, finish }=require('./lib');
     const starts=[]; world.nodes.forEach(n=>{ if(!LOCATION_TYPES[n.type].playable) return; try{ startLevel(n.id); for(let i=0;i<20;i++) gameTick(); if(!state.war.recipe) starts.push('no recipe '+n.id); }catch(e){ starts.push(n.id+': '+e.message+' @ '+(e.stack||'').split('\n').slice(1,7).join(' < ')); } });
     return { bad:bad.slice(0,5), cnt, total, starts:starts.slice(0,5) }; });
   // cursed: a corpse nobody buries rises as a neutral undead that fights
-  const cu=await p.evaluate(()=>{ buildScene(); setSpeed(0); state.war.recipe.mods.push({ axis:'biomeMod', id:'cursed' }); state.allowCorpseFeeding=false;
+  const cu=await p.evaluate(()=>{ buildScene(); setSpeed(0); state.war.recipe.mods.push({ axis:'biomeMod', id:'cursed' }); tickHatcheries(); Object.values(state.hatcheries).forEach(h=>{ h.noCorpses=true; });       // (nowhere to take it)
     const th=tilesOfRoom('throne')[0]; state.corpses.push({ id:999, x:th.x, y:th.y, kind:'barbarian', level:2, decayTimer:CORPSE_DECAY_TICKS, reservedBy:null });
     for(let i=0;i<160;i++) gameTick(); return { risen:state.eventLog.some(e=>/Fluch/.test(e.msg)), neutral:state.creatures.filter(c=>c.faction==='neutral').length }; });
   if(!cu.risen) fail+='cursed: no corpse rose; ';
   // ... unless an imp carries it off in time: to the chickens (its job 'corpse'; until December 2026 the imp walked to the corpse and stood there)
-  const cf=await p.evaluate(()=>{ buildScene(); state.war.recipe.mods.push({ axis:'biomeMod', id:'cursed' }); state.allowCorpseFeeding=true;
+  const cf=await p.evaluate(()=>{ buildScene(); state.war.recipe.mods.push({ axis:'biomeMod', id:'cursed' });
     const imp=state.imps[0], ix=Math.round(imp.x), iy=Math.round(imp.y); resetImp(imp);
     const spot=[[2,0],[-2,0],[0,2],[0,-2],[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>({ x:ix+dx, y:iy+dy })).find(s=>isWalkable(s.x,s.y));
     const co={ id:998, x:spot.x, y:spot.y, kind:'barbarian', level:2, decayTimer:CORPSE_DECAY_TICKS, reservedBy:null }; state.corpses.push(co);
@@ -27,6 +27,19 @@ const { open, buildScene, finish }=require('./lib');
     let carried=false; for(let i=0;i<160;i++){ gameTick(); if(state.imps.some(m=>m.carryingCorpse===co)) carried=true; }
     return { hatcheries:Object.keys(state.hatcheries).length, carried, left:state.corpses.includes(co)||state.imps.some(m=>m.carryingCorpse===co), risen:state.creatures.some(c=>c.faction==='neutral') }; });
   if(!cf.carried||cf.left||cf.risen) fail+=`cursed: a corpse beside an imp: carried ${cf.carried}, still there ${cf.left}, risen ${cf.risen} (hatcheries ${cf.hatcheries}); `;
+  // ... to a hatchery only if it takes corpses: the switch in its panel (until December 2026 one box for the whole dungeon under the map, and with it
+  // off the imps carried no corpse anywhere, not even to a graveyard)
+  const sw=await p.evaluate(()=>{ buildScene(); setSpeed(0); tickHatcheries(); const room=roomsOfType('hatchery')[0], a=roomAnchor(room), h=state.hatcheries[hatcheryKey(a.x,a.y)];
+    highlightRoomAt(state.grid[a.y][a.x], a.x, a.y);
+    const panel=document.getElementById('storagePanel'), box=panel.querySelector('input[type=checkbox]'), shown=!!box && !panel.hidden && box.checked;
+    if(!box) return { shown };
+    const imp=state.imps[0], ix=Math.round(imp.x), iy=Math.round(imp.y); resetImp(imp);
+    const spot=[[2,0],[-2,0],[0,2],[0,-2],[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>({ x:ix+dx, y:iy+dy })).find(s=>isWalkable(s.x,s.y));
+    state.corpses.push({ id:997, x:spot.x, y:spot.y, kind:'barbarian', level:2, decayTimer:CORPSE_DECAY_TICKS, reservedBy:null });
+    box.click(); const off=h.noCorpses===true, job=!!findCorpseHaulJob(imp);
+    box.click(); const on=!h.noCorpses, job2=!!findCorpseHaulJob(imp);
+    return { shown, off, job, on, job2, hatcheries:Object.keys(state.hatcheries).length }; });
+  if(!sw.shown||!sw.off||sw.job||!sw.on||!sw.job2) fail+=`hatchery switch: shown ${sw.shown}, off ${sw.off}, a corpse job with nowhere to go ${sw.job}, on again ${sw.on}, a job then ${sw.job2} (hatcheries ${sw.hatcheries}); `;
   // neutral beasts: an underworld's caves hold beasts that stay near home and are not the player's
   const nb=await p.evaluate(()=>{ startLevel(0); setSpeed(0); spawnNeutralBeasts({ n:[6,6], kinds:['spider','beetle','hound','lizard'] });
     const b=state.creatures.filter(c=>c.faction==='neutral'); for(let i=0;i<300;i++) gameTick();

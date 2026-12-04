@@ -266,7 +266,7 @@ function makeDefaultState(){
   const mir=mirrorLevel(g); throneAt=mir.throne;
 
   const imps=[ createImp(mir.fx?WORLD_COLS-2:1, mir.fy?WORLD_ROWS-2:1) ];
-  const st={ grid:g, imps, gold:0, eventLog:[], creatures:[], flySpawnTimer:randInt(30,60), hatcheries:{}, tickCount:0, paydayTimer:PAYDAY_INTERVAL, corpses:[], libraryBooks:{}, warlockSpawnTimer:randInt(40,70), allowCorpseFeeding:true, looseItems:[], effects:[], researchExhaustedLogged:false, ore:0, iron:0, storageFilters:{}, smelters:{}, forges:{}, arenas:{}, beetleSpawnTimer:randInt(80,140), houndSpawnTimer:randInt(90,160), storageWarnings:{}, war:newWar(), rng:Math.floor(rand()*4294967296) };
+  const st={ grid:g, imps, gold:0, eventLog:[], creatures:[], flySpawnTimer:randInt(30,60), hatcheries:{}, tickCount:0, paydayTimer:PAYDAY_INTERVAL, corpses:[], libraryBooks:{}, warlockSpawnTimer:randInt(40,70), looseItems:[], effects:[], researchExhaustedLogged:false, ore:0, iron:0, storageFilters:{}, smelters:{}, forges:{}, arenas:{}, beetleSpawnTimer:randInt(80,140), houndSpawnTimer:randInt(90,160), storageWarnings:{}, war:newWar(), rng:Math.floor(rand()*4294967296) };
   placeRelics(g, st);
   return st;
 }

@@ -744,8 +744,4 @@ document.getElementById('possessBtn').addEventListener('click', ()=>{
   updateUI();
 });
 
-document.getElementById('corpseFeedToggle').addEventListener('change', e=>{
-  state.allowCorpseFeeding=e.target.checked;
-  markDirty();
-});
 

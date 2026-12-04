@@ -387,7 +387,7 @@ const CARGO={
       const free=graveSpots().filter(s=>!state.graves[s.x+','+s.y]);
       const grave=()=>{ if(!free.length) return null; const set=new Set(free.map(s=>s.x+','+s.y)); return bfsFind(imp.x,imp.y,(x,y)=>set.has(x+','+y)); };
       state.burialToggle=!state.burialToggle;
-      return state.burialToggle ? grave()||findAnyHatcheryTile(imp) : findAnyHatcheryTile(imp)||grave();
+      return state.burialToggle ? grave()||findCorpseHatcheryTile(imp) : findCorpseHatcheryTile(imp)||grave();
     },
     drop(imp,x,y){
       if(state.grid[y][x].room==='graveyard'){ state.graves[x+','+y]={ age:0 }; imp.carryingCorpse=false; logEvent('Eine Leiche wurde auf dem Friedhof bestattet.', x, y); return; }

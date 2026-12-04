@@ -46,6 +46,8 @@ function reviveSnapshot(data){
   };
   for(const k in st) if(k!=='grid') st[k]=fix(st[k]);
   st.creatures.concat(st.imps).forEach(e=>{ e.held=false; });       // the hand is not saved: what it held is set down where it was
+  if(st.allowCorpseFeeding===false) Object.values(st.hatcheries||{}).forEach(h=>{ h.noCorpses=true; });       // (a save from before December 2026: one switch
+  delete st.allowCorpseFeeding;                                                                                // for the whole dungeon, now each hatchery's own)
   return Object.assign({ effects:[], storageWarnings:{} }, st);
 }
 async function save(){
@@ -159,10 +161,11 @@ async function load(){
       const hatcheries={};
       Object.entries(data.hatcheries||{}).forEach(([k,v])=>{
         hatcheries[k]={ feedTimer: v.feedTimer!==undefined?v.feedTimer:HATCHERY_FEED_INTERVAL, chickens: v.chickens||[], feed: v.feed||[], reservedBy:null };
+        if(data.allowCorpseFeeding===false) hatcheries[k].noCorpses=true;       // (the old switch for the whole dungeon: now each hatchery's own)
       });
       const corpses=(data.corpses||[]).map(c=>({ id:c.id, x:c.x, y:c.y, decayTimer: c.decayTimer!==undefined?c.decayTimer:CORPSE_DECAY_TICKS, reservedBy:null }));
       corpseIdCounter=data.corpseIdCounter || corpses.length;
-      state={ grid, imps, creatures, gold:data.gold||0, eventLog: data.eventLog || [], flySpawnTimer: data.flySpawnTimer || randInt(30,60), hatcheries, tickCount: data.tickCount || 0, paydayTimer: data.paydayTimer || PAYDAY_INTERVAL, corpses, libraryBooks: data.libraryBooks || {}, warlockSpawnTimer: data.warlockSpawnTimer || randInt(40,70), allowCorpseFeeding: data.allowCorpseFeeding!==undefined ? data.allowCorpseFeeding : true, looseItems: (data.looseItems||[]).map(it=>({...it, reservedBy:null})), effects:[], researchExhaustedLogged: !!data.researchExhaustedLogged, ore: data.ore||0, iron: data.iron||0, storageFilters: data.storageFilters||{}, banners: data.banners||null, kindsSeen: data.kindsSeen||{}, sites: data.sites||[], studies: data.studies||{}, taverns: data.taverns||{}, baths: data.baths||{}, prisonFed: data.prisonFed||{}, storageWarnings:{}, forges: data.forges||{}, arenas:{}, beetleSpawnTimer: data.beetleSpawnTimer||randInt(80,140), houndSpawnTimer: data.houndSpawnTimer||randInt(90,160), war: Object.assign(newWar(), data.war||{}),
+      state={ grid, imps, creatures, gold:data.gold||0, eventLog: data.eventLog || [], flySpawnTimer: data.flySpawnTimer || randInt(30,60), hatcheries, tickCount: data.tickCount || 0, paydayTimer: data.paydayTimer || PAYDAY_INTERVAL, corpses, libraryBooks: data.libraryBooks || {}, warlockSpawnTimer: data.warlockSpawnTimer || randInt(40,70), looseItems: (data.looseItems||[]).map(it=>({...it, reservedBy:null})), effects:[], researchExhaustedLogged: !!data.researchExhaustedLogged, ore: data.ore||0, iron: data.iron||0, storageFilters: data.storageFilters||{}, banners: data.banners||null, kindsSeen: data.kindsSeen||{}, sites: data.sites||[], studies: data.studies||{}, taverns: data.taverns||{}, baths: data.baths||{}, prisonFed: data.prisonFed||{}, storageWarnings:{}, forges: data.forges||{}, arenas:{}, beetleSpawnTimer: data.beetleSpawnTimer||randInt(80,140), houndSpawnTimer: data.houndSpawnTimer||randInt(90,160), war: Object.assign(newWar(), data.war||{}),
         smelters: Object.fromEntries(Object.entries(data.smelters||{}).map(([k,v])=>[k,{...v, workers:{bellows:[], anvil:[], bench:[]}}])) };
       { const th=tilesOfRoom('throne'); if(th.length) throneAt={ x:th[Math.floor(th.length/2)].x, y:th[Math.floor(th.length/2)].y }; }       // (not saved: found again from the map)
       return true;

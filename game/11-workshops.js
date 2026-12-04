@@ -669,9 +669,8 @@ function findFeedHatcheryJob(imp){
 // a corpse for a hatchery or a grave (CARGO.corpse): only when there is one to take it to (else the imp picked it up, found nowhere to go and put it
 // down, again and again), and on seen ground that is not the enemy's
 function findCorpseHaulJob(imp){
-  if(!state.allowCorpseFeeding) return null;
   if(!state.corpses.some(c=>!c.reservedBy)) return null;
-  if(!Object.keys(state.hatcheries||{}).length && !graveSpots().some(s=>!(state.graves||{})[s.x+','+s.y])) return null;
+  if(!Object.values(state.hatcheries||{}).some(takesCorpses) && !graveSpots().some(s=>!(state.graves||{})[s.x+','+s.y])) return null;       // nowhere to take it
   const test=(x,y)=> !enemyGround(state.grid[y][x]) && fogSeen(state.grid[y][x]) && state.corpses.some(c=>c.x===x && c.y===y && !c.reservedBy);
   const res=bfsFind(imp.x,imp.y,test);
   if(!res) return null;
@@ -701,8 +700,22 @@ function findFreeShelfTile(imp){
   return bfsFind(imp.x, imp.y, (x,y)=> freeSpots.has(x+','+y));
 }
 
-function findAnyHatcheryTile(imp){
-  return bfsFind(imp.x, imp.y, (x,y)=> !!state.hatcheries[hatcheryKey(x,y)]);
+// A hatchery takes corpses as feed unless the player switched it off in its panel (h.noCorpses; user, December 2026: the switch was one box
+// for the whole dungeon under the map, it belongs to the room). Without one that takes them the imps carry corpses only to a graveyard.
+const takesCorpses=h=>!!h && !h.noCorpses;
+function findCorpseHatcheryTile(imp){
+  return bfsFind(imp.x, imp.y, (x,y)=> takesCorpses(state.hatcheries[hatcheryKey(x,y)]));
+}
+function renderHatcheryPanel(room){
+  const el=document.getElementById('storagePanel'); if(!el) return;
+  const a=roomAnchor(room), h=state.hatcheries[hatcheryKey(a.x,a.y)];
+  if(!h){ renderStoragePanel(null); return; }       // (too small to breed yet: nothing to set)
+  el.hidden=false; el.innerHTML='';
+  const title=document.createElement('div'); title.className='section-title'; title.textContent='Hühnerfarm'; el.appendChild(title);
+  const row=document.createElement('label'); row.className='goodRow';
+  const cb=document.createElement('input'); cb.type='checkbox'; cb.checked=takesCorpses(h);
+  cb.addEventListener('change', ()=>{ if(cb.checked) delete h.noCorpses; else h.noCorpses=true; markDirty(); });
+  row.appendChild(cb); row.appendChild(document.createTextNode('Leichen als Futter annehmen (eine Leiche gibt drei Küken)')); el.appendChild(row);
 }
 
 function dormitoryTorchSpots(){
