@@ -9,21 +9,23 @@ function beginHaul(imp, kind, target, path){
   imp.state=path.length?'walking':'haulTake';
 }
 
-// The imps' work as a table: weight (what it is worth), the finder (nearest target and the way), where it is, and how it starts; far: a longer way
-// counts as that many tiles (TUNING.deeds[id].maxWay). IMP_FAR on the player's orders (dig, build, bridge): they beat the wall next door from
-// any distance. At a point a tile without end, a tunnel marked to a far boss, its bridge and a vein beyond the river lost for good to the next
-// wall to reinforce (Iota's dwarf gate: digging -1 with a way of 59, reinforcing 22 next door, the gate never reached; December 2026,
-// docs/run-balancing.md). The imps' own work goes by its whole way: with IMP_FAR on every job they fetched prisoners and gold from 80 tiles
-// off too, beside a waking dragon (Gamma Stonelookout: 34 imps killed one after another).
-const IMP_DIST_W=1, IMP_CROWD_W=15, IMP_CROWD_R=4, IMP_FAR=24;
+// The imps' work as a table: weight (what it is worth), the finder (nearest target and the way), where it is, and how it starts. order: an order of
+// the player (dig, build, bridge); its way counts only so far that it still scores a point above the wall next door (IMP_ORDER_FLOOR, the weight
+// of reinforcing and one; TUNING.deeds[id].maxWay): at a point a tile without end, a tunnel marked to a far boss, its bridge and a vein beyond the
+// river lost for good to the next wall to reinforce (Iota's dwarf gate: digging -1 with a way of 59, reinforcing 22 next door, the gate never
+// reached; December 2026, docs/run-balancing.md). Everything else goes first as before, near work by its way (with a cap of 24 tiles instead, an
+// order worth at least 34, the imps claimed the entrance later than before in 13 of 36 places, earlier in 9; with this rule as before). The imps'
+// own work goes by its whole way: with a cap on every job they fetched prisoners and gold from 80 tiles off too, beside a waking dragon (Gamma
+// Stonelookout: 34 imps killed one after another).
+const IMP_DIST_W=1, IMP_CROWD_W=15, IMP_CROWD_R=4;
 // (gem, a marked diamond field: it never runs dry, so it is the lowest dig, after building and claiming (user, November 2026), but before corpses,
 // items and walls, as in the list before the weights; at 8 below the walls, autoplay found a treasury empty for 5000 ticks while the imps reinforced)
 const IMP_JOBS=[
   { id:'prisoner', w:80, find:imp=>findPrisonerJob(imp), at:j=>j.target, start:(imp,j)=>{ const pr=state.creatures.find(c=>carriable(c,true,true) && Math.round(c.x)===j.target.x && Math.round(c.y)===j.target.y); if(!pr) return false; pr.reservedBy=imp.id; beginHaul(imp,'prisoner',j.target,j.path); return true; } },
   { id:'gold', w:60, find:imp=>findHaulJob(imp), at:j=>j.pileTile, start:(imp,j)=>{ state.grid[j.pileTile.y][j.pileTile.x].reserved=imp.id; beginHaul(imp,'gold',j.pileTile,j.path); return true; } },
-  { id:'dig', w:58, far:IMP_FAR, find:imp=>findDigJob(imp), at:j=>j.digTile, start:(imp,j)=>{ imp.task='dig'; imp.digTile=j.digTile; imp.path=j.path; imp.state=imp.path.length?'walking':'digging'; imp.digProgress=0; return true; } },
-  { id:'build', w:52, far:IMP_FAR, find:imp=>findBuildJob(imp), at:j=>j.target, start:(imp,j)=>{ state.grid[j.target.y][j.target.x].reserved=imp.id; imp.task='build'; imp.path=j.path; imp.buildTile=j.target; imp.state=imp.path.length?'walking':'building'; imp.digProgress=0; return true; } },
-  { id:'bridge', w:52, far:IMP_FAR, find:imp=>findBuildBridgeJob(imp), at:j=>j.target, start:(imp,j)=>{ state.grid[j.target.y][j.target.x].reserved=imp.id; imp.task='buildBridge'; imp.path=j.path; imp.buildTile=j.target; imp.state=imp.path.length?'walking':'buildingBridge'; imp.digProgress=0; return true; } },
+  { id:'dig', w:58, order:true, find:imp=>findDigJob(imp), at:j=>j.digTile, start:(imp,j)=>{ imp.task='dig'; imp.digTile=j.digTile; imp.path=j.path; imp.state=imp.path.length?'walking':'digging'; imp.digProgress=0; return true; } },
+  { id:'build', w:52, order:true, find:imp=>findBuildJob(imp), at:j=>j.target, start:(imp,j)=>{ state.grid[j.target.y][j.target.x].reserved=imp.id; imp.task='build'; imp.path=j.path; imp.buildTile=j.target; imp.state=imp.path.length?'walking':'building'; imp.digProgress=0; return true; } },
+  { id:'bridge', w:52, order:true, find:imp=>findBuildBridgeJob(imp), at:j=>j.target, start:(imp,j)=>{ state.grid[j.target.y][j.target.x].reserved=imp.id; imp.task='buildBridge'; imp.path=j.path; imp.buildTile=j.target; imp.state=imp.path.length?'walking':'buildingBridge'; imp.digProgress=0; return true; } },
   { id:'ore', w:48, find:imp=>findOreHaulJob(imp), at:j=>j.pileTile, start:(imp,j)=>{ state.grid[j.pileTile.y][j.pileTile.x].reserved=imp.id; beginHaul(imp,'ore',j.pileTile,j.path); return true; } },
   { id:'iron', w:46, find:imp=>findIronPickupJob(imp), at:j=>j.target, start:(imp,j)=>{ imp.smelterKey=j.key; beginHaul(imp,'iron',j.target,j.path); return true; } },
   { id:'smelt', w:44, find:imp=>findSmelterSupplyJob(imp), at:j=>j.target, start:(imp,j)=>{ imp.smelterKey=j.key; beginHaul(imp,'oreToSmelter',j.target,j.path); return true; } },
@@ -38,7 +40,8 @@ const IMP_JOBS=[
 // how many other imps are at this kind of work near this spot
 // the imps' work is a decision point of the desires (game/13b-desires.js): each job is a measured deed, weighed as the table says (TUNING.deeds,
 // weight w here), less its way and the imps already at that kind of work nearby (TUNING.measures.imp)
-IMP_JOBS.forEach(J=>{ if(TUNING.deeds[J.id]) throw new Error('desires: the deed id '+J.id+' is taken twice'); TUNING.deeds[J.id]=Object.assign({ need:'drive', weight:J.w, only:['imp'] }, J.far?{ maxWay:J.far }:{}); MEASURED[J.id]=J; });
+const IMP_ORDER_FLOOR=IMP_JOBS.find(J=>J.id==='reinforce').w+1;
+IMP_JOBS.forEach(J=>{ if(TUNING.deeds[J.id]) throw new Error('desires: the deed id '+J.id+' is taken twice'); TUNING.deeds[J.id]=Object.assign({ need:'drive', weight:J.w, only:['imp'] }, J.order?{ maxWay:J.w-IMP_ORDER_FLOOR }:{}); MEASURED[J.id]=J; });
 TUNING.points.imp=IMP_JOBS.map(J=>J.id);
 TUNING.measures.imp={ dist:IMP_DIST_W, crowd:IMP_CROWD_W, crowdRadius:IMP_CROWD_R, mode:'best', job:true };
 function chooseImpJob(imp){ return !!decide(imp,'imp'); }

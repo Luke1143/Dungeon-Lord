@@ -1,6 +1,6 @@
 // Hostility (game/03-combat.js): a grudge makes two of one side foes, and only while it lasts; a hunt ends with its grudge (an aim alone keeps
 // nothing alive: an ork hunted an imp through the dungeon for good); a blow in an arena duel leaves no grudge (the duel went on outside the arena),
-// a blow outside it does.
+// a blow outside it does. A foe behind a wall gets at nobody: an imp digging at the wall does not run from it.
 // Usage: NODE_PATH=$(npm root -g) node tests/hostility.js
 const { open, buildScene, finish }=require('./lib');
 (async()=>{
@@ -27,8 +27,21 @@ const { open, buildScene, finish }=require('./lib');
     if(!blow()) bad.push('no blow struck in 200 tries');
     if(!hasGrudge(b,a)) bad.push('a blow outside the arena left no grudge');
     calm();
+    // a foe behind a wall gets at nobody (canReach): Alberich in his walled hall put to flight every imp that came to dig into it, at Iota's dwarf
+    // gate for 5000 ticks. A corridor with the imp at its end, a wall, the foe walled in behind it; once the wall is dug, the foe gets at the imp
+    const g=state.grid, x0=3, y0=3;
+    for(let y=y0;y<=y0+2;y++) for(let x=x0-1;x<=x0+11;x++) Object.assign(g[y][x], { type:'rock', room:null, lava:false });
+    for(let x=x0;x<=x0+8;x++) g[y0+1][x].type='floor';
+    g[y0+1][x0+10].type='floor';
+    const imp=state.imps[0], foe=createHero('knight', x0+10, y0+1); state.creatures.push(foe);
+    Object.assign(imp, { x:x0+8, y:y0+1, path:[], state:'idle', desperate:0 });
+    if(canReach(foe, imp, 10)) bad.push('a foe behind a wall can get at an imp');
+    tickCombat(imp); if(imp.state==='fleeing') bad.push('an imp runs from a foe behind a wall');
+    g[y0+1][x0+9].type='floor';
+    if(!canReach(foe, imp, 10)) bad.push('a foe beside a dug wall cannot get at the imp');
+    state.creatures=state.creatures.filter(c=>c!==foe);
     return { bad };
   });
-  finish('hostility: grudges run out, the hunt with them; an arena duel leaves none', errs, r.bad.join('; '));
+  finish('hostility: grudges run out, the hunt with them; an arena duel leaves none; a foe behind a wall gets at nobody', errs, r.bad.join('; '));
   await browser.close();
 })();

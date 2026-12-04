@@ -66,3 +66,39 @@ Was sie zeigt:
 ## Der Rechner-Spieler reißt für eine Brücke ab
 
 Zweimal blieb die Zwergenpforte offen (Iota und Omikron, Spalte 2): Die Goldadern waren nach gut 20 Minuten leer gegraben, zwischen dem Dungeon und Alberichs Halle lag ein Fluss, die Idee der Brücke war bekannt, aber kein Gold mehr da, um sie zu bezahlen. Die Burg hatte ihre Helden längst verloren, der Spieler stand also sicher, kam aber nie hinüber. Ein Spieler reißt in so einem Fall ein Raumfeld ab (Abreißen gibt die vollen Kosten zurück) und bezahlt damit die Brücke. Das tut der Rechner-Spieler jetzt auch: Fehlt ihm das Gold für eine Brücke auf seinem Weg und ist sein Schatz 300 Ticks lang nicht gewachsen, reißt er ein Feld ab, die am wenigsten gebrauchten Räume zuerst (Arena, Training, Tempel, Friedhof, Gefängnis, Taverne, dann Bibliothek und Brutstätte), nie ein Feld mit einem Buch oder mit Hühnern. Zuerst wartete er, solange noch eine Goldader markiert war; das traf in Iota nie ein, denn die markierten Adern lagen 70 bis 85 Felder von den Imps entfernt und wurden nie gegraben (dazu der nächste Abschnitt).
+
+## Die Imps und ferne Aufträge
+
+Auch mit dem Abreißen kam die Zwergenpforte von Iota nicht weiter: Die bezahlte Brücke bauten die Imps erst nach 3000 Ticks, den Tunnel zu Alberich gruben sie nie. Die Arbeit der Imps wird gewogen (`game/17-imps.js`): ihr Wert minus ein Punkt je Feld Weg. Graben ist 58 wert, eine Wand verstärken 22. Mit 59 Feldern Weg war der Tunnel −1 wert, und eine Wand zum Verstärken findet sich immer direkt daneben. Ein ferner Auftrag des Spielers wartete so für immer.
+
+- **Erster Versuch:** Der Weg zählt bei jeder Arbeit höchstens 24 Felder. Dann holten die Imps auch Gefangene und Gold aus 80 Feldern Entfernung, und in Gamma Stonelookout tötete der schlafende Drache dort 34 Imps nacheinander.
+- **Zweiter Versuch:** höchstens 24 Felder nur bei den Aufträgen des Spielers (Graben, Bauen, Brücke); ein Auftrag ist so mindestens 34 wert. Dann eroberten die Imps den Eingang später als vorher (in 13 von 36 Orten später, in 9 früher): ein ferner Auftrag schlug nun auch das Erobern nebenan.
+- **Jetzt:** Der Weg eines Auftrags zählt nur so weit, dass er einen Punkt über dem Verstärken bleibt (`IMP_ORDER_FLOOR`: Graben höchstens 35 Felder, Bauen und Brücke 29). Ein Auftrag schlägt so aus jeder Entfernung die Wand nebenan, aber sonst nichts. Der Anfang eines Levels bleibt, wie er war (der Eingang ist im Mittel genauso früh erobert), nur der Tunnel zum Feind ist früher offen (im Mittel Tick 2490 statt 3160). `tests/desires.js` prüft es.
+
+Gemessen an 36 Orten (Welten Alpha bis Zeta, Spalten 0 bis 3, `CAMPAIGN=1`, 9000 Ticks), jede Regel mit demselben Rechner-Spieler:
+
+| Regel | gewonnen | verloren | offen | Heer am Banner (Mitte) |
+|---|---|---|---|---|
+| alt: der ganze Weg zählt | 26 | 7 | 3 | 9 |
+| höchstens 24 Felder bei Aufträgen | 24 | 7 | 5 | 9 |
+| einen Punkt über dem Verstärken | 23 | 9 | 4 | 7 |
+
+- Die alte Regel gewann in vier Messungen 25 bis 27 Orte (der Rechner-Spieler änderte sich dazwischen), die neuen Regeln 23 bis 25. Einzelne Orte kippen bei jeder Änderung: zwischen den beiden neuen Regeln 7 Orte, in beide Richtungen.
+- Ein Teil des Unterschieds ist der Rechner-Spieler: Er greift an, sobald der Tunnel offen ist und 6 Kämpfer bereitstehen. Ist der Tunnel früher offen, greift er mit kleinerem Heer an.
+- Gewählt ist die dritte Regel: Sie schließt die Lücke (ein Auftrag des Spielers wartet nie für immer) und ändert sonst am wenigsten.
+
+## Die Zwergenpforte: ein Feind hinter der Wand
+
+Mit der neuen Regel gruben die Imps bis an Alberichs Halle und flohen dann. Die Halle ist ringsum aus festen Wänden, ohne Tür. Die Prüfung „kann dieser Gegner mich erreichen?“ (`canReach`, `game/03-combat.js`), nach der Imps und furchtsame Kreaturen fliehen, zählte ein Feld neben dem Ziel auch dann, wenn es Fels war: Ein Gegner eine Wand weit weg galt als erreichbar. Jeder Imp, der an die Hallenwand kam, floh vor Alberich, 5000 Ticks lang, und die Halle wurde nie geöffnet. Ein Spieler wäre so auch nie hineingekommen. Jetzt zählt nur ein begehbares Feld neben dem Ziel; `tests/hostility.js` prüft es.
+
+Dazu drei Gewohnheiten des Rechner-Spielers:
+
+- **Wachen an der Front** sind alle Kämpfer der Gegenseite (vorher nur die Helden der Burg), also auch ein Boss hinter seiner Wand. Die Front ist das erste Feld des Wegs jenseits des eigenen Bodens oder das erste, das noch gegraben oder überbrückt werden muss. Der Banner kommt auf eigenen Boden daneben, sonst auf ein Feld daneben, auf dem ein Banner stehen darf, sonst auf das letzte solche Feld des Wegs davor.
+- **Fehlt das Gold für den Banner**, den sein bereites Heer braucht, reißt er ab wie für eine Brücke.
+- **Eine markierte Goldader** hält fernere nicht mehr zurück, wenn 600 Ticks lang kein Gold kam (die markierten Adern in Iota lagen für die Imps unerreichbar).
+
+Pforten lassen sich jetzt direkt messen: `GATES=1` spielt die Pforten und die Hauptstadt der gewählten Spalten statt der gewöhnlichen Orte, `POINTS=1` gibt dem Spieler dazu die Fertigkeitspunkte eines Laufs (einen je Spalte, in der Folge des Laufs). Die Welt Iota damit, 12000 Ticks:
+
+- **Camelot** gewonnen.
+- **Alberichs Hallen** offen, jetzt aus einem anderen Grund: Die Imps sterben in den Angriffen der Burg (anfangs 6, ab Tick 5000 nur noch einer), danach kommt kein Gold mehr, und der letzte Imp baut die bezahlte Brücke nie, weil er nahe Arbeit immer vorzieht. Die Burg ist ab Tick 5500 leer, das Heer (15 bis 18 Kämpfer) wartet. Das gehört zum nächsten Schritt: wie die Imps die Angriffe überstehen.
+- **Der Hain des Weltenbaums und die Hauptstadt** offen: Der Banner stand auf dem Boss, das Heer von 6 Kämpfern besiegte ihn in der Zeit nicht.

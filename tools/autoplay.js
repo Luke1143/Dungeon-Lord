@@ -15,7 +15,9 @@
 //   ARMY=n: fighters (no imps, flies or the Lord) before the banner goes up (default 6); TUNNEL=t: the tunnel starts at tick t at the earliest
 //   (default 2000; it waits for the first three rooms too); CALM=t: its banner at the front is taken in after t ticks with no hero near it nor at
 //   the front (default 500); ROUND=r and CONQUERED=n: the campaign's progress (default 0: the first levels);
-//   CAMPAIGN=1: both follow the place's column instead (a player who took one place a column);
+//   CAMPAIGN=1: both follow the place's column instead (a player who took one place a column), and the Lord's level with them; POINTS=1 as well:
+//   the skill points such a player has (one a column), spent as a run spends them (SKILLS, below); GATES=1: the gates and the capitals of these
+//   columns instead of the ordinary places (the computer player digs to the boss there and plants its banner on him, as in a run);
 //   DEFEND=1: it never digs to the portal nor plants its banner, it only builds and defends (how long the throne stands against the keep);
 //   TRACE=1: a line every 500 ticks for each level (WATCH=n as well: each imp's last choice of work and its way then, every n ticks); ONLY=name,name: only the places whose seed and name hold one of these. Every level plays without a browser in a page of its own, all cores at once
 //   (tools/headless.js; JOBS=n limits them); BROWSER=1 plays in Chromium, one after another.
@@ -33,6 +35,8 @@ function playLevel(cfg){
     newCampaign(cfg.seed);
     campaign.round=cfg.round;
     campaign.conquered=world.nodes.filter(n=>n.id!==cfg.node&&n.type!=='capital'&&!OW.REGION_TYPES[n.type].gate).slice(0,cfg.conquered).map(n=>n.id);
+    campaign.skills=campaign.skills||{};
+    for(let i=0;i<(cfg.points||0);i++){ const id=cfg.skills[i%cfg.skills.length]; campaign.skills[id]=(campaign.skills[id]||0)+1; }       // (spent as a run spends them)
     startLevel(cfg.node);
   }
   setSpeed(0);
@@ -179,15 +183,16 @@ function playLevel(cfg){
       site=null;
     }
   }
-  // gold: the nearest vein it sees, its tiles and the way to it (a limited number of marks at a time)
+  // gold: the nearest vein it sees, its tiles and the way to it (a limited number of marks at a time); goldRose: when the treasury last grew (seen each tick)
+  let goldPrev=0, goldRose=0;
   function gold(){
     if(marks()>=cfg.maxMarks) return;
     const vein=(x,y)=>{ const t=g[y][x]; return t.type==='rock'&&t.gold&&!t.marked&&isDiggable(t)&&!t.gem&&!(deadly.length&&nearDeadly(x,y)); };
     // the near ones first; farther, through water too, and a diamond field last, only once no vein is marked any more, as a player whose gold
     // runs out would. (It marked veins 60 to 90 tiles off while the near ones were still dug, and the imps went there, once a far order counted
-    // for them, IMP_FAR: the entrance was claimed later in 25 of 36 levels. Then it marked the diamond field as soon as every near vein was
-    // marked: in Iota's Wolftower two of four imps walked 50 tiles to it, the entrance was not claimed before the first attack, the level lost)
-    const veinMarked=anyTile(t=>t.type==='rock'&&t.gold&&!t.gem&&t.marked);
+    // for them (game/17-imps.js): the entrance was claimed later in 25 of 36 levels. Then it marked the diamond field as soon as every near vein
+    // was marked: in Iota's Wolftower two of four imps walked 50 tiles to it, the entrance was not claimed before the first attack, the level lost)
+    const veinMarked=anyTile(t=>t.type==='rock'&&t.gold&&!t.gem&&t.marked)&&state.tickCount-goldRose<600;       // (or no gold came for 600 ticks: marked veins the imps never reached held it back for good at Iota's dwarf gate)
     const r=route(vein, false, 45)||(!veinMarked&&route(vein, 'wade', 150));
     if(!r&&veinMarked) return;
     if(!r){       // no vein left in reach: a diamond field (its gold never ends; the imps work it when there is nothing else to do)
@@ -232,11 +237,12 @@ function playLevel(cfg){
   // (the way costs a point a tile, game/17-imps.js): a marked vein was no gold coming)
   const TEAR=[ 'arena', 'training', 'temple', 'graveyard', 'prison', 'tavern', 'library', 'hatchery' ];
   let brokeSince=0, torn=0, goldSeen=0;
-  function broke(r){
+  function broke(r, banner){
     const shore=p=>neighbors(p.x,p.y).some(([nx,ny])=>{ const q=g[ny][nx]; return ownFloor(q)||q.room==='bridge'||q.queuedRoom==='bridge'; });
     const water=r.find(p=>{ const t=g[p.y][p.x]; return t.type==='water'&&!t.lava&&t.room!=='bridge'&&t.queuedRoom!=='bridge'; });
     const coming=state.gold>goldSeen; goldSeen=state.gold;
-    if(!water||!shore(water)||!roomOpen('bridge')||roomCanPay(ROOM_TYPES.bridge)||coming){ brokeSince=state.tickCount; return; }
+    const bridge=water&&shore(water)&&roomOpen('bridge')&&!roomCanPay(ROOM_TYPES.bridge);
+    if(!(bridge||(banner&&state.gold<GOD_SPELLS.banner.cost))||coming){ brokeSince=state.tickCount; return; }
     if(state.tickCount-brokeSince<300) return;
     const busy=key=>state.libraryBooks[key]||(state.hatcheries[key]&&(state.hatcheries[key].chickens||[]).length);
     for(const type of TEAR){
@@ -262,26 +268,30 @@ function playLevel(cfg){
     const open=r.every(p=>{ const t=g[p.y][p.x]; return t.type==='floor'||t.room==='bridge'; });       // (the whole way dug, the water bridged: the imps can take it)
     if(open) at('tunnel_open');
     markWay(r, 80);
-    broke(r);
-    // guards of the keep stand at the front of the way (the imps flee from them, the way never opens): the army goes there first, under the banner
-    // on the last of the player's ground before them, as a player would; once the way is open the banner goes on into the portal
-    const b=state.banners&&state.banners.evil, hero=(p,d)=>state.creatures.some(c=>c.category==='hero'&&!c.unconscious&&!c.removed&&!isLaborer(c)&&Math.abs(c.x-p.x)+Math.abs(c.y-p.y)<=d);
+    // guards of the other side (the keep's heroes, a boss and his guards) stand at the front of the way and the imps flee from them, the way never
+    // opens: the army goes there first, under the banner next to them, as a player would; once the way is open the banner goes on to the target.
+    // The front is the way's first tile beyond the player's ground or the first the imps must still dig or bridge (a gate's hall wall lies beyond
+    // the enemy's ground: at Iota's dwarf gate Alberich waits behind it, and the army stands there when the imps break through)
+    const b=state.banners&&state.banners.evil, hero=(p,d)=>state.creatures.some(c=>factionOf(c)==='good'&&!c.unconscious&&!c.removed&&!isLaborer(c)&&(SPECIES[c.kind]||{}).canFight&&Math.abs(c.x-p.x)+Math.abs(c.y-p.y)<=d);
+    const dig=r.find(p=>{ const t=g[p.y][p.x]; return !(t.type==='floor'||t.room==='bridge'); });
+    const front=!bannerUp&&!open&&[r[0], dig].find(p=>p&&hero(p,6)), near=(c,d)=>Math.abs(c.x-front.x)+Math.abs(c.y-front.y)<=d;
+    const armed=fighters().length>=cfg.army, frontWanted=front&&!(b&&near(b,8));       // (a banner still near the front stays where it is)
+    broke(r, !bannerUp&&armed&&(open||frontWanted));       // (no gold for the bridge, or for the banner the ready army needs)
     // the fight at that banner over (no hero within 8 of it, and none at the front of the way, where the imps dig, for cfg.frontCalm ticks): it is taken in,
     // as a player would, and the creatures go back to their work. (It stood for good: in Goldstone every fighter stood at it for 3500 ticks after the guards
     // were dead, the warlocks too, and nobody studied the water the way crossed)
-    if(bannerUp||!b||hero(b,8)||(r.length&&hero(r[0],6))) calmSince=state.tickCount;
+    if(bannerUp||!b||hero(b,8)||(r.length&&hero(r[0],6))||front) calmSince=state.tickCount;
     else if(state.tickCount-calmSince>=cfg.frontCalm){
       godSpellSet('banner'); godCast(b.x,b.y);
       if(!(state.banners&&state.banners.evil)){ at('front_banner_in'); return; }
       godSpellSet(null);
     }
-    if(!bannerUp&&!open&&r.length){
-      const front=r[0], near=(c,d)=>Math.abs(c.x-front.x)+Math.abs(c.y-front.y)<=d;
-      const guards=hero(front,6);
-      if(guards&&!(b&&near(b,8))&&fighters().length>=cfg.army&&state.gold>=GOD_SPELLS.banner.cost){       // (a banner still near the front stays where it is)
-        const spot=neighbors(front.x,front.y).map(([x,y])=>({ x, y })).find(p=>ownFloor(g[p.y][p.x])&&spellGroundOk(p.x,p.y));
-        if(spot){ godSpellSet('banner'); godCast(spot.x,spot.y); if(state.banners&&state.banners.evil) at('front_banner'); else godSpellSet(null); }
-      }
+    if(frontWanted&&armed&&state.gold>=GOD_SPELLS.banner.cost){
+      // next to the front: the player's own ground first, else any floor the banner may stand on (neutral, or the enemy's before a hall wall),
+      // else the last such tile on the way before it
+      const by=neighbors(front.x,front.y).map(([x,y])=>({ x, y })), ok=p=>bannerTargetOk(p.x,p.y);
+      const spot=by.find(p=>ownFloor(g[p.y][p.x])&&spellGroundOk(p.x,p.y))||by.find(ok)||r.slice(0, r.indexOf(front)).reverse().find(ok);
+      if(spot){ godSpellSet('banner'); godCast(spot.x,spot.y); if(state.banners&&state.banners.evil) at('front_banner'); else godSpellSet(null); }
     }
     if(!bannerUp&&open){
       const army=fighters();
@@ -331,6 +341,7 @@ function playLevel(cfg){
       lordLog.push({ t:state.tickCount, from:lordAt?Math.abs(lordAt.x-lord.x)+Math.abs(lordAt.y-lord.y):0, foes:state.creatures.filter(o=>factionOf(o)==='good'&&!o.unconscious&&!o.removed&&near(o)).length, pool:Math.round(w.lordPool) }); }
     if(!down&&lordDown&&lordLog.length) lordLog[lordLog.length-1].rose=Math.round(w.lordPool);
     lordDown=down; lordAt=lord&&!down?{ x:lord.x, y:lord.y }:lordAt;
+    if(state.gold>goldPrev) goldRose=state.tickCount; goldPrev=state.gold;
     if(cfg.watchImps&&state.tickCount%cfg.watchImps===0) trace.push(`  t${state.tickCount} imps: `+state.imps.map(im=>{ const y=im._why, d=y&&y.deed&&y.tried.find(t=>t[0]===y.deed);       // (each imp's last choice and its way then)
       return d?`${y.deed}(${d[3]})`:im.state; }).join(' '));
     if(state.tickCount%cfg.every) continue;
@@ -415,8 +426,9 @@ async function runJob(c){
 module.exports={ job, runJob, playLevel, runMove, runFinish };
 
 // RUN=1: one run for each seed, all at once; a line for each move and the end of the run
+const SKILL_ORDER='creatureStr,creatureHp,lordHp,lordStr,lordReserve,impTempo,startGold';
 async function runMain(base, seeds, env){
-  const order=(env.SKILLS||'creatureStr,creatureHp,lordHp,lordStr,lordReserve,impTempo,startGold').split(',');
+  const order=(env.SKILLS||SKILL_ORDER).split(',');
   const cases=seeds.map(seed=>Object.assign({}, base, { seed, skills:order, maxMoves:Number(env.MOVES)||30 })), t0=Date.now();
   const runs=await runJobs(__filename,'runJob',cases), errs=[];
   const T=v=>v===undefined?'    -':String(v).padStart(5), pts=s=>Object.values(s).reduce((a,v)=>a+v,0);
@@ -448,11 +460,13 @@ if(require.main===module) (async()=>{
   const base={ maxTicks, round:num('ROUND',0), conquered:num('CONQUERED',0), army:num('ARMY',6), tunnelAt:num('TUNNEL',2000), bannerAt:num('BANNER',7000),
     maxImps:num('IMPS',6), frontCalm:num('CALM',500), maxMarks:24, every:10, trace:!!env.TRACE, watchImps:num('WATCH',0), defend:!!env.DEFEND };
   if(env.RUN){ await runMain(base, seeds, env); return; }
-  // the places: in each seed's world, the ordinary places (no gate, not the capital) of the chosen columns
+  // the places: in each seed's world, the ordinary places (no gate, not the capital) of the chosen columns; GATES=1: the gates and the capital instead
   const { browser, page }=await open();
-  const places=await page.evaluate(({ seeds, cols })=>seeds.flatMap(seed=>{ const wd=buildWorld(seed); return wd.nodes.filter(n=>cols.includes(n.col)&&n.type!=='capital'&&!OW.REGION_TYPES[n.type].gate).map(n=>({ seed, node:n.id, name:n.name, col:n.col })); }), { seeds, cols });
+  const gates=!!env.GATES;
+  const places=await page.evaluate(({ seeds, cols, gates })=>seeds.flatMap(seed=>{ const wd=buildWorld(seed); return wd.nodes.filter(n=>cols.includes(n.col)&&(n.type==='capital'||!!OW.REGION_TYPES[n.type].gate)===gates).map(n=>({ seed, node:n.id, name:n.name, col:n.col })); }), { seeds, cols, gates });
   await browser.close();
-  const cases=places.filter(pl=>!env.ONLY||env.ONLY.split(',').some(o=>(pl.seed+' '+pl.name).includes(o))).map(pl=>Object.assign({}, base, pl, env.CAMPAIGN?{ round:pl.col, conquered:pl.col }:{})), t0=Date.now();
+  const progress=pl=>env.CAMPAIGN?{ round:pl.col, conquered:pl.col, points:env.POINTS?pl.col:0, skills:(env.SKILLS||SKILL_ORDER).split(',') }:{};
+  const cases=places.filter(pl=>!env.ONLY||env.ONLY.split(',').some(o=>(pl.seed+' '+pl.name).includes(o))).map(pl=>Object.assign({}, base, pl, progress(pl))), t0=Date.now();
   const rows=await runJobs(__filename,'job',cases), errs=[];
   const T=v=>v===undefined?'    -':String(v).padStart(5);
   console.log('place                    type        ai          mods             end                  creature entrance recruit scout contact e-banner siege lord tunnel open banner army  throne attacks');

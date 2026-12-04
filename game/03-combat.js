@@ -288,12 +288,14 @@ function lineClear(x0,y0,x1,y1){
     const t=state.grid[y]&&state.grid[y][x]; if(!t || t.type==='rock' || t.type==='bedrock') return false;
   }
 }
-// can `from` walk to `to` in at most `limit` steps (flyers: always)?
+// can `from` walk to `to` in at most `limit` steps (flyers: always)? It must get onto a walkable tile next to `to`: a foe behind a wall gets at
+// nobody. (A tile next to `to` counted even when it was rock: the imps digging into Alberich's walled hall fled from him inside, at Iota's dwarf
+// gate for 5000 ticks, and the hall was never opened; December 2026)
 function canReach(from,to,limit){
   if((SPECIES[from.kind]||{}).flies || from.flying) return true;
   const seen=new Set([from.x+','+from.y]); let frontier=[[from.x,from.y]];
   for(let d=0;d<limit&&frontier.length;d++){ const next=[];
-    for(const [x,y] of frontier) for(const [nx,ny] of neighbors(x,y)){ const k=nx+','+ny; if(seen.has(k)) continue; if(Math.abs(nx-to.x)+Math.abs(ny-to.y)<=1) return true; if(!isWalkable(nx,ny)) continue; seen.add(k); next.push([nx,ny]); } frontier=next; }
+    for(const [x,y] of frontier) for(const [nx,ny] of neighbors(x,y)){ const k=nx+','+ny; if(seen.has(k)||!isWalkable(nx,ny)) continue; if(Math.abs(nx-to.x)+Math.abs(ny-to.y)<=1) return true; seen.add(k); next.push([nx,ny]); } frontier=next; }
   return Math.abs(from.x-to.x)+Math.abs(from.y-to.y)<=1;
 }
 function tickCombat(c){
