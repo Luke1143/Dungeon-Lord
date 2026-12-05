@@ -97,3 +97,26 @@ Die Art ergibt sich aus der **Kopfform** der Waffe (die Teile sind schon da), ni
    - Aus den drei Stilen werden so die Rollen der Klassen (`docs/klassen.md`): Krieger und Barbar vorne, Schurke und Jäger als Assassinen, Priester und Mönch als Unterstützer.
 3. **Die Flucht zur Hilfe:** Ein Imp, der ruft, flieht zu dem, der antwortet, statt nur weg.
 4. **Messen** mit dem Computer-Spieler (tote Imps, Ausgang der Level) und mit den Zahlen einstellen.
+
+**Stand am 5.12.2026: Schritt 1 ist im Spiel.**
+- **Der Hilferuf** (`helpCall`, `pickFightTarget` in `game/03-combat.js`, die Zahlen in `TUNING.help`):
+  - Wer getroffen wird (auch bei einem Fehlschlag) oder flieht, ruft. Über ihm steht kurz 🆘.
+  - Seine Seite hört den Ruf 12 Felder weit, 40 Ticks lang. Der Ruf wird mit dem Level gespeichert.
+  - Kämpfer gehen für den Angreifer eines Rufenden 12 Felder weiter als für ihren nächsten Gegner, Unterstützer 6, Assassinen gar nicht.
+  - Höchstens drei nehmen denselben Angreifer, die anderen bleiben bei ihren Gegnern.
+  - **Ein Held antwortet so stark, wie seine Burg koordiniert ist.** Die Persönlichkeiten der Burg in `keep.js` hatten die Zahl `coordination` schon, nur las sie bisher niemand: das panische Dorf 0,15, das vorsichtige 0,5, das gedrillte Lager 0,9.
+- **Gemessen** (36 Orte von Alpha bis Zeta; Sieg, Niederlage, Zeitablauf; tote Imps):
+
+  | | Angriff | Verteidigung |
+  |---|---|---|
+  | ohne Ruf | 27-7-2, 120 | 21-5-10, 136 |
+  | Helden antworten voll | 24-8-4, 111 | 17-8-11, 141 |
+  | Helden antworten nicht | 27-6-3, 118 | 16-6-14, 145 |
+  | **Helden nach Koordination** (im Spiel) | **27-7-2, 112** | **19-7-10, 121** |
+
+  - Antworteten die Helden voll, fielen die Helden vorsichtiger Burgen gemeinsam über den Lord her. Drei Orte gingen in beiden Spielweisen verloren.
+  - Ein einzelner Ort kippt bei jeder kleinen Änderung. In Gamma Stonelookout zum Beispiel fallen bei Tick 989 drei Helden über den Lord her, der allein am Thron steht. Keiner von ihnen hat einen Ruf gehört. Das ist die frühe Phase (2.3g), nicht der Ruf.
+- **Was der Ruf für die Imps tut: wenig.** Eine Sonde hat den Moment vor jedem Imp-Tod festgehalten (109 Tode, Angriff, Helden voll):
+  - 93 Imps waren auf der Flucht, meist vor einem Barbaren, Dieb oder einer Kitsune.
+  - Bei 91 stand kein freier eigener Kämpfer in 12 Feldern: 42 Mal war gar keiner da, sonst kämpften alle schon selbst.
+  - Der Ruf findet dann niemanden, der kommen kann. Schritt 2 muss also Kämpfer dorthin bringen, wo die Imps arbeiten, oder die Jäger aufhalten, bevor sie die Imps erreichen.

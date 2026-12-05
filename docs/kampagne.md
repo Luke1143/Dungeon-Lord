@@ -1,6 +1,10 @@
 # Persistente Kampagne: Wildnis, Gefolge und Reserve — Entwurf zum Besprechen
 
-**Stand:** Vorschlag vom 5.12.2026 auf die Gedanken des Nutzers hin, gegen das Spiel geprüft und mit dem Computer-Spieler gemessen. **Noch nicht im Spiel.**
+**Stand:** Vorschlag vom 5.12.2026 auf die Gedanken des Nutzers hin, gegen das Spiel geprüft und mit dem Computer-Spieler gemessen. Der Nutzer hat am selben Tag geantwortet (Abschnitt „Deine Antworten“):
+- Die Wildnis (Schritt 1) ist entschieden.
+- Gefolge und Reserve sind noch offen; zwei Wege stehen zur Wahl.
+
+**Noch nicht im Spiel.**
 Er arbeitet die Notiz „Kreaturen bleiben im Eroberungsmodus von Level zu Level“ in `docs/design.md` aus.
 
 ## Deine Gedanken
@@ -21,7 +25,7 @@ Er arbeitet die Notiz „Kreaturen bleiben im Eroberungsmodus von Level zu Level
 - **Drei Wege ins Level:**
   - **Gelockt:** Ein Köder holt wilde Kreaturen aus der Region, in der das Level spielt.
   - **Gefolgt:** Die besten Imps und Kreaturen gehen mit dem Lord ins nächste Level. Wie viele, ist eine Fertigkeit.
-  - **Gerufen:** Der Lord ruft Kreaturen aus seinen eroberten Regionen, seine Veteranen und die Wilden, die dort noch leben. Das ist die Verstärkung aus anderen Regionen.
+  - ~~**Gerufen**~~ *(verworfen, Frage 5)*: Statt eines Rufs ziehen Kreaturen früherer Level von selbst nach, wenn das neue Dungeon ihnen gefällt (Abschnitt „Die Reserve: zwei Wege, noch offen“).
 - **Ein Tor für alle:**
   - Eine Kreatur kommt nur in ein Dungeon, das ihr bietet, was sie sucht (ihren Köder).
   - Sie kommt nur, solange dort Platz ist. Das sind die Obergrenzen der Köder, wie heute.
@@ -101,16 +105,11 @@ Was daraus folgt:
 - **Die Köder bleiben, wie sie sind.** Ihre Obergrenze sagt weiter, wie viele das Dungeon halten kann. Neu ist nur: Ist die Wildnis einer Art leer, kommt keine mehr.
 - **Dunkler Priester und Dunkler Ritter** verlassen die Tabelle, sobald sie korrumpierte Helden werden. Der Warlock wird dann zum Dunkelelf (`docs/vorlieben.md`, entschieden).
 
-**Was der Spieler sieht** (das Experiment):
+**Was der Spieler sieht** *(entschieden am 5.12.2026: Das Spiel verrät nicht, wer wo lebt)*:
 
-- **Vor dem Level:**
-  - Das Biom verrät die Richtung, etwa „Wald: Hier leben viele Bestien.“
-  - Die Spionin aus den Ereignissen könnte zusätzlich die ganze Wildnis einer Region verraten.
-- **Im Level:** Er baut einen Köder und sieht, wer kommt. Drei Nachrichten erklären es:
-  - „Eure Arena ruft vergeblich: In dieser Gegend leben keine Orks.“ (Der Köder steht, aber die Wildnis hatte nie welche.)
-  - „Der letzte Ork dieser Gegend ist zu euch gekommen.“ (Die Wildnis einer Art ist leer.)
-  - „Die Wildnis von Grünfurt ist erschöpft: Alle Kreaturen, die hier lebten, dienen euch.“ (Deine Nachricht. Dazu kommt der Hinweis, dass der Lord Verstärkung rufen kann, Abschnitt 4.)
-- **Danach** zeigt die Weltkarte, was er über eine Region weiß, etwa „Orks: 2 von 3 rekrutiert“ oder „Spinnen: keine“.
+- **Herausfinden gehört zum Spiel.** Weder das Biom noch eine Nachricht sagt, wer in einer Region lebt oder nicht lebt. Der Spieler baut einen Köder und sieht, wer kommt. So lernt er, welche Kreaturen wo zu finden sind.
+- **Eine einzige Nachricht**, wenn alle geködert sind: „Die Wildnis von Grünfurt ist erschöpft: Alle Kreaturen, die hier lebten, dienen euch.“
+- **Die Weltkarte** zeigt nur, was der Spieler selbst aus einer Region geholt hat, etwa „von hier: 2 Orks, 1 Spinne“. Was dort noch lebt, zeigt sie nie.
 
 ### 2. Das Gefolge: Die Besten gehen mit
 
@@ -135,11 +134,17 @@ Was daraus folgt:
 
 ### 3. Die Reserve: die Besatzung der eroberten Regionen
 
+*(Erster Entwurf. Deine Antwort 4 macht daraus eine Reserve, die im Dungeon lebt und wandert, siehe „Die Reserve: zwei Wege, noch offen“.)*
+
 - Wer nach dem Sieg **nicht im Gefolge** ist, bleibt in der eroberten Region, als ihre **Besatzung**.
 - Auf der Weltkarte steht, wer wo wartet.
 - Solange sie wartet, altert die Besatzung nicht, hungert nicht und will keinen Lohn, wie in der Stase.
 
-### 4. Der Ruf: Verstärkung aus anderen Regionen
+### 4. Der Ruf: Verstärkung aus anderen Regionen *(verworfen am 5.12.2026)*
+
+> Der Nutzer: „Das ist mir zu einfach, weil es ein ‚Ich bekomme Macht‘-Knopf ist, der andere Spielmechaniken trivialisiert, ohne Spielspaß.“
+> An seine Stelle tritt das Nachziehen (Abschnitt „Die Reserve: zwei Wege, noch offen“). Der Entwurf bleibt hier stehen, damit man sieht, was verworfen wurde.
+
 
 - **Der Lord kann im Level rufen.** Das ist ein Zauber wie das Banner und kostet Gold. Er wählt aus einer Liste:
   - **Veteranen aus der Reserve,** mit Stufe, Ausrüstung und Namen;
@@ -172,7 +177,7 @@ Was daraus folgt:
   - Beim Start kommt nur das Gefolge, und das ist klein.
   - Alle anderen kommen einzeln, mit Abstand, und erst, wenn ihr Köder steht.
 - **Rebellion, bevor Taverne oder Arena stehen:**
-  - Ein Gerufener kommt nur zu seinem Köder.
+  - Ein Nachziehender kommt nur zu seinem Köder.
   - Nach der Regel der Vorlieben gefällt der Köder-Raum seiner Art (`docs/vorlieben.md`: mindestens der Wohlfühlwert 0).
   - Ein Ork ohne Arena kommt gar nicht erst.
 - **Neu dazu: Verluste zählen.**
@@ -197,20 +202,86 @@ Jeder Schritt wird mit dem Computer-Spieler gemessen.
 
 1. **Die Wildnis:**
    - die Tabelle, das Würfeln, die Köder ziehen daraus;
-   - die drei Nachrichten, die Anzeige im Level und auf der Karte.
+   - die Nachricht „Die Wildnis ist erschöpft“, die Weltkarte mit dem, was der Spieler von dort geholt hat.
    - Messen: Gewinnt der Computer-Spieler noch so oft? Wie groß wird sein Heer? Danach die Zahlen einstellen.
    - Ist die Wildnis früh leer, braucht der Computer-Spieler vielleicht schon den Ruf aus Schritt 3.
 2. **Das Gefolge:**
    - die Auswahl nach dem Sieg, der Start am Thron, die Fertigkeit.
    - Messen mit ganzen Läufen: die frühe Phase, Hunger und Unmut am Anfang.
-3. **Reserve und Ruf:**
-   - die Besatzung, der Zauber, die Liste, Reise und Preis, die Weltkarte.
+3. **Die Reserve** *(noch offen, siehe „Die Reserve: zwei Wege“; der Ruf ist verworfen)*:
+   - Weg B zuerst: Wer nicht folgt, wird ein wandernder Veteran und zieht unter den drei Bedingungen nach.
+   - Danach Weg A: das lebende Dungeon, die Laune ohne Lord.
    - Messen: Wird der Lauf zu leicht?
 4. **Später:**
    - Die Besatzung verteidigt ihre Region gegen die Heere der Guten.
    - Ein Bestiarium merkt sich über Läufe hinweg, welcher Köder welche Art lockt. Das ist nur Wissen, keine Stärke.
 
-## Fragen an dich
+## Deine Antworten (5.12.2026)
+
+1. **Endliche Köder:** ja.
+2. **Die Zahlen der Wildnis** als Startpunkt: ja.
+3. **Gefolge:** unsicher. Erst einmal so, aber darauf aufbauen und testen.
+   - Deine Idee: Das Gefolge könnte ein Wert der **Spezialisierung** sein. Spezialisiert sich der Spieler auf Untote, Bestien oder die Horde?
+   - Vielleicht sind die legendären Einheiten an den Gipfel einer Spezialisierung gebunden.
+4. **Reserve:** ja. Wer nicht folgt, bleibt zurück und **lebt im Dungeon, das der Spieler gebaut hat.**
+   - Vielleicht greifen die Guten diese Welten an und wollen besetzte Regionen zurückerobern.
+   - Vielleicht wandern Kreaturen von selbst in andere Dungeons, die ihnen besser gefallen: Die böse Horde ist nicht diszipliniert.
+5. **Der Ruf:** nein. Zu einfach, ein Knopf für Macht, der andere Mechaniken trivial macht.
+6. **Veteranen von selbst:** eher nein. Dazu deine Idee: Kreaturen ziehen nach, wenn alle Wilden ihrer Art in der Region geködert sind und mindestens zwei weitere Bedingungen gelten. Eine riesige Reserve darf kein automatischer Sieg sein, sie muss sich geschmeidig ins Spiel fügen.
+
+Noch keine endgültige Entscheidung über die Reserve. Beide Wege im nächsten Abschnitt findest du reizvoll.
+
+## Die Reserve: zwei Wege, noch offen
+
+**Weg A, die lebende Reserve:**
+- Wer nicht folgt, bleibt im Dungeon seiner eroberten Region und lebt dort.
+- Er zieht nach, wenn die Wildnis seiner Art im neuen Level erschöpft ist und weitere Bedingungen gelten.
+- Die Guten greifen besetzte Regionen an.
+- Kreaturen wandern in Dungeons, die ihnen besser gefallen.
+
+**Weg B, zurück in die Wildnis** (einfacher):
+- Ein Wert (Stufe oder Fertigkeit) sagt, wie viele Kreaturen mitkommen.
+- Der Rest geht zurück in die Wildnis und kann wieder geködert werden, mit Ausrüstung, Klasse und Stufe.
+- Die Entdeckung, dass Kreaturen aus früheren Leveln wieder zur Hilfe kommen, könnte das Schöne daran sein.
+- Ein Spieler kann sagen: „Ich gehe nur auf Orks.“ Er rollt langsam an, weil die Horde nach und nach eintrifft, wenn sein Dungeon für sie attraktiver wird.
+
+### Vorschlag: Die Horde wandert (A und B in einem)
+
+Die Reserve ist kein Lager, aus dem der Spieler schöpft. Sie ist eine Bevölkerung, die lebt und wandert.
+
+- **Wer nicht folgt, bleibt zurück**, mit Namen, Stufe, Klasse und Ausrüstung. Er lebt im Dungeon seiner eroberten Region (A).
+- **Die Horde ist nicht diszipliniert.**
+  - Ohne Lord sinkt ihre Laune dort langsam: kein Lohn, keine Ordnung.
+  - Wem es nicht mehr gefällt, der verlässt das Dungeon und ist wieder ein Wilder (B).
+  - So schrumpft eine große Reserve von selbst, wenn niemand sich um sie kümmert.
+- **Sie zieht in ein neues Dungeon nach**, wenn drei Dinge zusammenkommen:
+  1. Die Wildnis ihrer Art in der Region des neuen Levels ist erschöpft. Erst wird vor Ort extrahiert (deine Bedingung).
+  2. Das neue Dungeon gefällt ihr besser als ihr jetziges (die Vorlieben, `docs/vorlieben.md`). Wer ein gutes Dungeon für Orks baut, bekommt seine Ork-Veteranen zurück. Das ist dein „Ich gehe nur auf Orks“, das langsam ins Rollen kommt.
+  3. Es ist Platz: die Obergrenzen der Köder, wie heute.
+  - Dazu vielleicht der Weg: Aus fernen Regionen dauert er länger.
+- **Die Entdeckung:**
+  - Eines Tages steht am Eingang ein Ork mit Namen, auf Stufe 4, mit dem Schwert aus dem dritten Level.
+  - Niemand hat ihn gerufen. Er kam, weil das Dungeon ihm gefällt.
+- **Die Guten greifen besetzte Regionen an**, um sie zurückzuerobern.
+  - Wer dort lebt, verteidigt sie.
+  - Fällt eine Region, sterben ihre Kreaturen oder fliehen in die Wildnis.
+- **Warum das kein „Ich gewinne“-Knopf ist:**
+  - Der Spieler kann nichts abrufen. Er kann nur Dungeons bauen, die gefallen, und Regionen halten.
+  - Veteranen kommen spät im Level, erst nach der Wildnis, einzeln und nur so viele, wie Platz ist.
+  - Eine große Reserve ist verteilt, wandert ab und muss verteidigt werden.
+- **Bauen in Schritten:**
+  - Weg B ist der Kern davon: Wer nicht folgt, wird ein wandernder Veteran.
+  - Ich würde mit B anfangen und A darauf aufbauen: das lebende Dungeon, die Laune ohne Lord, die Angriffe auf besetzte Regionen.
+  - Schritt 1 (die Wildnis) braucht keine der beiden Entscheidungen.
+
+### Spezialisierung (deine Idee zu Frage 3)
+
+- Das Gefolge könnte an eine Spezialisierung gebunden sein: Untote, Bestien oder Horde. Wer sich spezialisiert, nimmt von dieser Gruppe mehr mit.
+- Am Gipfel jeder Spezialisierung könnte eine legendäre Einheit stehen, etwa der Lich bei den Untoten und der Drache bei den Bestien. Für die Horde ist das noch offen.
+  - Das passt zu „ein Lich je Dungeon“ (`docs/klassen.md`, 11.15).
+- Offen, bis Gefolge und Reserve stehen. Erst messen (deine Antwort 3).
+
+## Fragen an dich *(beantwortet am 5.12.2026, siehe „Deine Antworten“)*
 
 1. **Endliche Köder:** Locken die Köder nur noch aus der Wildnis der Region, ohne endlosen Nachschub? *Empfehlung: ja. Untote aus Leichen und Gräbern und bekehrte Gefangene kommen weiter wie heute.*
 2. **Die Zahlen der Wildnis** (Tabelle in Abschnitt 1) als Startpunkt? *Empfehlung: ja, eingestellt wird nach der Messung in Schritt 1.*
