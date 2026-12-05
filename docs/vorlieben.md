@@ -171,7 +171,7 @@ Vorschlag:
 
 ## Fähigkeiten (Aktiv und Passiv)
 
-**Das Ziel** *(Nutzer, Dezember 2026, wie Leitlinie 1 in `docs/klassen.md`)*: Jede Spezies hat **eine angeborene aktive und eine angeborene passive Fähigkeit**. Was eine Kreatur darüber hinaus lernen kann, hängt von **ihrer Klasse und ihrem WIS-Wert** ab. Das legen wir mit dem Klassensystem fest (`docs/klassen.md`; die Notizen des Nutzers dazu folgen).
+**Das Ziel** *(Nutzer, Dezember 2026, wie Leitlinie 3 in `docs/klassen.md`)*: Jede Spezies hat **eine angeborene aktive und eine angeborene passive Fähigkeit**. Was eine Kreatur darüber hinaus lernen kann, hängt von **ihrer Klasse und ihrem WIS-Wert** ab. Das legen wir mit dem Klassensystem fest (`docs/klassen.md`; die Notizen des Nutzers dazu folgen).
 
 **Im Spiel** gilt heute noch die alte Regel aus `docs/faehigkeiten.md`. Jede Art lernt zwei aktive Fähigkeiten, eine auf Stufe 5 und eine auf Stufe 10. Dazu hat sie einen Passiv-Text, der oft nur Text ist und keine Regel. Für deine Seite:
 
