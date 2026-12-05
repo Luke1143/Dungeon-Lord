@@ -76,6 +76,11 @@ const TUNING={
   // chat they tell each other). Food, beds and the deeds of rooms count only known rooms; who needs a room it knows of none goes exploring.
   // Imps know the whole dungeon (they work the player's marks), heroes have their own ways. on:false: everyone knows every room (as before).
   memory:{ on:true, radius:10, every:5, share:true, explore:15 },       // food: the weight less a point a tile of way
+  // what an imp fled from (tickCombat, game/03-combat.js): a deed whose target lies within `radius` tiles of the spot, or whose way steps that
+  // near and nearer than the imp stands, scores `weight` less until the scare is `ticks` old (other work goes first; with none, it goes all the
+  // same); an imp keeps the last `keep` of them. (Zeta Bearfarm, December 2026: the imps fled from the risen dead and went straight back to the
+  // same work, again and again, a few ticks apart, until the dead caught them)
+  danger:{ radius:6, ticks:100, keep:3, weight:100 },
   kinds:{},       // e.g. ork:{ deeds:{ arena:1.5 }, needs:{ hunger:{ curve:[...] } } }: a factor on a deed's weight, a curve of its own
 };
 // the urgency of a need for a creature: its value through the curve (no value, e.g. one who never eats: no urgency)
@@ -130,8 +135,9 @@ function decideBest(c,pointId,M){
     const D=MEASURED[id], found=D.find(c); if(!found) continue;
     const at=D.at ? D.at(found) : (found.target || found.path[found.path.length-1] || { x:c.x, y:c.y }); if(!at) continue;
     const way=found.path?found.path.length:0, crowd=M.crowd?crowdAt(c,id,at,M.crowdRadius):0;
-    const far=TUNING.deeds[id].maxWay, score=base-M.dist*(far!==undefined?Math.min(way,far):way)-M.crowd*crowd;       // (a deed's maxWay: a longer way counts no more; the player's orders to the imps, IMP_ORDER_FLOOR)
-    tried.push([id,Math.round(score*100)/100,'-',way,crowd]);
+    const fear=M.danger && scaredOf(c,at,found.path) ? TUNING.danger.weight : 0;       // it fled from there a moment ago
+    const far=TUNING.deeds[id].maxWay, score=base-M.dist*(far!==undefined?Math.min(way,far):way)-M.crowd*crowd-fear;       // (a deed's maxWay: a longer way counts no more; the player's orders to the imps, IMP_ORDER_FLOOR)
+    tried.push([id,Math.round(score*100)/100,'-',way,crowd,fear>0]);
     if(score>bestScore){ bestScore=score; best={ id, found, at, k:tried.length-1 }; }
   }
   if(!best || !MEASURED[best.id].start(c,best.found)){ if(tried.length) c._why={ tick:state.tickCount, point:pointId, deed:null, tried }; return null; }
@@ -171,6 +177,26 @@ Object.assign(MEASURED,{
 });
 function beginEating(c,path,tile,kind){ c.state='seekingFood'; c.path=path; c.foodTile={ x:tile.x, y:tile.y }; c.foodKind=kind; if(!c.path.length){ c.state='eating'; c.eatProgress=0; } return true; }
 // ===== Perception and memory =====
+// The scares (TUNING.danger): where a creature that does not fight fled from a foe, with the tick. Only a measure with `danger` reads them (the imps).
+function rememberScare(c,foe){
+  const D=TUNING.danger, now=state.tickCount, S=c.scares||(c.scares=[]), x=Math.round(foe.x), y=Math.round(foe.y);
+  for(let i=S.length-1;i>=0;i--) if(now-S[i].t>D.ticks) S.splice(i,1);       // the faded ones go
+  const near=S.find(s=>Math.abs(s.x-x)+Math.abs(s.y-y)<=3);
+  if(near){ near.x=x; near.y=y; near.t=now; return; }
+  S.push({ x, y, t:now }); if(S.length>D.keep) S.shift();
+}
+// a fresh scare near the target, or on the way a step into its radius nearer than the creature stands now (a way that leads off is no fear)
+function scaredOf(c,at,path){
+  const S=c.scares; if(!S || !S.length) return false;
+  const D=TUNING.danger, now=state.tickCount, r=D.radius;
+  for(const s of S){
+    if(now-s.t>D.ticks) continue;
+    const here=Math.abs(c.x-s.x)+Math.abs(c.y-s.y);
+    if(Math.abs(at.x-s.x)+Math.abs(at.y-s.y)<=r) return true;
+    if(path) for(const p of path){ const k=Math.abs(p.x-s.x)+Math.abs(p.y-s.y); if(k<=r && k<here) return true; }
+  }
+  return false;
+}
 // A room is known by its first tile (its top left), the type with it: c.mem.rooms["x,y"]=type (saved with the creature).
 const roomKeyOf=room=>room.tiles[0].x+','+room.tiles[0].y;
 const remembers=c=> TUNING.memory.on && c.kind!=='imp' && c.faction==='evil' && c.category!=='hero';
@@ -303,5 +329,5 @@ function memoryLine(c){
 function whyLine(c){
   const w=c._why; if(!w || state.tickCount-w.tick>200) return '';
   // (translated piece by piece: the whole line fits no pattern of the dictionary)
-  return Tr('Abwägung')+': '+w.tried.map(([id,s,r,way,crowd])=>Tr(DEED_LABELS[id]||id)+' '+s+(way!==undefined?' ('+Tr('Weg')+' '+way+(crowd?', '+crowd+' '+Tr('dort'):'')+')':'')+(r==='done'?' ✓':r==='unknown'?' ('+Tr('kein Raum bekannt')+')':'')).join(' · ');
+  return Tr('Abwägung')+': '+w.tried.map(([id,s,r,way,crowd,fear])=>Tr(DEED_LABELS[id]||id)+' '+s+(way!==undefined?' ('+Tr('Weg')+' '+way+(crowd?', '+crowd+' '+Tr('dort'):'')+')':'')+(fear?' ('+Tr('fürchtet sich dort')+')':'')+(r==='done'?' ✓':r==='unknown'?' ('+Tr('kein Raum bekannt')+')':'')).join(' · ');
 }

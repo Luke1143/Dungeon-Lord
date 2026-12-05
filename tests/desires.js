@@ -54,6 +54,27 @@ const { open, buildScene, finish }=require('./lib');
       MEASURED.goldOwn.find=()=>null; MEASURED.gold.find=()=>way(85); decide(imp,'imp');
       Object.assign(MEASURED,real); others.forEach(([o,k])=>{ o.jobKind=k; }); imp.jobKind=null; imp.jobAt=null;
       if(began.join()!=='dig,claim,reinforce,reinforce,goldOwn,reinforce') bad.push('the imps\' work with its way: began '+began.join()+' (the tunnel 85 tiles off before the wall next door, ground to claim 10 tiles off before the tunnel, the wall before a diamond field or a prisoner 85 tiles off, the dug gold 85 tiles off before the wall, other gold there not)'); }
+    // what an imp fled from (TUNING.danger, rememberScare in tickCombat): work beside the spot, or on a way that steps near it and nearer than
+    // the imp stands, weighs TUNING.danger.weight less until the scare is TUNING.danger.ticks old: other work goes first, with none it goes all
+    // the same; a way away from the spot is no fear; an imp keeps the last few spots, one close to a known spot moves it (Zeta Bearfarm,
+    // December 2026: the imps fled from a barbarian, went straight back to the dig beside him and died there one after another)
+    { const imp=state.imps[0], real={}, began=[], others=state.imps.filter(o=>o!==imp).map(o=>[o,o.jobKind]), D=TUNING.danger;
+      others.forEach(([o])=>{ o.jobKind=null; });
+      for(const id of TUNING.points.imp){ real[id]=MEASURED[id]; MEASURED[id]={ find:()=>null, at:j=>j.target, start:()=>{ began.push(id); return true; } }; }
+      const X=Math.round(imp.x), Y=Math.round(imp.y), P=(dx)=>({ x:X+dx, y:Y });
+      const way=(n,to)=>({ path:Array.from({ length:n },()=>to), target:to }), line=(a,b)=>{ const path=[]; for(let d=a;d<=b;d++) path.push(P(d)); return { path, target:P(b) }; };
+      imp.scares=[]; MEASURED.dig.find=()=>way(2,P(18)); MEASURED.claim.find=()=>way(3,P(-10)); decide(imp,'imp');       // no scare: the dig
+      rememberScare(imp,P(20)); decide(imp,'imp');       // a foe 2 tiles from the dig: the ground to claim
+      const shown=whyLine(imp).includes(Tr('fürchtet sich dort'));
+      MEASURED.claim.find=()=>null; decide(imp,'imp');       // nothing else: the dig all the same
+      imp.scares=[]; rememberScare(imp,P(6)); MEASURED.claim.find=()=>way(3,P(-10)); MEASURED.dig.find=()=>line(1,14); decide(imp,'imp');       // a dig 8 tiles past the spot, the way through it
+      imp.scares=[]; rememberScare(imp,P(3)); MEASURED.dig.find=()=>({ path:line(-8,-1).path.reverse(), target:P(-8) }); decide(imp,'imp');       // the imp beside the spot, the way away from it
+      imp.scares=[]; rememberScare(imp,P(20)); imp.scares[0].t-=D.ticks+1; MEASURED.dig.find=()=>way(2,P(18)); decide(imp,'imp');       // the scare is old
+      if(began.join()!=='dig,claim,dig,claim,dig,dig') bad.push('the imps\' scare: began '+began.join()+' (the dig, the ground to claim while the dig lies beside the spot it fled from, the dig when there is nothing else, the ground to claim while the way to the dig leads through the spot, the dig on a way away from it, the dig once the scare is old)');
+      if(!shown) bad.push('the weighing does not show the scare: '+whyLine(imp));
+      imp.scares=[]; for(let i=0;i<D.keep+1;i++) rememberScare(imp,P(10*i)); const n=imp.scares.length; rememberScare(imp,P(10*D.keep+2));
+      if(n!==D.keep || imp.scares.length!==D.keep || imp.scares[D.keep-1].x!==X+10*D.keep+2) bad.push('the imps\' scare: kept '+n+' spots of '+(D.keep+1)+', then '+JSON.stringify(imp.scares)+' (the last '+D.keep+', a spot close to the last one moves it)');
+      Object.assign(MEASURED,real); others.forEach(([o,k])=>{ o.jobKind=k; }); imp.jobKind=null; imp.jobAt=null; imp.scares=[]; }
     // boredom: no urgency at first, full after BORED_TICKS idle ticks; a bored one with nothing else to do goes strolling (and is no longer bored)
     { ork.idle=0; if(urgency(ork,'boredom')!==0) bad.push('boredom when just busy: '+urgency(ork,'boredom'));
       ork.idle=BORED_TICKS; if(urgency(ork,'boredom')!==1) bad.push('boredom after BORED_TICKS: '+urgency(ork,'boredom'));

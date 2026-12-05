@@ -39,6 +39,10 @@ const { open, buildScene, finish }=require('./lib');
     tickCombat(imp); if(imp.state==='fleeing') bad.push('an imp runs from a foe behind a wall');
     g[y0+1][x0+9].type='floor';
     if(!canReach(foe, imp, 10)) bad.push('a foe beside a dug wall cannot get at the imp');
+    // ... then the imp runs, and remembers where (TUNING.danger: it leaves the work there alone for a while, tests/desires.js)
+    imp.scares=[]; tickCombat(imp);
+    if(imp.state!=='fleeing' || !(imp.scares||[]).some(s=>s.x===x0+10&&s.y===y0+1)) bad.push('an imp that runs from a foe: '+imp.state+', remembers '+JSON.stringify(imp.scares));
+    imp.scares=[];
     state.creatures=state.creatures.filter(c=>c!==foe);
     return { bad };
   });

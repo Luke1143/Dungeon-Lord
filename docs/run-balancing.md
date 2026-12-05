@@ -184,3 +184,13 @@ Mit dem Heimatgürtel (ein Ring aus festem Fels um den Thron, siehe `docs/dev-no
 | Verteidigung (`DEFEND=1`) | 3, 7, 26 | 18, 6, 12 | 19, 5, 12 |
 
 Thornham und Gamma Stonelookout sind wieder gewonnen. In der Verteidigung heißt gewonnen: Die Imps haben den Tunnel der Helden von selbst bis zum Portal erobert (wer das Portal hält, gewinnt). Seit dem Gürtel ist das größte eigene Heer kleiner (Median 6 statt 9 Kämpfer im Angriff); warum, ist noch offen.
+
+### Imps an der Gefahrengrenze
+
+In Zeta Bearfarm starben die Imps einer nach dem anderen. Ein Imp flieht vor jedem Feind, der ihm auf 5 Felder nahekommt, zu einem Feld 7 Felder vom Feind. Sobald keiner mehr so nah ist, hört er auf und sucht sich Arbeit, oft dieselbe neben dem Feind, und flieht wieder.
+
+- **Gezählt** (der Rechner-Spieler zählt jetzt jede Flucht und jeden toten Imp, `DEATHS=1` zeigt, wobei sie starben; 36 Orte, Angriff): 135 von 327 Imps starben, 114 davon auf der Flucht, bei 11619 Fluchten. Neben 75 von ihnen stand ein Dieb oder eine Kitsune; die laufen schneller als ein Imp (1,6 und 1,4 gegen 1,0). 25 starben auf dem Weg zu einem bewusstlosen Gefangenen mitten im Kampf.
+- **Jetzt** merkt sich ein Imp, wo er geflohen ist (`TUNING.danger`, siehe `docs/desires.md`). Arbeit dort zählt 100 Ticks lang 100 Punkte weniger, andere Arbeit geht vor.
+- **Gemessen** (tote Imps, Fluchten): Alpha bis Zeta (36 Orte) vorher 135 von 327 und 11619, jetzt 121 von 306 und 7896; Eta bis My (39 Orte) vorher 165 von 360 und 7833, jetzt 156 von 345 und 5560. Der Ausgang der Level ändert sich nur im Rauschen: Angriff 28-4-4 und jetzt 27-7-2 (Alpha bis Zeta), 23-11-5 und jetzt 26-10-3 (Eta bis My); Verteidigung 19-5-12 und jetzt 21-5-10.
+- **Versucht und verworfen** (Alpha bis Zeta, jeweils ohne das Gedächtnis; tote Imps, Fluchten): Gefangene nicht mitten aus dem Kampf holen (kein Feind in 6 Feldern) 137 und 12051; zu den eigenen Kämpfern fliehen 136 und 11477; länger fliehen (bis kein Feind mehr in 8 Feldern ist, 9 Felder weit) 159 und 5178. Am Gedächtnis selbst: 250 statt 100 Ticks 130 und 9066, 8 statt 6 Felder 109 und 9365, beides 122 und 8379; das liegt im Rauschen.
+- **Offen:** Gegen schnellere Helden hilft Fliehen allein wenig. Was die Imps schützt (Wachen an der Arbeit, ein Fluchtweg zum Thron), gehört zu 2.3f (die Angriffe der Burg).

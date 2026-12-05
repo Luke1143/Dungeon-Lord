@@ -103,6 +103,8 @@ Die Brut steht in dieser Messung ein Fünftel der Zeit herum und sucht einen Sch
 
 Gemessen (Dezember 2026, Testszenen, je 2000 Ticks): Gedächtnis an gegen aus verändert die Zeitanteile nur wenig (Freizeit 28,6 % gegen 26,8 %, Kampf 6,0 % gegen 8,7 %); niemand verhungert. Ein kleinerer `radius` macht Erkunden und Weitersagen wichtiger.
 
+**Wo ein Imp floh** (`TUNING.danger`, seit Dezember 2026): Flieht ein Imp vor einem Feind (`tickCombat`), merkt er sich die Stelle (`rememberScare`, die letzten `keep` Stellen; eine neue Stelle nah an einer bekannten verschiebt diese). Eine Arbeit, deren Ziel höchstens `radius` Felder von einer solchen Stelle liegt oder deren Weg so nah und näher, als der Imp steht, an ihr vorbeiführt, zählt `weight` Punkte weniger, bis der Schreck `ticks` alt ist (`danger:true` im Maß `imp`). Andere Arbeit geht so vor; gibt es keine, geht er trotzdem hin. In der Abwägung steht dann „fürchtet sich dort“. Das Abliefern einer Last und die festen Arbeiten (Kochen, Füttern) wägt der Imp nicht ab, für sie gilt es nicht. Vorher ging ein Imp, sobald kein Feind mehr in 5 Feldern stand, an dieselbe Arbeit zurück, floh wieder und starb oft dort (Zeta Bearfarm). Gemessen über 36 und 39 Orte (Angriff): ein Drittel weniger Fluchten, 5 bis 10 % weniger tote Imps; längere oder weitere Angst war nicht messbar besser (docs/run-balancing.md).
+
 ## Entscheidungsstellen heute
 
 - **`needs`** (jede wache Kreatur mit Hunger oder Schlaf, `tickCreatureNeeds`, auch bei der Arbeit): essen, schlafen, erkunden, nur was sein muss (`minUrgency`). Danach **`antics`**, das Eigenleben (das Los), danach das Gehirn der Art.
@@ -126,6 +128,8 @@ WORLD=Testwelt,Nordmark,Aschental TICKS=2000 node tools/tune.js point.free=idea,
 ```
 
 (Die vorletzte Zeile spielt die freie Zeit wie vor Dezember 2026: der Reihe nach, ohne Langeweile; die letzte ohne Mahlzeit und Ausruhen, in drei Welten.)
+
+Über ganze Level misst der Rechner-Spieler mit geänderten Zahlen: `CAMPAIGN=1 TUNE=danger.weight=0 node tools/autoplay.js 9000 Alpha,Beta,Gamma,Delta,Epsilon,Zeta 0,1,2,3` spielt die 36 Orte des Level-Satzes ohne die Angst der Imps (`TUNE=` nimmt Pfade in `TUNING`, durch Kommas getrennt).
 
 Spielt feste Szenen einmal mit den Standardwerten und einmal mit den Änderungen und zeigt nebeneinander, wie die Horde ihre Zeit verbringt (essen, schlafen, arbeiten, Freizeit, untätig …), wie oft sie unter die Schwellen fällt (muss essen, muss schlafen) und wie oft welche Tat gewählt wurde. Die Szenen: `scene` ist die Testszene der Tests (Schlafsaal, Hühnerfarm, Lager, Schmiede, Bibliothek, Schmelze, elf aus der Horde), `town` dieselbe mit mehr Räumen (Taverne, Arena, Tempel, Badehaus, Training, zweite Hühnerfarm, Wachposten, Friedhof, zweiter Schlafsaal), mehr Arten und mehr Imps (`extendToTown` in `tests/lib.js`); `col0`, `col1` … sind Orte, wie ein Level beginnt. `TICKS=3000`, `SCENES=scene,town`, `WORLD=Testwelt` ändern die Messung; mehrere Welten (durch Komma getrennt) gleichen den Zufall eines einzelnen Laufs aus.
 

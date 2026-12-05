@@ -313,6 +313,7 @@ function tickCombat(c){
     if(threat){
       c.fightTarget=null;
       if(!(SPECIES[c.kind]||{}).canFight){            // imps and the like keep to the old way: any far tile
+        rememberScare(c,threat);       // (and remember where: the imps leave the work there alone for a while, TUNING.danger in game/13b-desires.js)
         const away=bfsFind(c.x, c.y, (x,y)=> Math.abs(x-threat.x)+Math.abs(y-threat.y) >= 7 && !tileOccupied(x,y,c));
         if(away){ c.path=away.path; c.state='fleeing'; stepAlong(c); return true; }
         const any=pickWanderTarget(c);

@@ -50,7 +50,7 @@ const IMP_JOBS=[
 const IMP_ORDER_FLOOR=IMP_JOBS.find(J=>J.id==='reinforce').w+1;
 IMP_JOBS.forEach(J=>{ if(TUNING.deeds[J.id]) throw new Error('desires: the deed id '+J.id+' is taken twice'); TUNING.deeds[J.id]=Object.assign({ need:'drive', weight:J.w, only:['imp'] }, J.order?{ maxWay:J.w-IMP_ORDER_FLOOR }:{}); MEASURED[J.id]=J; });
 TUNING.points.imp=IMP_JOBS.map(J=>J.id);
-TUNING.measures.imp={ dist:IMP_DIST_W, crowd:IMP_CROWD_W, crowdRadius:IMP_CROWD_R, mode:'best', job:true };
+TUNING.measures.imp={ dist:IMP_DIST_W, crowd:IMP_CROWD_W, crowdRadius:IMP_CROWD_R, mode:'best', job:true, danger:true };       // (danger: what it fled from, TUNING.danger)
 function chooseImpJob(imp){ return !!decide(imp,'imp'); }
 // An imp without a job holds no tile (code review, December 2026): what it had reserved for its work (a wall to dig or reinforce, ground to
 // claim or build on, a pile to fetch, a hatchery to feed) is freed at once when its job ends or breaks off. Before, those reservations stayed
