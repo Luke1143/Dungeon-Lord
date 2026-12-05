@@ -95,6 +95,7 @@ Die Art ergibt sich aus der **Kopfform** der Waffe (die Teile sind schon da), ni
    - Assassinen suchen die hinteren Reihen: Schützen, Zauberer, Heiler.
    - Unterstützer heilen und stärken und halten Abstand.
    - Aus den drei Stilen werden so die Rollen der Klassen (`docs/klassen.md`): Krieger und Barbar vorne, Schurke und Jäger als Assassinen, Priester und Mönch als Unterstützer.
+   - *Weitergedacht im Entwurf `docs/verhalten.md` (5.12.2026):* wer kämpft und wer flieht (Lage gegen Schwelle), die Werte als Stimmen, der Wächter als vierte Rolle, Kriegsschrei und Gebrüll.
 3. **Die Flucht zur Hilfe:** Ein Imp, der ruft, flieht zu dem, der antwortet, statt nur weg. *(versucht und verworfen, siehe „Stand“)*
 4. **Messen** mit dem Computer-Spieler (tote Imps, Ausgang der Level) und mit den Zahlen einstellen.
 
