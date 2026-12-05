@@ -192,6 +192,28 @@ const { open, buildScene, finish }=require('./lib');
   if(lord.chased>lord.limit||lord.home>2) fail+='the Lord followed a hero '+lord.chased+' tiles from the throne (ended '+lord.home+' from it); ';
   if(lord.ran||lord.hurt>lord.limit) fail+='the Lord ran from a hero, hurt ('+lord.hurt+' tiles from the throne); ';
   console.log('  the Lord holds the throne: '+JSON.stringify(lord));
+  // the wild of a region (FAUNA in game/15-horde.js, docs/kampagne.md): the same from the same seed; the biome shows in it (over 200 places a
+  // swamp keeps far more lizards than a mountain); the first column is fixed and generous; a lure takes from it (the warlock from the dark elves)
+  // until it is empty; the end of the wild is told once; the level keeps its wild in the save
+  const wild=await p.evaluate(()=>{
+    let sw=0, mo=0; for(let i=0;i<200;i++){ sw+=rollFauna('T', i, 1, ['swamp']).lizard; mo+=rollFauna('T', i, 1, ['mountain']).lizard; }
+    const same=JSON.stringify(rollFauna('T', 7, 2, ['forest','cursed']))===JSON.stringify(rollFauna('T', 7, 2, ['forest','cursed']));
+    const first=rollFauna('T', 3, 0, ['grassland']);
+    newCampaign('Alpha'); const node=world.nodes.find(n=>LOCATION_TYPES[n.type].playable&&!LOCATION_TYPES[n.type].goals&&n.col>0); startLevel(node.id); setSpeed(0);
+    const f=state.war.fauna, kept=JSON.stringify(f)===JSON.stringify(campaign.fauna[node.id]);
+    Object.keys(f).forEach(k=>{ f[k]=0; }); f.ork=2; state.eventLog=[];
+    const has=[wildHas('ork')]; wildTake('ork'); has.push(wildHas('ork')); wildTake('ork'); has.push(wildHas('ork'), wildHas('skeleton'));
+    const told=state.eventLog.filter(e=>/erschöpft/.test(e.msg)).length;
+    f.darkelf=1; has.push(wildHas('warlock')); wildTake('warlock'); has.push(wildHas('darkelf'));
+    const told2=state.eventLog.filter(e=>/erschöpft/.test(e.msg)).length, saved=JSON.parse(saveSnapshot()).state.war;
+    return { sw, mo, same, first:[first.fly, first.ork, first.dragon], kept, has, told, told2, lured:state.war.lured, saved:!!(saved.fauna&&saved.fauna.ork===0&&saved.lured) }; });
+  if(!(wild.sw>3*wild.mo)) fail+='the wild: a swamp keeps no more lizards than a mountain ('+wild.sw+' and '+wild.mo+' over 200 places); ';
+  if(!wild.same || !wild.kept) fail+='the wild of a place is not the same each time it is rolled, or the level does not keep it; ';
+  if(wild.first.join()!==[12,5,0].join()) fail+='the wild of the first column is not fixed and generous: '+wild.first.join()+'; ';
+  if(wild.has.join()!==[true,true,false,true,true,false].join()) fail+='the wild does not run out as it should: '+wild.has.join()+'; ';
+  if(wild.told!==1 || wild.told2!==1) fail+='the end of the wild is told '+wild.told+' and then '+wild.told2+' times (once); ';
+  if(!wild.lured || wild.lured.ork!==2 || wild.lured.warlock!==1 || !wild.saved) fail+='what was taken from the wild is not counted or not saved: '+JSON.stringify(wild.lured)+'; ';
+  console.log('  the wild '+JSON.stringify(wild));
   if(!st.vanilla) fail+='a first place has modifiers; ';
   if(st.gold.some(g=>g<12)) fail+='too little gold near the throne: '+st.gold.join(',')+'; ';
   console.log('  start '+JSON.stringify(st));

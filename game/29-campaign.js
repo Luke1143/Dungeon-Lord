@@ -345,6 +345,9 @@ function startLevelSeeded(nodeId){
   state.war.champions=(campaign.champions||[]).slice(); campaign.champions=[];
   campaign.ambush=0;
   state.war.regionName=n.name;
+  campaign.fauna=campaign.fauna||{};       // the wild of the region (FAUNA in game/15-horde.js): rolled the first time, then kept
+  if(!campaign.fauna[n.id]) campaign.fauna[n.id]=rollFauna(campaign.seed, n.id, n.col, [recipe.biome].concat(recipe.mods.map(m=>m.id)));
+  state.war.fauna=Object.assign({}, campaign.fauna[n.id]);
   { const rt=LOCATION_TYPES[n.type];
     state.war.goals = rt.goals ? rt.goals.map(g=>Object.assign({}, g)) : null;
     state.war.heroPool = rt.heroPool ? rt.heroPool.slice() : null;
@@ -391,6 +394,8 @@ function finishLevel(){
   if(w.over==='won'){
     campaign.pos=n.id;
     if(!campaign.conquered.includes(n.id)) campaign.conquered.push(n.id);
+    if(w.fauna) campaign.fauna[n.id]=Object.assign({}, w.fauna);       // what the level took from the wild stays taken; the map shows what came from here
+    if(w.lured){ const got=(campaign.lured=campaign.lured||{})[n.id]=campaign.lured[n.id]||{}; Object.entries(w.lured).forEach(([k,v])=>{ got[k]=(got[k]||0)+v; }); }
     campaign.skillPoints=(campaign.skillPoints||0)+1;
     if(w.ally){ campaign.allies=(campaign.allies||[]).concat([w.ally]); }
     OW.alarm(world,campaign,n.id);

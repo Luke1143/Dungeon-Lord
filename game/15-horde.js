@@ -145,12 +145,12 @@ function tickBeetleSpawning(){
   const goodDorm=rooms.some(r=> r.type==='dormitory' && roomTier(r)===3);
   const goodHatch=rooms.some(r=> r.type==='hatchery' && r.tiles.length>=HATCHERY_MIN_SIZE && roomTier(r)>=2);
   if(!goodDorm || !goodHatch || (state.ore||0)<=0) return;
-  if(state.creatures.filter(c=>c.kind==='beetle'&&factionOf(c)==='evil').length>=BEETLE_MAX_COUNT) return;
+  if(state.creatures.filter(c=>c.kind==='beetle'&&factionOf(c)==='evil').length>=BEETLE_MAX_COUNT || !wildHas('beetle')) return;
   state.beetleSpawnTimer--;
   if(state.beetleSpawnTimer<=0){
     const spot=getEntranceSpawnTile();
     if(!spot) return;
-    state.creatures.push(createBeetle(spot.x, spot.y));
+    state.creatures.push(createBeetle(spot.x, spot.y)); wildTake('beetle');
     state.beetleSpawnTimer=randInt(80,140);
     logEvent('Ein gepanzerter Käfer ist durch den Eingang gekrabbelt.', spot.x, spot.y);
   }
@@ -158,12 +158,12 @@ function tickBeetleSpawning(){
 
 function tickHoundSpawning(){
   if(totalChickens()<HOUND_CHICKEN_THRESHOLD) return;
-  if(state.creatures.filter(c=>c.kind==='hound'&&factionOf(c)==='evil').length>=HOUND_MAX_COUNT) return;
+  if(state.creatures.filter(c=>c.kind==='hound'&&factionOf(c)==='evil').length>=HOUND_MAX_COUNT || !wildHas('hound')) return;
   state.houndSpawnTimer--;
   if(state.houndSpawnTimer<=0){
     const spot=getEntranceSpawnTile();
     if(!spot) return;
-    state.creatures.push(createHound(spot.x, spot.y));
+    state.creatures.push(createHound(spot.x, spot.y)); wildTake('hound');
     state.houndSpawnTimer=randInt(90,160);
     logEvent('Der Geruch eures Federviehs hat einen Höllenhund angelockt!', spot.x, spot.y);
   }
@@ -175,13 +175,13 @@ function tickWarlockSpawning(){
   const best=rooms.reduce((a,b)=> a.tiles.length>=b.tiles.length ? a : b);
   const cap=Math.min(WARLOCK_MAX_COUNT, libraryCapacity(best));
   const count=state.creatures.filter(c=>c.kind==='warlock').length;
-  if(count>=cap) return;
+  if(count>=cap || !wildHas('warlock')) return;
   state.warlockSpawnTimer--;
   if(state.warlockSpawnTimer<=0){
     const spot=getEntranceSpawnTile();
     if(!spot) return; // entrance not yet taken: waits
     const w=createWarlock(spot.x, spot.y);
-    state.creatures.push(w);
+    state.creatures.push(w); wildTake('warlock');
     state.warlockSpawnTimer=randInt(50,90);
     logEvent(`${w.name} (Warlock) ist durch den Eingang eingetroffen.`, spot.x, spot.y);
   }
@@ -354,6 +354,59 @@ function getEntranceSpawnTile(){
 
 // What draws creatures into the dungeon (godhand: `lockmittel`). One row per kind; `cap()` is how many the dungeon can hold right now (0 = nothing lures them),
 // `interval` the ticks between arrivals. Skeletons are not lured: they rise from corpses (see tickLures).
+// The wild of a region (docs/kampagne.md, step 1, decided December 2026): a lure draws only on the creatures that live in the region of the
+// level, and when they are gone none come any more. FAUNA: how many of a kind live in an ordinary region (n), what the biome and its modifiers
+// make of it (more: a factor; less: FAUNA_LESS), and for a rare kind the chance that one lives there (rare, or more by chance). Rolled once a
+// region from its own stream (rollFauna), kept by the campaign (campaign.fauna); in the level it is state.war.fauna. The game never says who
+// lives where: the player finds it out (the user), only the end of the wild is told (wildTake). A kind without a row (the risen dead, the
+// converted, the freed) comes as ever. A new kind is a new row.
+const FAUNA={
+  fly:     { n:8, more:{ swamp:1.5, lake:1.5 } },
+  goblin:  { n:3, more:{ mountain:1.5, grassland:1.5 }, less:['forest'] },
+  ork:     { n:3, more:{ grassland:1.5 }, less:['underworld'] },
+  darkelf: { n:4, more:{ underworld:1.5, ancient:1.5 } },       // (the warlock draws on the dark elves too, FAUNA_OF)
+  troll:   { n:2, more:{ mountain:2, volcano:1.5 }, less:['swamp','lake'] },
+  lizard:  { n:2, more:{ swamp:3, lake:3 }, less:['mountain','volcano'] },
+  spider:  { n:2, more:{ forest:2, underworld:2.5 }, less:['grassland'] },
+  beetle:  { n:2, more:{ underworld:2.5, forest:1.5 } },
+  hound:   { n:2, more:{ forest:2, volcano:2 } },
+  brood:   { n:4, more:{ volcano:3 } },
+  werewolf:{ n:1, more:{ forest:2 } },
+  ghost:   { n:1, more:{ cursed:3, ancient:2 } },
+  succubus:{ n:1 }, priest:{ n:1 }, darkknight:{ n:1 },
+  banshee: { rare:0.05, chance:{ cursed:0.6 } },
+  vampire: { rare:0.05, chance:{ cursed:0.6 } },
+  demon:   { rare:0.05, chance:{ volcano:0.35 } },
+  lich:    { rare:0.03, chance:{ cursed:0.3, ancient:0.3 } },
+  dragon:  { rare:0.03, chance:{ mountain:0.3, volcano:0.3 } },
+};
+const FAUNA_OF={ warlock:'darkelf' }, FAUNA_LESS=0.5, FAUNA_GONE=1/7, FAUNA_FIRST=1.5;       // a common kind is missing from about one region in seven
+// the wild of a place: from the seed and the place alone, so it is the same every time it is rolled; the first column of the map gets a fixed,
+// generous one (its places are plain: a calm start, and the measuring runs keep their footing)
+function rollFauna(seed, nodeId, col, traits){
+  return withRandom(mulberry32(hashSeed(String(seed)+'|fauna|'+nodeId)), ()=>{
+    const out={};
+    for(const [kind,f] of Object.entries(FAUNA)){
+      if(f.rare!==undefined){ const p=traits.reduce((m,t)=> Math.max(m, (f.chance||{})[t]||0), f.rare); out[kind]= rand()<p && col>0 ? 1 : 0; continue; }
+      if(col===0){ out[kind]=Math.ceil(f.n*FAUNA_FIRST); continue; }
+      let n=f.n; traits.forEach(t=>{ if(f.more && f.more[t]) n*=f.more[t]; if(f.less && f.less.includes(t)) n*=FAUNA_LESS; });
+      n=Math.round(n*(0.5+rand()));       // half to one and a half
+      out[kind]= rand()<FAUNA_GONE ? 0 : n;
+    }
+    return out;
+  });
+}
+const faunaKey=kind=> FAUNA_OF[kind]||kind;
+// whether the wild of the level still holds one of this kind (a level without a wild, outside the campaign: as many as ever)
+function wildHas(kind){ const f=state.war&&state.war.fauna, k=faunaKey(kind); return !f || f[k]===undefined || f[k]>0; }
+// one of this kind leaves the wild for the dungeon (state.war.lured: what the player has taken from here); when the last one of all has come,
+// the one message
+function wildTake(kind){
+  const f=state.war&&state.war.fauna, k=faunaKey(kind); if(!f || f[k]===undefined) return;
+  f[k]=Math.max(0, f[k]-1);
+  const got=state.war.lured||(state.war.lured={}); got[kind]=(got[kind]||0)+1;
+  if(!state.war.wildGone && Object.values(f).every(v=> v<=0)){ state.war.wildGone=true; logEvent(`Die Wildnis von ${state.war.regionName} ist erschöpft: Alle Kreaturen, die hier lebten, dienen euch.`); }
+}
 const LURES=[
   { kind:'ork',    interval:[110,170], msg:'ist durch den Eingang gestampft, die Arena hat ihn angelockt.', cap:()=>Math.min(3, activeArenas().length*2) },
   { kind:'goblin', interval:[60,110],  msg:'ist hereingeschlichen, das Gold im Lager riecht gut.',           cap:()=>{ const st=computeRooms().filter(r=>r.type==='storage').reduce((n,r)=>n+r.tiles.length,0); return st>=4&&(state.gold||0)>=120 ? Math.min(5,Math.floor((state.gold||0)/150)) : 0; } },
@@ -384,11 +437,11 @@ function tickLures(){
   }
   LURES.forEach(l=>{
     const cap=state.lureCaps[l.kind]||0, n=state.creatures.filter(c=>c.kind===l.kind&&factionOf(c)==='evil').length;
-    if(n>=cap){ return; }
+    if(n>=cap || !wildHas(l.kind)){ return; }
     state.lureTimers[l.kind]=(state.lureTimers[l.kind]===undefined?randInt(l.interval[0],l.interval[1]):state.lureTimers[l.kind])-1;
     if(state.lureTimers[l.kind]<=0){
       const spot=getEntranceSpawnTile(); if(!spot) return;
-      let c=null; for(let b=0;b<(l.batch||1);b++){ c=createHorde(l.kind,spot.x,spot.y); state.creatures.push(c); }
+      let c=null; for(let b=0;b<(l.batch||1) && wildHas(l.kind);b++){ c=createHorde(l.kind,spot.x,spot.y); state.creatures.push(c); wildTake(l.kind); }
       state.lureTimers[l.kind]=randInt(l.interval[0],l.interval[1]);
       logEvent(`${c.name} (${SPECIES[l.kind].label}) ${l.msg}`, spot.x, spot.y);
     }
@@ -429,12 +482,12 @@ function tickFlySpawning(){
   if(bestSize<FLY_MIN_DORMITORY) return;
   const cap=Math.min(FLY_MAX_COUNT, Math.floor(bestSize/FLY_MIN_DORMITORY));
   const flyCount=state.creatures.filter(c=>c.kind==='fly').length;
-  if(flyCount>=cap) return;
+  if(flyCount>=cap || !wildHas('fly')) return;
   state.flySpawnTimer--;
   if(state.flySpawnTimer<=0){
     const spot=getEntranceSpawnTile();
     if(!spot) return; // entrance not yet taken: waits
-    state.creatures.push(createFly(spot.x, spot.y));
+    state.creatures.push(createFly(spot.x, spot.y)); wildTake('fly');
     state.flySpawnTimer=randInt(40,80);
     logEvent('Eine Fliege ist durch den Eingang geschlüpft.', spot.x, spot.y);
   }

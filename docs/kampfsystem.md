@@ -95,7 +95,7 @@ Die Art ergibt sich aus der **Kopfform** der Waffe (die Teile sind schon da), ni
    - Assassinen suchen die hinteren Reihen: Schützen, Zauberer, Heiler.
    - Unterstützer heilen und stärken und halten Abstand.
    - Aus den drei Stilen werden so die Rollen der Klassen (`docs/klassen.md`): Krieger und Barbar vorne, Schurke und Jäger als Assassinen, Priester und Mönch als Unterstützer.
-3. **Die Flucht zur Hilfe:** Ein Imp, der ruft, flieht zu dem, der antwortet, statt nur weg.
+3. **Die Flucht zur Hilfe:** Ein Imp, der ruft, flieht zu dem, der antwortet, statt nur weg. *(versucht und verworfen, siehe „Stand“)*
 4. **Messen** mit dem Computer-Spieler (tote Imps, Ausgang der Level) und mit den Zahlen einstellen.
 
 **Stand am 5.12.2026: Schritt 1 ist im Spiel.**
@@ -120,3 +120,7 @@ Die Art ergibt sich aus der **Kopfform** der Waffe (die Teile sind schon da), ni
   - 93 Imps waren auf der Flucht, meist vor einem Barbaren, Dieb oder einer Kitsune.
   - Bei 91 stand kein freier eigener Kämpfer in 12 Feldern: 42 Mal war gar keiner da, sonst kämpften alle schon selbst.
   - Der Ruf findet dann niemanden, der kommen kann. Schritt 2 muss also Kämpfer dorthin bringen, wo die Imps arbeiten, oder die Jäger aufhalten, bevor sie die Imps erreichen.
+- **Schritt 3, die Flucht zur Hilfe: versucht und verworfen.**
+  - So war sie gebaut: Ein fliehender Imp lief zu einem eigenen Kämpfer in 12 Feldern, der seinen Verfolger schon aufgenommen hatte, auf einem Weg, der dem Verfolger fernblieb. Neben dem Retter wartete er den Kampf ab.
+  - Gemessen (Angriff, 36 Orte): 135 tote Imps statt 112, 25-7-4 statt 27-7-2. Die Imps liefen mitten ins Getümmel.
+  - Schon früher hatte die Flucht zu den eigenen Kämpfern nichts gebracht (`docs/run-balancing.md`, „Imps an der Gefahrengrenze“). Der Schutz muss von den Kämpfern kommen (Schritt 2), nicht vom Weg der Imps.

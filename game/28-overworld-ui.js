@@ -363,6 +363,7 @@ function owShowInfo(){
       html+=`<br><br><b>Der direkte Weg:</b> ${rt.paths.frontal}<br><b>Der listige Weg:</b> ${rt.paths.cunning}`+(rt.goals?'':'<br><i>(Sonderziel und Boss folgen noch, bis dahin gilt: Portal erobern.)</i>');
     }
     if(rt.build && !conquered && rt.playable){ const m=OW.levelMods(world,campaign,n); const plan=keepRoomPlan(rt,m); if(plan.length) html+=`<br><br><b>Die Gegner bauen dort:</b> `+plan.map(t=>KEEP_ROOM_NAMES[t]).join(', '); }
+    { const got=(campaign.lured||{})[n.id]; if(got && Object.keys(got).length) html+=`<br><br><b>Von hier geholt:</b> `+Object.entries(got).map(([k,v])=>`${v} ${(SPECIES[k]||{}).label||k}`).join(', '); }       // only what the player took (the wild itself stays unknown)
     if(rt.ai && !conquered && AI_PROFILES[rt.ai]) html+=`<br><br><b>So kämpfen die Gegner hier:</b> ${AI_PROFILES[rt.ai].label}`;
     { const ar=(campaign.armies||[]).filter(a=>a.at===n.id); if(ar.length) html+=`<br><br><b>Hier steht ${ar.some(a=>a.legend)?'ein legendäres Heer':'eine Armee'}.</b> Wer sie angreift, trifft stärkere Wellen und zerschlägt sie bei einem Sieg.`; }
     if(rt.aura && !conquered) html+=`<br>Verstärkt die Nachbarregionen (+${rt.aura.waves} Welle).`;
