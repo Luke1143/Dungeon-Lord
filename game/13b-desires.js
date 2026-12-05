@@ -81,6 +81,12 @@ const TUNING={
   // same); an imp keeps the last `keep` of them. (Zeta Bearfarm, December 2026: the imps fled from the risen dead and went straight back to the
   // same work, again and again, a few ticks apart, until the dead caught them)
   danger:{ radius:6, ticks:100, keep:3, weight:100 },
+  // the help call (user, December 2026: "a creature that is attacked always calls for help"; docs/kampfsystem.md, "Das Kampf-Ökosystem"): who is
+  // struck at or runs from a foe calls (helpCall, game/03-combat.js). Its side hears the call within `radius` tiles of where it was made, for
+  // `ticks`. A fighting style answers with its weight in `answer`: the tiles of way it goes farther for the caller's attacker than for its nearest
+  // foe (0: it does not answer; assassins keep to their own prey). At most `most` comrades answer one attacker; a caller calls anew at most every
+  // `every` ticks (at once when another foe falls on it).
+  help:{ radius:12, ticks:40, every:10, most:3, answer:{ fighter:12, support:6, assassin:0 } },
   kinds:{},       // e.g. ork:{ deeds:{ arena:1.5 }, needs:{ hunger:{ curve:[...] } } }: a factor on a deed's weight, a curve of its own
 };
 // the urgency of a need for a creature: its value through the curve (no value, e.g. one who never eats: no urgency)

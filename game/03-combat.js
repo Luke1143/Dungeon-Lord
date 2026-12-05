@@ -68,6 +68,7 @@ const MOOD_DAMAGE=0.2;
 const moodMul=c=>c&&c.happiness!==undefined?1-MOOD_DAMAGE*(100-Math.max(0,Math.min(100,c.happiness)))/100:1;
 function resolveAttack(attacker, defender, context){
   if(defender.removed) return { dodged:true, damage:0 };
+  helpCall(defender, attacker);       // (struck at, hit or not: it calls for help)
   if(state.arena&&arenaAllied(attacker,defender)) arenaBetray(attacker,defender);       // striking an ally breaks the pact
   if(defender.kind==='dungeonlord' && defender.unconscious){          // the reserve takes the blow
     const w=state.war; let dmg=Math.max(MIN_DAMAGE, Math.round(statStrength(attacker)*(1-defenseReduction(defender))));
@@ -312,6 +313,7 @@ function tickCombat(c){
       .sort((p,q)=>(Math.abs(p.x-c.x)+Math.abs(p.y-c.y))-(Math.abs(q.x-c.x)+Math.abs(q.y-c.y)))[0];
     if(threat){
       c.fightTarget=null;
+      helpCall(c,threat);       // (who runs, calls)
       if(!(SPECIES[c.kind]||{}).canFight){            // imps and the like keep to the old way: any far tile
         rememberScare(c,threat);       // (and remember where: the imps leave the work there alone for a while, TUNING.danger in game/13b-desires.js)
         const away=bfsFind(c.x, c.y, (x,y)=> Math.abs(x-threat.x)+Math.abs(y-threat.y) >= 7 && !tileOccupied(x,y,c));
@@ -532,32 +534,69 @@ const leashOf=c=> !c.home || state.arena ? 0 : (c.faction==='neutral' ? (c.roam|
 const offLeash=(c,o)=>{ const L=leashOf(c); return L>0 && Math.abs(o.x-c.home.x)+Math.abs(o.y-c.home.y)>L; };
 // the way to a foe stays on the leash too: a foe inside the realm but reached only the long way round led Oberon 50 tiles out of it (December 2026)
 const leashWay=c=>{ const L=leashOf(c); return L>0 ? { within:(x,y)=>Math.abs(x-c.home.x)+Math.abs(y-c.home.y)<=L } : undefined; };
+// The help call (user, December 2026: "a creature that is attacked always calls for help"; docs/kampfsystem.md, "Das Kampf-Ökosystem"): who is
+// struck at (resolveAttack) or runs from a foe (tickCombat) calls. The call is a fact of the world (state.helpCalls, saved): its side hears it
+// within TUNING.help.radius tiles of where it was made, for TUNING.help.ticks, and who answers takes the caller's attacker before other foes
+// (pickFightTarget). Only a foe of another side is called against (a brawl among one's own calls nobody), and nobody calls in the arena (a duel
+// is a task) or from a cell. The shout over the caller (🆘) is only its look.
+function helpCall(c, foe){
+  if(!c || !foe || c===foe || state.arena || c.unconscious || c.imprisoned || c.captive || c.held) return;       // (out cold: no voice)
+  const side=factionOf(c);
+  if((side!=='evil' && side!=='good') || factionOf(foe)===side) return;
+  const H=TUNING.help, now=state.tickCount, own=(state.helpCalls||[]).find(k=>k.caller===c);
+  if(own){
+    if(own.foe===foe && now-own.t<H.every) return;
+    if(own.foe!==foe) c._callTick=now;
+    Object.assign(own, { foe, x:c.x, y:c.y, t:now });
+    return;
+  }
+  state.helpCalls=(state.helpCalls||[]).filter(k=>k.foe && !k.foe.removed && now-k.t<=H.ticks);       // (the old calls go when a new one comes)
+  state.helpCalls.push({ caller:c, foe, side, x:c.x, y:c.y, t:now });
+  c._callTick=now;
+}
+// how strongly c answers a call of its side: the weight of its fighting style (TUNING.help.answer); a hero answers as well as its keep is
+// coordinated (AI_PROFILES in keep.js: a panicking village hardly, a drilled camp nearly fully). Answering in full, the heroes of a cautious
+// keep fell on the Lord together and won three levels they had lost before (December 2026, docs/kampfsystem.md).
+function helpAnswer(c){
+  const a=TUNING.help.answer[(SPECIES[c.kind]||{}).style || 'fighter']||0;
+  return factionOf(c)==='good' && state.keep ? a*state.keep.profile.coordination : a;
+}
+// the foes of the calls a creature hears: its side's, made within earshot, not too old, against a foe still standing (not its own call)
+function heardCallFoes(c){
+  const calls=state.helpCalls; if(!calls || !calls.length || state.arena) return [];
+  const H=TUNING.help, side=factionOf(c), out=[];
+  for(const k of calls){
+    if(k.side!==side || k.caller===c || !k.foe || k.foe.removed || state.tickCount-k.t>H.ticks) continue;
+    if(Math.abs(k.x-c.x)+Math.abs(k.y-c.y)>H.radius || out.includes(k.foe)) continue;
+    out.push(k.foe);
+  }
+  return out;
+}
+// How each fighting style weighs a foe, in tiles of way (the least wins); `f` brings what they look at. A new style is a new row.
+const TARGET_STYLES={
+  // the nearest foe, but not the same one for everybody: each fighter already set on a foe by a comrade makes that foe a little less attractive, so a team spreads over the enemy
+  fighter:(c,o,f)=> f.dist(o)+2.5*f.crowd(o),
+  // the vulnerable ones that strike hard first (their strength for their life, a twentieth of it a tile)
+  assassin:(c,o,f)=> f.dist(o)-20*statStrength(o)/Math.max(1,o.hp),
+  // who is pressing an ally, the nearest first; with none such, as a fighter
+  support:(c,o,f)=> o.fightTarget && factionOf(o.fightTarget)===factionOf(c) ? f.dist(o) : 1e6+TARGET_STYLES.fighter(c,o,f),
+};
 function pickFightTarget(c){
   let foes=state.creatures.concat(state.imps)
     .filter(o=> !o.held && (!o.unconscious || o.kind==='dungeonlord') && areHostile(c,o) && !laborerAvoids(c,o) && !offLeash(c,o));
+  const all=foes;
   if(state.arena){ /* in the arena everyone sees every foe */ }
   else if(c.category==='hero') foes=foes.filter(o=> Math.abs(o.x-c.x)+Math.abs(o.y-c.y)<=HERO_AGGRO_RADIUS);
   else if(c.category==='boss') foes=foes.filter(o=> Math.abs(o.x-c.x)+Math.abs(o.y-c.y)<=(c.alert?80:7));
   else foes=foes.filter(o=> noticesFoe(c,o));
-  if(!foes.length) return null;
-  const dist=o=> Math.abs(o.x-c.x)+Math.abs(o.y-c.y);
-  const style=(SPECIES[c.kind]||{}).style || 'fighter';
-
-  if(style==='assassin'){
-    // Verwundbare Ziele mit hohem Schadenspotential zuerst
-    return foes.reduce((best,o)=>{
-      const score=o=> statStrength(o)/Math.max(1,o.hp) - dist(o)*0.05;
-      return score(o)>score(best) ? o : best;
-    });
-  }
-  if(style==='support'){
-    // Wer bedraengt gerade einen Verbuendeten?
-    const threatening=foes.filter(o=> o.fightTarget && factionOf(o.fightTarget)===factionOf(c));
-    if(threatening.length) return threatening.reduce((a,b)=> dist(a)<=dist(b)?a:b);
-  }
-  // the nearest foe, but not the same one for everybody: each fighter already set on a foe by a comrade makes that foe a little less attractive, so a team spreads over the enemy
+  const style=(SPECIES[c.kind]||{}).style || 'fighter', answer=helpAnswer(c), H=TUNING.help;
   const crowd=o=> state.creatures.reduce((n,x)=> n+(x!==c && x.fightTarget===o && !x.removed && !x.unconscious && factionOf(x)===factionOf(c)?1:0),0);
-  const score=o=> dist(o)+2.5*crowd(o);
+  // the attackers of those who called: heard even when not seen, and taken first, by a few (TUNING.help.most): the others keep to their own foes
+  const called=answer>0 ? heardCallFoes(c).filter(o=> all.includes(o) && crowd(o)<H.most) : [];
+  called.forEach(o=>{ if(!foes.includes(o)) foes=foes.concat([o]); });
+  if(!foes.length) return null;
+  const f={ dist:o=> Math.abs(o.x-c.x)+Math.abs(o.y-c.y), crowd }, rate=TARGET_STYLES[style]||TARGET_STYLES.fighter;
+  const score=o=> rate(c,o,f)-(called.includes(o)?answer:0);
   return foes.reduce((a,b)=> score(a)<=score(b)?a:b);
 }
 

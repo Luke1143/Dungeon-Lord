@@ -76,6 +76,7 @@ function thoughtOf(c){
   if(c.rootedTicks>0) return '🌿';
   if(c.imprisoned) return '⛓️';
   if(c.unconscious) return '💫';
+  if(c._callTick!==undefined && state.tickCount-c._callTick<12) return '🆘';       // it calls for help (helpCall, game/03-combat.js)
   if(c.state==='fleeing') return '❗';
   if(c.state==='fighting' || c.state==='engaging') return '⚔️';
   if(c.happiness!==undefined && c.happiness<=TANTRUM_HAPPINESS_THRESHOLD) return '😡';
