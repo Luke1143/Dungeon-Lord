@@ -5,7 +5,9 @@
 //    prisoners of the sites, nor the hero keep (its bag in keep.js);
 //  - today's race and class names (RACES, CLASSES) are the ones listed there;
 //  - the attributes (STR, DEX, INT, WIS) of every kind are the same in docs/verhalten.md as there; its worked examples of classes ("Ork-Paladin") name a
-//    kind (or the Mensch) and a planned class, and its table of roles lists every planned class once.
+//    kind (or the Mensch) and a planned class, and its table of roles lists every planned class once;
+//  - section 6 (likes, hates, the traits of the rooms): every trait is one of the seven pairs, and the favourite and avoided rooms of every kind
+//    follow from the traits (one + for each trait it likes in the room, one − for each it hates; by score, then in the order of the room table).
 // Runs without a browser (tools/headless.js). Usage: node tests/creature-docs.js
 const fs=require('fs'), path=require('path'); const { finish }=require('./lib'); const { open }=require('../tools/headless');
 const ROOT=path.resolve(__dirname,'..'), read=f=>fs.readFileSync(path.join(ROOT,f),'utf8');
@@ -87,6 +89,22 @@ const cells=line=>line.split('|').slice(1,-1).map(c=>c.trim());
   const roles=(BEH.split(/^### Alle Klassen und ihre Rollen/m)[1]||'').split(/^#/m)[0].split('\n').filter(l=>/^\|[^|]+\|\s*[123]\s*\|/.test(l)).map(l=>cells(l)[0]);
   planned.forEach(c=>{ const n=roles.filter(r=>r===c).length; if(n!==1) bad.push(`verhalten.md, "Alle Klassen und ihre Rollen": the class ${c} has ${n} rows`); });
   roles.forEach(r=>{ if(!planned.includes(r)) bad.push(`verhalten.md, "Alle Klassen und ihre Rollen": ${r} is no planned class`); });
-  console.log(`  ${rows.length} kinds in the game, ${goneRows.length} retired; ${Object.keys(behValues).length} rows of attributes in verhalten.md; ${planned.length} planned classes, ${roles.length} with their role`);
+  // ---- section 6: the favourite and avoided rooms follow from the traits ----
+  const TRAITS=['Dunkel','Hell','Leise','Laut','Sauber','Schmutzig','Geräumig','Sperrig','Interessant','Langweilig','Gemütlich','Ungemütlich','Heiß','Kalt'];
+  const sec6=DOC.split(/^## /m).find(s=>s.startsWith('6. '))||'', sub6=name=>sec6.split(/^### /m).find(s=>s.startsWith(name))||'';
+  const tableRows=(text,n,head)=>text.split('\n').filter(l=>/^\| [A-ZÄÖÜ]/.test(l)).map(cells).filter(c=>c.length===n&&c[0]!==head);
+  const rooms=tableRows(sub6('Die Räume'),2,'Raum').map(([r,p])=>[r,p.split(/,\s*/)]), prefs=tableRows(sub6('Was jede Art'),5,'Art');
+  if(!rooms.length||!prefs.length) bad.push('kreaturen.md, section 6: no table of rooms (### Die Räume ...) or of likes (### Was jede Art ...)');
+  rooms.forEach(([r,p])=>{ if(p.length!==3||p.some(x=>!TRAITS.includes(x))) bad.push(`kreaturen.md, section 6: the room ${r} has the traits ${p.join(', ')} (three of the seven pairs)`); });
+  const mark=(list,sign)=>list.map(([r,s])=>r+' '+sign.repeat(Math.abs(s))).join(', ');
+  prefs.forEach(([art,likes,hates,fav,avoid])=>{
+    const L=likes.split(/,\s*/), H=hates.split(/,\s*/);
+    [...L,...H].forEach(x=>{ if(!TRAITS.includes(x)) bad.push(`kreaturen.md, section 6: ${art} names "${x}", which is no trait`); });
+    const score=rooms.map(([r,p])=>[r,p.filter(x=>L.includes(x)).length-p.filter(x=>H.includes(x)).length]);
+    const f=mark(score.filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]),'+'), a=mark(score.filter(x=>x[1]<0).sort((a,b)=>a[1]-b[1]),'−');
+    if(f!==fav) bad.push(`kreaturen.md, section 6: ${art}, Lieblingsräume should be "${f}"`);
+    if(a!==avoid) bad.push(`kreaturen.md, section 6: ${art}, meidet should be "${a}"`);
+  });
+  console.log(`  ${rows.length} kinds in the game, ${goneRows.length} retired; ${Object.keys(behValues).length} rows of attributes in verhalten.md; ${planned.length} planned classes, ${roles.length} with their role; ${prefs.length} kinds with their likes, ${rooms.length} rooms`);
   finish('creature-docs (docs/kreaturen.md agrees with the code)', errs, bad.length?bad.join('\n  '):'');
 })().catch(e=>{ console.log('FAIL creature-docs: '+e.message); process.exitCode=1; });

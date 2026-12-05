@@ -1,6 +1,8 @@
 # Vorlieben der Kreaturen und Eigenschaften der Räume — Entwurf zum Besprechen
 
 **Stand:** Entwurf des Nutzers (Dezember 2026), von Claude gegen das Spiel geprüft, mit Vorschlägen. **Am 5.12.2026 angenommen** (Abschnitt „Entschieden“ am Ende), **noch nicht im Spiel.**
+
+**Die beschlossene Liste** (Eigenschaften der Räume, was jede Art mag und hasst, die Köder) steht jetzt in `docs/kreaturen.md`, Abschnitt 6. Dieser Text erklärt, wie sie entstanden ist.
 Die Prüfung rechnet für jede Art und jeden Raum einen **Wohlfühlwert** aus: Eigenschaften, die sie mag, minus Eigenschaften, die sie hasst (−3 bis +3). Der Wert wurde verglichen mit den Räumen aus deinen Notizen („passt zu …“), mit den Anlock-Bedingungen im Spiel (`LURES` in `game/15-horde.js`) und mit den Arbeitsvorlieben im Spiel (`JOB_PREFS` in `game/04-mood.js`: Geist, Soziales, Handwerk, Kampf).
 
 Deine Regel: **Vorlieben stimmen mit den Anlock-Bedingungen überein, oder beißen sich zumindest nicht.** Als Zahl: Ein Raum, der eine Art anlockt, hat für sie einen Wohlfühlwert von mindestens 0, besser +1.

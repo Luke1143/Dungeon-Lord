@@ -1,6 +1,6 @@
 # Kreaturen: Arten, Rassen, Klassen und Attribute — der Stand
 
-**Stand:** 5.12.2026. Angelegt, damit es keine Verwechslungen mehr gibt (Nutzer: „ganz besonders wichtig bei: Attribute, Klassen, Rassen“).
+**Stand:** 5.12.2026. Angelegt, damit es keine Verwechslungen mehr gibt (Nutzer: „ganz besonders wichtig bei: Attribute, Klassen, Rassen“). Die Liste der Arten nach dem Plan des Nutzers, mit ihren Vorlieben und Ködern, steht in Abschnitt 6.
 
 **Diese Datei ist die Referenz.** Die anderen Texte verweisen hierher, wenn es um Begriffe oder die Liste der Kreaturen geht.
 - **heute** heißt: so ist es im Spiel.
@@ -28,7 +28,10 @@ Die Liste der Arten (Abschnitt 2) kommt aus dem Code. `tests/creature-docs.js` p
 | **Fähigkeit** | was eine Kreatur tun kann (Feuerball) oder immer hat (Wiedergeburt) | zwei je Art, angeboren auf Stufe 5 und 10; dazu Bücher (`creatures.js`) | je Rasse eine aktive und eine passive, angeboren; Zauber kommen aus den Klassen (`docs/faehigkeiten.md`, `docs/klassen.md` 4.6) |
 | **Eigenheit** | der kurze Text je Art („Raufbold: liebt die Arena“) | `SPECIES.passive`, meist nur Text | wird die passive Fähigkeit der Rasse |
 | **Gabe** | ein gewürfelter Zug des Charakters (furchtlos, flink) | im Ludus (`docs/gaben.md`) | — |
-| **Vorliebe** | was eine Kreatur gern tut, und wo | `JOB_PREFS`; `docs/vorlieben.md` | — |
+| **Vorliebe** | was eine Kreatur gern tut, und wo | was sie gern arbeitet (`JOB_PREFS`) und wo sie ihre Freizeit verbringt (`LEISURE_PREFS`) | Jede Art mag zwei oder drei Eigenschaften von Räumen und hasst zwei. Daraus folgt der Wohlfühlwert jedes Raums für sie (Abschnitt 6). |
+| **Eigenschaft** eines Raums | eine von sieben Gegensatzpaaren: Dunkel – Hell, Leise – Laut, Sauber – Schmutzig, Geräumig – Sperrig, Interessant – Langweilig, Gemütlich – Ungemütlich, Heiß – Kalt | gibt es noch nicht | Jeder Raum hat drei (Abschnitt 6). |
+| **Köder** | was eine Art in den Dungeon lockt: ein Raum, Wasser, Lava, Hühner, Gold | `LURES` in `game/15-horde.js` und einige eigene Regeln (Warlock, Käfer, Höllenhund) | Ein Köder-Raum darf nichts haben, was die Art hasst. Was sich ändert: Abschnitt 6. |
+| **Korrumpierter Held** | ein Held, der im Gefängnis bekehrt wurde und nun der dunklen Seite dient | `convertPrisoner`: Er behält seine Art (`corrupted`). Ab Stufe 5 heißt er **Gefallener Held** (`fallen`): mehr Leben und Stärke. | Er behält auch seine Klassen, nur ihr Name wechselt die Seite. Er hat eigene Vorlieben (Abschnitt 6). Dunkler Ritter und Dunkler Priester sind dann korrumpierte Helden. |
 
 **Drei Namen, die zweimal vorkommen:**
 - **„Grundwerte“** hieß im Entwurf des Nutzers (`docs/godhand.md`) Leben, Stärke, Verteidigung, Geschick und Tempo, in `docs/klassen.md` aber STR, DEX, INT und WIS. Darum gilt: **Kampfwerte** sind das eine, **Attribute** das andere.
@@ -71,9 +74,9 @@ Für alle gilt:
 | Ork | `ork` | Ork · Krieger | Rasse Ork, lernt Klassen | 14 | 9 | 6 | 7 | Arena; Gefangene in Kammern |
 | Troll | `troll` | Troll · Krieger | Rasse Troll, lernt Klassen | 19 | 7 | 4 | 8 | Schmiede oder Schmelze mit Erz; Gefangene in Kammern |
 | Dunkelelf | `darkelf` | Dunkelelf · Krieger | Rasse Dunkelelf, lernt Klassen | 10 | 16 | 14 | 10 | Trainingskammer; Gefangene in Kammern |
-| Warlock | `warlock` | Mensch · Warlock | Mensch, Klasse Zauberer (heißt auf der dunklen Seite Warlock) | 7 | 10 | 15 | 10 | Bibliothek |
-| Dunkler Priester | `priest` | Mensch · Priester | Mensch, Klasse Priester (dunkle Seite: Dunkler Priester) | 9 | 10 | 11 | 15 | Tempel |
-| Dunkler Ritter | `darkknight` | Mensch · Dunkler Ritter | Mensch, Klasse Paladin (dunkle Seite: Dunkler Ritter) | 21 | 8 | 10 | 12 | Wachposten und Schmiede |
+| Warlock | `warlock` | Mensch · Warlock | verschwindet als Art: Warlock wird der Name der Klasse Zauberer auf der dunklen Seite; die Bibliothek lockt dann den Dunkelelf (Abschnitt 6) | 7 | 10 | 15 | 10 | Bibliothek |
+| Dunkler Priester | `priest` | Mensch · Priester | kein Köder mehr: ein korrumpierter Held mit der Klasse Priester (dunkle Seite: Dunkler Priester) | 9 | 10 | 11 | 15 | Tempel |
+| Dunkler Ritter | `darkknight` | Mensch · Dunkler Ritter | kein Köder mehr: ein korrumpierter Held mit der Klasse Paladin (dunkle Seite: Dunkler Ritter) | 21 | 8 | 10 | 12 | Wachposten und Schmiede |
 | Succubus | `succubus` | Succubus · — | Rasse Succubus, lernt Klassen | 13 | 16 | 13 | 13 | Taverne und Tempel |
 | Dämon | `demon` | Dämon · — | Rasse Dämon, lernt Klassen; der Hauptweg ist die Dämonenbrut | 23 | 9 | 11 | 6 | Lava und Tempel |
 
@@ -96,7 +99,7 @@ Für alle gilt:
 | Lich | `lich` | Lich · — | Aufstieg eines Magiers (Necronomicon); behält seine Klassen, ist untot | 8 | 11 | 20 | 17 | Bibliothek, Friedhof und Tempel |
 | Drache | `dragon` | — | Einzelstück: steigt in Stufen und lernt Klassen | 29 | 9 | 16 | 18 | ein Goldhort von 1500; schläft in Kammern |
 
-Der **Gefallene Held** aus dem Entwurf des Nutzers ist keine eigene Art. Ein Held, der im Gefängnis bekehrt wird, dient der dunklen Seite und behält seine Art. Ab Stufe 5 wird er ein Gefallener Held: mehr Leben und Stärke, ein neuer Name (`convertPrisoner`). Geplant behält er auch seine Klassen, nur ihr Name wechselt die Seite: Paladin → Dunkler Ritter, Zauberer → Warlock, Priester → Dunkler Priester.
+Der **Korrumpierte Held** ist keine eigene Art. Ein Held, der im Gefängnis bekehrt wird, dient der dunklen Seite und behält seine Art. Ab Stufe 5 wird er ein **Gefallener Held**: mehr Leben und Stärke, ein neuer Name (`convertPrisoner`). Geplant behält er auch seine Klassen, nur ihr Name wechselt die Seite: Paladin → Dunkler Ritter, Zauberer → Warlock, Priester → Dunkler Priester. Er hat eigene Vorlieben (Abschnitt 6).
 
 ### Die gute Seite
 
@@ -120,7 +123,7 @@ Der **Gefallene Held** aus dem Entwurf des Nutzers ist keine eigene Art. Ein Hel
 
 | Art | Code | heute | geplant | STR | DEX | INT | WIS | kommt heute ins Spiel |
 |---|---|---|---|---|---|---|---|---|
-| Yule | `yule` | Gnom · Dieb | Rasse Gnom, Klasse Schurke (Vorschlag; offen: oder Bestie) | 9 | 20 | 9 | 8 | Heldenburg mit Lager; Zwergenpforte |
+| Yule | `yule` | Gnom · Dieb | eigene Art „Yulelad“ mit eigenen Vorlieben, kein Gnom mehr (Abschnitt 6); offen: Rasse mit Klassen oder Bestie | 9 | 20 | 9 | 8 | Heldenburg mit Lager; Zwergenpforte |
 | Gnom | `gnome` | Gnom · Handwerker | Rasse Gnom, lernt Klassen | 10 | 17 | 15 | 10 | Heldenburg mit Schmiede; Zwergenpforte |
 | Fee | `fairy` | Fee · — | Rasse Fee (offen: oder Bestie) | 6 | 22 | 12 | 9 | Heldenburg mit Bibliothek; Elfenhain |
 | Greif | `griffin` | — | Bestie | 19 | 14 | 4 | 9 | Heldenburg mit drei Arenen und guter Ausrüstung; Camelot, Hauptstadt |
@@ -176,11 +179,14 @@ Mensch, Ork, Goblin, Troll, Elf, Dunkelelf, Zwerg, Riese, Vampir, Skelett, Lich,
 | Himmlische und Fabelwesen | Engel, Dryade, Fee |
 
 Was sich gegenüber dem Vorschlag vom 26.11. geändert hat, und warum:
-- **Gnom statt „Wichtel“:** Gemeint ist dasselbe kleine Volk. Das Spiel nennt es seit dem Gnom und dem Yule „Gnom“.
+- **Gnom statt „Wichtel“:** Gemeint ist dasselbe kleine Volk. Das Spiel nennt es seit dem Gnom „Gnom“.
+- **Der Yule ist kein Gnom mehr:** In der Liste des Nutzers ist er der **Yulelad**, mit eigenen Vorlieben (Abschnitt 6). Im Code ist er noch ein Gnom.
 - **Lich:** eine Rasse, die ein Magier durch den Aufstieg bekommt (`docs/klassen.md`, 8.2), so wie die Dämonenbrut die Rasse des Dämons bekommt.
 - **Golem:** keine Rasse, sondern eine Bestie, ein Gebilde. Im Code steht er noch unter `RACES`.
 
 **Ohne Rasse** sind die Bestien: Imp, Fliege, Käfer, Höllenhund, Echse, Spinne, Dämonenbrut, Greif, Einhorn, Phönix, Irrlicht und Golem. Der Drache ist ein Einzelstück. Bestien lernen keine Klasse; sie steigen in Stufen (`docs/klassen.md`, 6).
+
+**Offen:** Fee und Yulelad, Rasse mit Klassen oder Bestie.
 
 **Die Attribute einer Rasse zu Beginn** sind vorerst die ihrer Art (Abschnitt 2). Wo die Art heute schon eine Klasse enthält (Zwerg, Elfenkrieger, Engel), ziehen wir die Klasse beim Bauen ab. Der Mensch beginnt mit 10 in allem.
 
@@ -271,14 +277,149 @@ Dazu gibt es Treue, Zufriedenheit, Hunger und Energie. Sie sind keine Kampfwerte
 - DEX aus dem Kampfwert Geschick.
 - INT und WIS von Hand, nach der Natur der Art.
 
-## 6. Wo was steht
+## 6. Vorlieben und Köder
+
+**Stand:** Entwurf des Nutzers (Dezember 2026), am 5.12.2026 angenommen („ja zu allem“). **Noch nicht im Spiel:** Es kommt mit dem Klassensystem, vor dessen Schritt 4 (`docs/klassen.md`, Abschnitt 10). Wie die Tabellen gegen das Spiel geprüft wurden und welche Widersprüche dabei aufgelöst wurden, steht in `docs/vorlieben.md`.
+
+### Die Arten nach dem Plan des Nutzers
+
+Die Liste des Nutzers zählt auf der dunklen Seite Arten, auf der guten Seite **Rassen**. Wer heute mehrere Arten ist, teilt sich darum eine Zeile:
+- **Mensch:** Ritter, Paladin, Barbar, Dieb, Bogenschütze, Zauberer, Mönch und Handwerker, dazu Artus und Herakles.
+- **Elf:** Elfenkrieger und Oberon. **Zwerg:** Zwerg und Zwergenkönig. **Engel:** Engel und Schutzengel.
+- **Yulelad:** der Yule von heute. Er ist kein Gnom mehr, sondern hat eigene Vorlieben (offen: Rasse mit Klassen oder Bestie, Abschnitt 3).
+- **Korrumpierter Held:** ein Held, der im Gefängnis bekehrt wurde (im Code `corrupted`), gleich welcher Rasse. Er steht in der Liste auf der dunklen Seite, mit eigenen Vorlieben. Ab Stufe 5 heißt er Gefallener Held.
+
+Ohne eigene Zeile:
+- **Imp:** der Arbeiter; die Liste des Nutzers gibt ihm keine Vorlieben.
+- **Warlock, Dunkler Ritter, Dunkler Priester:** Sie verschwinden als Arten und werden Namen von Klassen (unten, „Die Köder“).
+- **Dungeon Lord:** der Spieler.
+
+### Die Räume und ihre Eigenschaften
+
+Sieben Gegensatzpaare: **Dunkel – Hell, Leise – Laut, Sauber – Schmutzig, Geräumig – Sperrig, Interessant – Langweilig, Gemütlich – Ungemütlich, Heiß – Kalt.** Jeder Raum hat drei Eigenschaften. Jede Art mag zwei oder drei und hasst zwei.
+
+| Raum | Eigenschaften |
+|---|---|
+| Schlafsaal | Dunkel, Leise, Gemütlich |
+| Hühnerfarm | Laut, Schmutzig, Sperrig |
+| Lagerraum | Sperrig, Leise, Langweilig |
+| Rüstkammer | Geräumig, Interessant, Ungemütlich |
+| Taverne | Laut, Hell, Gemütlich |
+| Bibliothek | Leise, Dunkel, Sperrig |
+| Schmelze | Heiß, Laut, Schmutzig |
+| Schmiede | Heiß, Hell, Schmutzig |
+| Tempel | Sauber, Kalt, Geräumig |
+| Friedhof | Dunkel, Langweilig, Schmutzig |
+| Gefängnis | Sperrig, Dunkel, Ungemütlich |
+| Trainingskammer | Laut, Sperrig, Hell |
+| Arena | Hell, Interessant, Geräumig |
+| Wachposten | Kalt, Langweilig, Ungemütlich |
+| Handwerkskammer | Laut, Sperrig, Interessant |
+| Badehaus | Heiß, Sauber, Gemütlich |
+
+- **Arena und Wachposten** haben am 5.12.2026 eine Eigenschaft getauscht. Die Arena ist eine große offene Grube: Geräumig statt Kalt. Der Wachposten ist ein zugiger Posten am Rand: Kalt statt Geräumig.
+- Die **Handwerkskammer** gibt es noch nicht im Spiel. Thronsaal, Eingang, Brücke und Weltportal haben keine Eigenschaften.
+
+### Was jede Art mag und hasst
+
+**Lieblingsräume** und **meidet** folgen aus den Eigenschaften: ein + für jede Eigenschaft, die die Art in dem Raum mag, ein − für jede, die sie dort hasst. Die Summe ist der **Wohlfühlwert** des Raums für sie (−3 bis +3). `tests/creature-docs.js` rechnet beide Spalten nach.
+
+#### Die dunkle Seite
+
+| Art | mag | hasst | Lieblingsräume | meidet |
+|---|---|---|---|---|
+| Goblin | Schmutzig, Heiß | Sauber, Geräumig | Schmelze ++, Schmiede ++, Hühnerfarm +, Friedhof + | Tempel −−, Rüstkammer −, Arena − |
+| Ork | Laut, Interessant | Leise, Sauber | Handwerkskammer ++, Hühnerfarm +, Rüstkammer +, Taverne +, Schmelze +, Trainingskammer +, Arena + | Schlafsaal −, Lagerraum −, Bibliothek −, Tempel −, Badehaus − |
+| Troll | Gemütlich, Dunkel, Heiß | Ungemütlich, Kalt | Schlafsaal ++, Badehaus ++, Taverne +, Bibliothek +, Schmelze +, Schmiede +, Friedhof + | Wachposten −−, Rüstkammer −, Tempel − |
+| Dunkelelf | Dunkel, Leise, Sauber | Schmutzig, Laut | Schlafsaal ++, Bibliothek ++, Lagerraum +, Tempel +, Gefängnis +, Badehaus + | Hühnerfarm −−, Schmelze −−, Taverne −, Schmiede −, Trainingskammer −, Handwerkskammer − |
+| Succubus | Heiß, Interessant, Gemütlich | Langweilig, Kalt | Badehaus ++, Schlafsaal +, Rüstkammer +, Taverne +, Schmelze +, Schmiede +, Arena +, Handwerkskammer + | Wachposten −−, Lagerraum −, Tempel −, Friedhof − |
+| Dämon | Heiß, Geräumig | Kalt, Sauber | Rüstkammer +, Schmelze +, Schmiede +, Arena + | Tempel −, Wachposten − |
+| Skelett | Kalt, Leise | Heiß, Gemütlich | Lagerraum +, Bibliothek +, Tempel +, Wachposten + | Badehaus −−, Taverne −, Schmelze −, Schmiede − |
+| Banshee | Dunkel, Kalt | Hell, Laut | Schlafsaal +, Bibliothek +, Tempel +, Friedhof +, Gefängnis +, Wachposten + | Taverne −−, Trainingskammer −−, Hühnerfarm −, Schmelze −, Schmiede −, Arena −, Handwerkskammer − |
+| Ghul | Schmutzig, Dunkel | Sauber, Hell | Friedhof ++, Schlafsaal +, Hühnerfarm +, Bibliothek +, Schmelze +, Gefängnis + | Taverne −, Tempel −, Trainingskammer −, Arena −, Badehaus − |
+| Zombie | Langweilig, Dunkel | Interessant, Heiß | Friedhof ++, Schlafsaal +, Lagerraum +, Bibliothek +, Gefängnis +, Wachposten + | Rüstkammer −, Schmelze −, Schmiede −, Arena −, Handwerkskammer −, Badehaus − |
+| Geist | Leise, Geräumig | Sperrig, Laut | Schlafsaal +, Rüstkammer +, Tempel +, Arena + | Hühnerfarm −−, Trainingskammer −−, Handwerkskammer −−, Taverne −, Schmelze −, Gefängnis − |
+| Fliege | Schmutzig, Hell | Sauber, Kalt | Schmiede ++, Hühnerfarm +, Taverne +, Schmelze +, Friedhof +, Trainingskammer +, Arena + | Tempel −−, Wachposten −, Badehaus − |
+| Käfer | Dunkel, Sperrig | Hell, Geräumig | Bibliothek ++, Gefängnis ++, Schlafsaal +, Hühnerfarm +, Lagerraum +, Friedhof +, Handwerkskammer + | Arena −−, Rüstkammer −, Taverne −, Schmiede −, Tempel − |
+| Höllenhund | Heiß, Laut | Kalt, Leise | Schmelze ++, Hühnerfarm +, Taverne +, Schmiede +, Trainingskammer +, Handwerkskammer +, Badehaus + | Schlafsaal −, Lagerraum −, Bibliothek −, Tempel −, Wachposten − |
+| Echse | Heiß, Gemütlich | Kalt, Ungemütlich | Badehaus ++, Schlafsaal +, Taverne +, Schmelze +, Schmiede + | Wachposten −−, Rüstkammer −, Tempel −, Gefängnis − |
+| Spinne | Dunkel, Leise | Hell, Laut | Schlafsaal ++, Bibliothek ++, Lagerraum +, Friedhof +, Gefängnis + | Taverne −−, Trainingskammer −−, Hühnerfarm −, Schmelze −, Schmiede −, Arena −, Handwerkskammer − |
+| Dämonenbrut | Schmutzig, Heiß | Sauber, Kalt | Schmelze ++, Schmiede ++, Hühnerfarm +, Friedhof + | Tempel −−, Wachposten − |
+| Vampir | Dunkel, Sauber, Leise | Hell, Schmutzig | Schlafsaal ++, Bibliothek ++, Lagerraum +, Tempel +, Gefängnis +, Badehaus + | Schmiede −−, Hühnerfarm −, Taverne −, Schmelze −, Trainingskammer −, Arena − |
+| Werwolf | Geräumig, Laut | Sperrig, Langweilig | Rüstkammer +, Taverne +, Schmelze +, Tempel +, Arena + | Lagerraum −−, Bibliothek −, Friedhof −, Gefängnis −, Wachposten − |
+| Lich | Leise, Kalt, Interessant | Laut, Heiß | Schlafsaal +, Lagerraum +, Rüstkammer +, Bibliothek +, Tempel +, Arena +, Wachposten + | Schmelze −−, Hühnerfarm −, Taverne −, Schmiede −, Trainingskammer −, Badehaus − |
+| Drache | Geräumig, Heiß, Gemütlich | Sperrig, Kalt | Badehaus ++, Schlafsaal +, Rüstkammer +, Taverne +, Schmelze +, Schmiede +, Arena + | Hühnerfarm −, Lagerraum −, Bibliothek −, Gefängnis −, Trainingskammer −, Wachposten −, Handwerkskammer − |
+| Korrumpierter Held | Interessant, Ungemütlich | Langweilig, Gemütlich | Rüstkammer ++, Gefängnis +, Arena +, Handwerkskammer + | Schlafsaal −, Lagerraum −, Taverne −, Friedhof −, Badehaus − |
+
+#### Die gute Seite
+
+| Art | mag | hasst | Lieblingsräume | meidet |
+|---|---|---|---|---|
+| Mensch | Gemütlich, Sauber | Langweilig, Ungemütlich | Badehaus ++, Schlafsaal +, Taverne +, Tempel + | Wachposten −−, Lagerraum −, Rüstkammer −, Friedhof −, Gefängnis − |
+| Zwerg | Heiß, Laut, Sperrig | Kalt, Geräumig | Hühnerfarm ++, Schmelze ++, Trainingskammer ++, Handwerkskammer ++, Lagerraum +, Taverne +, Bibliothek +, Schmiede +, Gefängnis +, Badehaus + | Tempel −−, Rüstkammer −, Arena −, Wachposten − |
+| Elf | Sauber, Leise, Hell | Schmutzig, Dunkel | Lagerraum +, Taverne +, Tempel +, Trainingskammer +, Arena +, Badehaus + | Friedhof −−, Hühnerfarm −, Schmelze −, Gefängnis − |
+| Riese | Geräumig, Gemütlich | Sperrig, Ungemütlich | Schlafsaal +, Taverne +, Tempel +, Arena +, Badehaus + | Gefängnis −−, Hühnerfarm −, Lagerraum −, Bibliothek −, Trainingskammer −, Wachposten −, Handwerkskammer − |
+| Gnom | Interessant, Laut, Sperrig | Langweilig, Leise | Handwerkskammer +++, Hühnerfarm ++, Trainingskammer ++, Rüstkammer +, Taverne +, Schmelze +, Gefängnis +, Arena + | Schlafsaal −, Lagerraum −, Friedhof −, Wachposten − |
+| Dryade | Hell, Leise, Sauber | Heiß, Schmutzig | Schlafsaal +, Lagerraum +, Taverne +, Bibliothek +, Tempel +, Trainingskammer +, Arena + | Schmelze −−, Hühnerfarm −, Schmiede −, Friedhof − |
+| Golem | Langweilig, Leise | Interessant, Heiß | Lagerraum ++, Schlafsaal +, Bibliothek +, Friedhof +, Wachposten + | Rüstkammer −, Schmelze −, Schmiede −, Arena −, Handwerkskammer −, Badehaus − |
+| Irrlicht | Hell, Kalt, Leise | Dunkel, Laut | Lagerraum +, Schmiede +, Tempel +, Arena +, Wachposten + | Hühnerfarm −, Schmelze −, Friedhof −, Gefängnis −, Handwerkskammer − |
+| Fee | Hell, Interessant, Sauber | Dunkel, Schmutzig | Arena ++, Rüstkammer +, Taverne +, Tempel +, Trainingskammer +, Handwerkskammer +, Badehaus + | Friedhof −−, Schlafsaal −, Hühnerfarm −, Bibliothek −, Schmelze −, Gefängnis − |
+| Greif | Geräumig, Kalt | Sperrig, Heiß | Tempel ++, Rüstkammer +, Arena +, Wachposten + | Hühnerfarm −, Lagerraum −, Bibliothek −, Schmelze −, Schmiede −, Gefängnis −, Trainingskammer −, Handwerkskammer −, Badehaus − |
+| Einhorn | Sauber, Leise, Gemütlich | Schmutzig, Laut | Schlafsaal ++, Badehaus ++, Lagerraum +, Bibliothek +, Tempel + | Hühnerfarm −−, Schmelze −−, Schmiede −, Friedhof −, Trainingskammer −, Handwerkskammer − |
+| Yulelad | Gemütlich, Sauber, Leise | Schmutzig, Laut | Schlafsaal ++, Badehaus ++, Lagerraum +, Bibliothek +, Tempel + | Hühnerfarm −−, Schmelze −−, Schmiede −, Friedhof −, Trainingskammer −, Handwerkskammer − |
+| Engel | Hell, Sauber, Geräumig | Dunkel, Schmutzig | Tempel ++, Arena ++, Rüstkammer +, Taverne +, Trainingskammer +, Badehaus + | Friedhof −−, Schlafsaal −, Hühnerfarm −, Bibliothek −, Schmelze −, Gefängnis − |
+| Phönix | Heiß, Hell, Geräumig | Kalt, Dunkel | Schmiede ++, Arena ++, Rüstkammer +, Taverne +, Schmelze +, Trainingskammer +, Badehaus + | Schlafsaal −, Bibliothek −, Friedhof −, Gefängnis −, Wachposten − |
+
+### Die Köder
+
+**Die Regel des Nutzers:** Ein Raum, der eine Art anlockt, hat für sie einen Wohlfühlwert von mindestens 0, besser +1. Kein Köder-Raum hat also eine Eigenschaft, die die Art hasst.
+
+Was sich ändert (entschieden am 5.12.2026). Die übrigen Köder bleiben, wie sie in Abschnitt 2 unter „kommt heute ins Spiel“ stehen.
+
+| Art | Köder heute | geplant | warum |
+|---|---|---|---|
+| Dunkelelf | Trainingskammer | Bibliothek | sein Lieblingsraum; die laute Trainingskammer hasst er. Er übernimmt die Rolle des Warlocks. |
+| Succubus | Taverne und Tempel | Taverne und Badehaus | Den kalten Tempel hasst sie, das Badehaus ist ihr liebster Raum. |
+| Dämon | Lava und Tempel | Lava und Schmiede | Den kalten, sauberen Tempel hasst er. „Glut und Esse“. |
+| Vampir | Friedhof | Gefängnis | Den schmutzigen Friedhof hasst er. Ein Gefängnis voller Gefangener ist frisches Blut. |
+| Fliege | Schlafsaal | Hühnerfarm | Sie schwirrt um die Hühnerfarm, und die wird früh gebaut. |
+| Höllenhund | viele Hühner | Trainingskammer (Vorschlag) | Sonst lockt die Trainingskammer niemanden mehr. Die Hühner bleiben dem Werwolf. |
+| Warlock | Bibliothek | keiner: Die Art verschwindet. | Warlock wird der Name der Klasse Zauberer auf der dunklen Seite. Alte Spielstände laden einen Warlock als Dunkelelf mit seiner Idee. |
+| Dunkler Ritter | Wachposten und Schmiede | keiner: ein korrumpierter Held | ein bekehrter Held mit der Klasse Paladin (Abschnitt 4: die Namen wechseln mit der Seite) |
+| Dunkler Priester | Tempel | keiner: ein korrumpierter Held | ein bekehrter Held mit der Klasse Priester |
+
+Danach lockt der Wachposten niemanden mehr und der Tempel nur noch zusammen mit dem Friedhof: die Banshee, und mit der Bibliothek dazu den Lich.
+
+**Reihenfolge:** zuerst der Warlock, weil der Dunkelelf schon da ist; danach Dunkler Ritter und Dunkler Priester. Jeder Schritt wird mit dem Computer-Spieler gemessen, denn heute ist der Warlock die erste Kreatur eines Levels, und der Dunkelelf ist ein stärkerer Kämpfer.
+
+### Arbeitsvorlieben
+
+Was eine Kreatur gern **tut**, steht getrennt davon in `JOB_PREFS` (`game/04-mood.js`): Geist, Soziales, Handwerk und Kampf, je „liebt“, „neutral“ oder „hasst“. Die Eigenschaften sagen, **wo** sie gern ist. Damit niemand eine Arbeit liebt, deren Räume er hasst, ändert sich (entschieden am 5.12.2026):
+- **Troll:** Kampf von „liebt“ auf „neutral“, denn er hasst den kalten Wachposten. Handwerk liebt er weiter.
+- **Succubus:** Geist von „liebt“ auf „neutral“, denn sie hasst Tempel und Friedhof. Soziales liebt sie weiter.
+- **Dunkelelf:** Kampf von „liebt“ auf „neutral“, denn er hasst die laute Trainingskammer. Geistesarbeit liebt er weiter.
+- **Forschen** darf jede Kreatur, die Geistesarbeit liebt: heute nur der Warlock, geplant Dunkelelf und Lich. Wer forscht, übt INT und wird Gelehrter; mit WIS dazu wird er Zauberer, auf der dunklen Seite Warlock.
+
+Eine Arbeit zu hassen, deren Raum man mag, ist kein Widerspruch: Die Succubus mag die warme Schmiede, schwingt aber keinen Hammer.
+
+### Wie die Vorlieben wirken werden (entschieden am 5.12.2026)
+
+- **Wohlfühlwert:** eine Zahl je Raum und Kreatur, im Inspektor sichtbar.
+- **Zufriedenheit:** Solange eine Kreatur in einem Raum ist, ändert sich ihre Zufriedenheit jeden Tick um den Wohlfühlwert mal eine kleine Rate, bei Arbeit, Essen, Schlaf und Freizeit (so wie heute jeder Arbeitsschwung, `JOB_HAPPINESS`).
+- **Wahl:** Freizeit und Lager gehen bevorzugt in Räume mit hohem Wert, als ein Faktor der Abwägung (`TUNING`, `game/13b-desires.js`). Das ersetzt die handgeschriebenen Freizeit-Vorlieben (`LEISURE_PREFS`).
+- **Ein Test** prüft im Spiel die Regel der Köder, und dass niemand eine Arbeit in einem Raum liebt, den er hasst.
+- **Anzeige:** Das Raum-Menü zeigt die drei Eigenschaften als Symbole, das Kreaturen-Panel Vorlieben und Abneigungen, der Inspektor, wie wohl sich die Kreatur gerade fühlt.
+- **Später:** Eigenschaften strahlen auf die Nachbarräume aus. Der Lärm der Schmiede dringt in den Schlafsaal nebenan, der Dreck der Hühnerfarm in die Taverne. Dann zählt der Grundriss.
+- **Anspruch** stellt man über die Zahl der Abneigungen ein, nicht über die der Vorlieben: Wer drei Dinge mag, findet mehr Räume, die ihm gefallen.
+
+## 7. Wo was steht
 
 | Thema | Datei |
 |---|---|
 | Klassen, Lernen durch Tun, Zauber, Mindestwerte, Untote, Bestien, Aufstiege | `docs/klassen.md` |
 | Verhalten im Kampf: Lage, Schwelle, Rollen, Haltung, und wie die Klasse es ändert | `docs/verhalten.md` |
 | Fähigkeiten: angeborene, aktive, passive | `docs/faehigkeiten.md` |
-| Vorlieben, Anlocken, Eigenschaften der Räume | `docs/vorlieben.md` |
+| Vorlieben, Köder, Eigenschaften der Räume | Abschnitt 6; wie sie geprüft wurden: `docs/vorlieben.md` |
 | Wert jeder Art in Orks (Budget) | `docs/budget.md` |
 | Gaben (Ludus) | `docs/gaben.md` |
 | Ausdauer, Schadensarten, Flucht | `docs/kampfsystem.md` |
@@ -286,9 +427,10 @@ Dazu gibt es Treue, Zufriedenheit, Hunger und Energie. Sie sind keine Kampfwerte
 | Die Kreaturen im Entwurf des Nutzers | `docs/godhand.md`, Teil 16 |
 | Figuren | `docs/sprite-kit.md`, `svg-rig.js` |
 
-## 7. Damit es so bleibt
+## 8. Damit es so bleibt
 
-- **Neue Art:** eine Zeile in Abschnitt 2, mit Code, Rasse · Klasse von heute, geplant, Attributen und wie sie ins Spiel kommt. Ohne die Zeile schlägt `tests/creature-docs.js` fehl.
+- **Neue Art:** eine Zeile in Abschnitt 2, mit Code, Rasse · Klasse von heute, geplant, Attributen und wie sie ins Spiel kommt. Ohne die Zeile schlägt `tests/creature-docs.js` fehl. Dazu ihre Vorlieben in Abschnitt 6 (oder die ihrer Rasse).
+- **Eigenschaft eines Raums ändern:** in Abschnitt 6. Der Test rechnet dann Lieblingsräume und meidet nach und sagt, welche Zeilen nicht mehr stimmen.
 - **Art aus dem Spiel nehmen:** `retired:true` an ihrem Eintrag in `SPECIES` (dann bringt sie nichts mehr, und alte Spielstände laden weiter), aus den Listen der Heldenburg, der Pforten und der Wildnis streichen, und die Zeile hierher unter „Aus dem Spiel genommen“.
 - **Attribute ändern:** hier und in `docs/verhalten.md` gleich. Der Test vergleicht beide.
 - **Begriffe:** Abschnitt 1. Ein neues Wort, das zwei Dinge heißen könnte, bekommt dort eine Zeile.
