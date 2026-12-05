@@ -82,7 +82,7 @@ Was daraus folgt:
 | Dämonenbrut | 4 | Vulkan (×3) | |
 | Werwolf | 1 | Wald (×2) | |
 | Geist | 1 | verflucht (×3), uralt (×2) | |
-| Sukkubus, Dunkler Priester, Dunkler Ritter | je 1 | | |
+| Succubus, Dunkler Priester, Dunkler Ritter | je 1 | | |
 | Banshee, Vampir (selten) | meist 0 | verflucht: oft 1 | |
 | Dämon (selten) | meist 0 | Vulkan: manchmal 1 | |
 | Lich, Drache (selten) | meist 0 | Lich: verflucht, uralt; Drache: Berg, Vulkan | |

@@ -152,7 +152,8 @@ const SPECIES={
              style:'support', icon:'🦄', passive:'Heilt und weckt Gefallene' },
   kitsune: { label:'Kitsune',      category:'hero',    hp:28, strength:4, defense:3, dex:40, dexGrowth:0.03, speed:1.4, tempo:1.3,
              needsFood:false, avoidsWater:false, intellectual:false, canFight:true, usesEquipment:false, inventoryBase:0, loyalty:100,
-             style:'assassin', icon:'🦊', passive:'Verhext Gegner, sie schlagen schwächer zu' },
+             style:'assassin', icon:'🦊', passive:'Verhext Gegner, sie schlagen schwächer zu',
+             retired:true },       // out of the game (user, 5.12.2026): nothing brings it any more; the entry stays so that old saves still load
   wisp:    { label:'Irrlicht',     category:'hero',    hp:10, strength:2, defense:0, dex:40, dexGrowth:0.03, speed:1.8, tempo:1.5,
              needsFood:false, avoidsWater:false, intellectual:false, canFight:true, usesEquipment:false, inventoryBase:0, loyalty:100,
              style:'support', icon:'🔮', passive:'Treibt Verbündete in der Nähe an' },
@@ -175,7 +176,7 @@ const SPECIES={
              needsFood:false, avoidsWater:true,  intellectual:false, canFight:true,  usesEquipment:false, inventoryBase:0, loyalty:100,
              style:'fighter', passive:'Plattenpanzer — hohe Verteidigung, meidet Wasser' }
 };
-// Species and class apart (user, November 2026): a creature is of a race (its body: human, ork, goblin, elf, ...) and chooses a class (what it has become: a man
+// Race and class apart (user, November 2026; the words and the list of kinds: docs/kreaturen.md): a creature is of a race (its body: human, ork, goblin, elf, ...) and chooses a class (what it has become: a man
 // working in the library a warlock, an ork a shaman, an ork who trains much an ork warrior). For now both come from its kind (RACE_CLASS); the kinds' stats stay
 // as they are. Later a creature changes its class by what it does (the rooms are the foremen); c.race and c.cls then hold its own.
 const RACES={ human:'Mensch', ork:'Ork', goblin:'Goblin', troll:'Troll', elf:'Elf', darkelf:'Dunkelelf', dwarf:'Zwerg', giant:'Riese', vampire:'Vampir', skeleton:'Skelett',

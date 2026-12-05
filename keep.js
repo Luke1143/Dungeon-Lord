@@ -252,7 +252,6 @@ function keepPickKind(rooms,mods){
   if((rooms.forge||0)>=1) bag.push('dwarf','gnome');
   if((rooms.library||0)>=2) bag.push('dryad');
   if((rooms.library||0)>=1) bag.push('fairy','wisp');
-  if((rooms.dormitory||0)>=4) bag.push('kitsune');
   if((rooms.storage||0)>=1) bag.push('yule');
   if((rooms.library||0)>=2 && mods.levelBonus>=2) bag.push('unicorn');
   if((rooms.arena||0)>=3 && mods.gearTier>=2) bag.push('griffin');

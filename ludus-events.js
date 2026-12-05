@@ -28,7 +28,7 @@ const LUDUS_EVENTS=[
       { label:'Kaufen (25 Gold)', when:()=>ludus.gold>=25, run:()=>{ const c=ludusCreature(), pool=(ARCHETYPE_POOL[archetypeOf(c)]||[]).filter(id=>ABILITIES[id]&&!knownAbilities(c).includes(id)); if(!pool.length) return { text:'Er hat nichts, was du nicht schon kennst.' }; const id=pool[Math.floor(Math.random()*pool.length)]; ludus.gold-=25; ludus.bookbag.push(id); return { text:`Du kaufst das Buch "${ABILITIES[id].name}". Es liegt im Inventar.` }; } },
       { label:'Schriftrolle kaufen (20 Gold)', when:()=>ludus.gold>=20, run:()=>{ ludus.gold-=20; const id=ludusGiveScroll(); return { text:`Du kaufst eine Schriftrolle: ${ludusScrollName(id)}. Sie wirkt einmal im Kampf.` }; } },
       { label:'Ablehnen', run:()=>({ text:'Du zuckst mit den Schultern. Der Händler packt wieder ein.', exit:true }) },
-      { label:'Beutel stehlen', trait:['thief','goblin','kitsune'], run:()=>{ const g=30+Math.round(Math.random()*20); ludus.gold+=g; return { text:`Unauffällig verschwindet sein Beutel in deiner Tasche: +${g} Gold.` }; } }
+      { label:'Beutel stehlen', trait:['thief','goblin'], run:()=>{ const g=30+Math.round(Math.random()*20); ludus.gold+=g; return { text:`Unauffällig verschwindet sein Beutel in deiner Tasche: +${g} Gold.` }; } }
     ] },
   { id:'wounded', title:'Ein verwundeter Gladiator',
     make:r=>{ const pool=ludusNpcPool(); const n=pool.length?ludusPick(r,pool):null; const s=n?Object.assign(ludusNpcFoe(n),{ role:'foe' }):ludusAnon(r,ludusKinds(),ludus.fighter.level,1,'Gladiator'); return { cast:[s], npc:n?n.id:null }; },

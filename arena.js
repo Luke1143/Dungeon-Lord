@@ -16,7 +16,7 @@ function arenaDefaultSetup(){
            map:{ layout:'pit', dims:'S', seed:'', lava:0, water:0, crystal:0, near:0 }, batch:20 });
 }
 let arenaSetup=arenaDefaultSetup();
-function arenaKinds(){ return Object.keys(SPECIES).filter(k=>SPECIES[k].canFight && SPECIES[k].category!=='boss' && !['worker','dungeonlord','imp','fly'].includes(k)); }
+function arenaKinds(){ return Object.keys(SPECIES).filter(k=>SPECIES[k].canFight && !SPECIES[k].retired && SPECIES[k].category!=='boss' && !['worker','dungeonlord','imp','fly'].includes(k)); }
 // sides: 0 is the dark side ('evil'), 1 the good side ('good'); a free-for-all has more sides, each its own faction 'ffa2', 'ffa3' … (so nobody is anybody's ally)
 const arenaSideFaction=ti=>ti===0?'evil':(ti===1?'good':'ffa'+ti);
 // alliances (a free for all): sides of one pact do not fight each other while any side outside it still stands; then the pact is over and they fight it out.

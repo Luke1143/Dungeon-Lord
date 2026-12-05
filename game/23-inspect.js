@@ -185,7 +185,7 @@ function itemDescription(inst){
 }
 function statBlock(c){
   const lines=[];
-  if(raceOf(c)) lines.push(`Spezies ${RACES[raceOf(c)]||raceOf(c)} · Klasse ${CLASSES[classOf(c)]||'keine'}`);       // species and class apart
+  if(raceOf(c)) lines.push(`Rasse ${RACES[raceOf(c)]||raceOf(c)} · Klasse ${CLASSES[classOf(c)]||'keine'}`);       // race and class apart (only labels today, docs/kreaturen.md)
   lines.push(`Leben ${c.hp}/${statMaxHp(c)} · ${levelLine(c)}`);
   lines.push(`Stärke ${statStrength(c)} · Verteidigung ${statDefense(c)} (${Math.round(100*defenseReduction(c))}% weniger Schaden) · Geschick ${statDex(c)}%`);
   lines.push(`Tempo ${statSpeed(c).toFixed(1)}`);

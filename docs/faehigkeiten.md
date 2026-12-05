@@ -2,7 +2,7 @@
 
 Ausgangspunkt ist GODHAND Teil 22 und der Imp, der es schon vormacht: **Eile ab Stufe 5, Teleport ab Stufe 10.** Dieses Muster verallgemeinern wir: Jede Art bekommt zwei angeborene Fähigkeiten, eine auf Stufe 5 und eine auf Stufe 10. Alles darüber hinaus (Bücher, Verzehren, Beute) kommt später auf demselben Weg dazu.
 
-**Als Ziel überholt** *(Nutzer, Dezember 2026)*: Jede Spezies bekommt eine angeborene **aktive** und eine angeborene **passive** Fähigkeit; welche Art von Fähigkeiten eine Kreatur darüber hinaus lernt, hängt von Klasse und WIS ab (`docs/klassen.md`). Bis das Klassensystem steht, spielt das Spiel nach dieser Datei.
+**Als Ziel überholt** *(Nutzer, Dezember 2026)*: Jede Rasse bekommt eine angeborene **aktive** und eine angeborene **passive** Fähigkeit; welche Art von Fähigkeiten eine Kreatur darüber hinaus lernt, hängt von Klasse und WIS ab (`docs/klassen.md`). Bis das Klassensystem steht, spielt das Spiel nach dieser Datei.
 
 **Stand: umgesetzt** (`creatures.js`, siehe Entscheidungen am Ende). Die Tabellen unten sind der Stand des Spiels, mit zwei Abweichungen vom ersten Vorschlag: Legendäre (Lich, Drache) lernen auch auf Stufe 5 und 10, und der Imp behält seine eigene Logik für Eile und Teleport.
 
@@ -32,7 +32,7 @@ Die Tabelle, aus der alle Arten wählen. Jede Zeile ist ein Eintrag, den man auc
 | **Ausfallschritt** | Kreatur | 3 | 60 | springt heran und schlägt zu | Greif (Sturzflug) |
 | **Feuerball** | Kachel | 5 | 70 | Schaden im kleinen Umkreis | Lich/Drache (ähnlich) |
 | **Heilung** | Kreatur | 3 | 40 | stellt Leben wieder her | Heil-Auren |
-| **Fluch** | Kreatur | 4 | 60 | schwächt das Ziel (−30 % Stärke, 40 Ticks) | Geist, Kitsune |
+| **Fluch** | Kreatur | 4 | 60 | schwächt das Ziel (−30 % Stärke, 40 Ticks) | Geist |
 | **Lähmen** | Fläche | 5 | 70 | Gegner stehen still | Banshee |
 | **Verzaubern** | Kreatur | 6 | 90 | Held kämpft 30 Ticks für uns | Succubus |
 | **Beschwören** | selbst | 8 | 140 | ruft zwei Verbündete | Lich, Oberon |
@@ -65,7 +65,7 @@ Je Art: **Stufe 5 / Stufe 10**. Die Vorschläge bauen auf dem Charakter der Art 
 | **Succubus** | Fluch | Verzaubern | Unterstützer |
 | **Dämon** | Feuerball | Atem (Feuer, reichweitenarm) | Brandstifter |
 | **Skelett** | Rundumhieb | — (nur 1) | Untote 2 Plätze, einfach |
-| **Ghoul** | Ausfallschritt | Verzehren (heilt, frisst Leichen) | Aasfresser |
+| **Ghul** | Ausfallschritt | Verzehren (heilt, frisst Leichen) | Aasfresser |
 | **Zombie** | Rundumhieb | Verzehren | Brocken |
 | **Banshee** | Lähmen | Fluch | Geist |
 | **Geist** | Fluch | Teleport | körperlos |
@@ -85,7 +85,7 @@ Je Art: **Stufe 5 / Stufe 10**. Die Vorschläge bauen auf dem Charakter der Art 
 | **Paladin** | Heilung | Segen (Verteidigung ×1,5 für alle in 3) | |
 | **Bogenschütze** | Ausfallschritt (zurück) | Feuerball (Brandpfeil) | |
 | **Mönch** | Eile | Rundumhieb | |
-| **Elf** | Dornen | Heilung | |
+| **Elfenkrieger** | Dornen | Heilung | |
 | **Zwerg** | Panzerhaltung | Mauerbruch | |
 | **Riese** | Rundumhieb | Mauerbruch | |
 | **Golem** | Panzerhaltung | Rundumhieb | |
@@ -94,11 +94,12 @@ Je Art: **Stufe 5 / Stufe 10**. Die Vorschläge bauen auf dem Charakter der Art 
 | **Fee** | Heilung | Eile (auf andere) | |
 | **Greif** | Ausfallschritt | Rundumhieb | |
 | **Einhorn** | Heilung | Wecken (Gefallene) | |
-| **Kitsune** | Fluch | Verzaubern | |
 | **Irrlicht** | Eile (auf andere) | Blenden (Lähmen) | |
 | **Engel** | Heilung | Richten (Fläche, doppelter Schlag) | |
 | **Phönix** | Feuerball | Wiedergeburt | |
 | **Schutzengel** | Schutz (fängt einen Schlag ab) | Heilung | |
+
+Die Kitsune (Fluch, Verzaubern) ist seit dem 5.12.2026 aus dem Spiel (`docs/kreaturen.md`).
 
 ## 4. Wie sie erlernt werden
 
@@ -106,7 +107,7 @@ Je Art: **Stufe 5 / Stufe 10**. Die Vorschläge bauen auf dem Charakter der Art 
 |---|---|
 | **Stufe 5 und 10** | Die angeborenen Fähigkeiten. Ein Banner über dem Kopf zeigt den Moment. |
 | **Fähigkeitsbuch** | Eine Idee in der Bibliothek wird ein Buch, das statt Wissen eine Fähigkeit enthält. Wer es liest, lernt (braucht einen freien Wissensplatz, sonst wird die schwächste vergessen). |
-| **Verzehren** | Zombie, Ghoul und Vampir lernen beim Fressen (Gehirne, Leichen). Wir können das auf Leichen beschränken. |
+| **Verzehren** | Zombie, Ghul und Vampir lernen beim Fressen (Gehirne, Leichen). Wir können das auf Leichen beschränken. |
 | **Beute** | Besiegte Zauberer, Priester und Bosse lassen Schriftrollen fallen. |
 
 ## 5. Fragen an dich
@@ -126,4 +127,4 @@ Je Art: **Stufe 5 / Stufe 10**. Die Vorschläge bauen auf dem Charakter der Art 
 4. **Der Lord lernt über Artefakte** (acht neue, `abilities` in `artifacts.js`: Eile, Wutschrei, Heilung, Rundumhieb, Teleport, Feuerball, Beschwören, Atem), nicht über Stufen. Als Besessener benutzt der Spieler sie mit 2–6. Im Wachzustand setzt die KI sie im Kampf ein, aber ohne den Thron zu verlassen (kein Teleport, kein Ausfallschritt).
 5. **Gute Seite:** Helden lernen mit der Stufe wie alle anderen. Besiegte Helden lassen mit 30 % eine **Schriftrolle** mit einer ihrer Fähigkeiten fallen.
 6. **Bücher:** Schreiber in der Bibliothek schreiben nach einer Forschung mit 35 % eines ihrer Fähigkeiten in ein Buch und mit 8 % eine neue Idee, passend zum Archetyp (`ARCHETYPE_POOL`). Wer ein Buch liest (Freizeit), lernt mit 40 %. Wissensplätze: 5 Lord, 4 Lich und Drache, 3 Horde und Legion, 2 Bestien und Untote. Zwei davon belegen die angeborenen Fähigkeiten, der Rest ist für Bücher frei. Ist alles voll, ersetzt eine stärkere Fähigkeit die schwächste.
-7. **Nicht gebaut:** Verzehren als Lernweg für Zombie und Ghoul ist nur die Fähigkeit "Verzehren" (Leichen fressen heilt, mit 25 % lernt er etwas); eine eigene Zauberleiste für den Lord außerhalb der Besessenheit; das Vergessen auf Wunsch.
+7. **Nicht gebaut:** Verzehren als Lernweg für Zombie und Ghul ist nur die Fähigkeit "Verzehren" (Leichen fressen heilt, mit 25 % lernt er etwas); eine eigene Zauberleiste für den Lord außerhalb der Besessenheit; das Vergessen auf Wunsch.

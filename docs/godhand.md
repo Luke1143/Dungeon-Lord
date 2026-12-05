@@ -67,7 +67,7 @@ Ein **sichtbarer Zustand in der Welt** entscheidet — nie ein zweiter Knopf.
 
 ## Teil 3 — Kreaturentypen
 
-| Typ | Zufriedenheit | Lohn | Schlaf | Nahrung | Inventar | Arbeit | Grundwerte |
+| Typ | Zufriedenheit | Lohn | Schlaf | Nahrung | Inventar | Arbeit | Grundwerte (Kampfwerte) |
 |---|---|---|---|---|---|---|---|
 | **Bestie** | nein | nein | ja | ja | nein | keine | hoch |
 | **Horde** | ja | ja | ja | ja | ja (3) | alle Arten | mittel |
@@ -452,7 +452,7 @@ Jeder Raum vergibt Jobs unter Bedingungen. Alle besitzen zusätzlich `entlassen`
 
 | Typ | Kreaturen |
 |---|---|
-| **Fabelwesen** *(Bestien)* | Yule, Fee, Greif, Einhorn, Golem, Kitsune |
+| **Fabelwesen** *(Bestien)* | Yule, Fee, Greif, Einhorn, Golem, Kitsune *(aus dem Spiel genommen am 5.12.2026; die Liste von heute: `docs/kreaturen.md`)* |
 | **Legion** *(Horde)* | Zauberer, Zwerg, Barbar, Paladin, Bogenschütze, Mönch, Ritter, Elf, Dieb, Riese |
 | **Himmlische** *(Untote)* | Irrlicht, Engel, Phönix, Dryade, Schutzengel |
 | **Legendär** | Lord des Landes, Held, Avatar |
@@ -463,7 +463,7 @@ Jeder Raum vergibt Jobs unter Bedingungen. Alle besitzen zusätzlich `entlassen`
 |---|---|
 | `typ` | Bestie · Horde · Untot · Legendär |
 | `seite` | böse · gut · neutral |
-| Grundwerte | Leben, Stärke, Verteidigung, Geschick, Tempo, Lohn |
+| Grundwerte (heute „Kampfwerte“, `docs/kreaturen.md`) | Leben, Stärke, Verteidigung, Geschick, Tempo, Lohn |
 | `jobPrefs` | Welche Jobs sie liebt, duldet oder hasst |
 | `weaponCats` | Nahkampf · Fernkampf · Magie |
 | `gearPrefs` | Tag-Gewichte für Ausrüstung |
