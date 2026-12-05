@@ -95,7 +95,7 @@ const LEISURE_PREFS={
   succubus:{ read:8, drink:24, pray:10, watchWork:2 },
   darkelf: { read:10, drink:12, watchFight:10, pray:4 },
   demon:   { baskLava:26, watchFight:18, pray:8, drink:6 },      // called up by lava and temple
-  dragon:  { hoard:30, read:10, watchFight:6 }                   // drawn down by the gold; it likes the mind's work (godhand, Teil 3)
+  dragon:  { hoard:30, read:10, watchFight:6 }                   // drawn down by the gold; it likes the mind's work (docs/design.md, "Untote, Bestien, Legendäre und Aufstiege")
 };
 // (The undead feel nothing, so no pastime pleases them: their free time is the graveyard's, below.)
 

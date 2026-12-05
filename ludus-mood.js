@@ -1,4 +1,4 @@
-// Happiness in the Ludus (docs/ludus.md, "Zufriedenheit"): every gladiator, of the school and of the world, has it (0 to 100; beasts and the undead feel nothing).
+// Happiness in the Ludus (docs/design.md, "Zufriedenheit"): every gladiator, of the school and of the world, has it (0 to 100; beasts and the undead feel nothing).
 // It is fighting spirit: the engine strikes with less force when it is low (moodMul, game/03-combat.js) and holds out shorter (morale); and the fights work back on it.
 // Every evening it moves a third of the way towards what his life is worth to him:
 //   80 − 5 for every other gladiator of his team (they share a room) − 2 for every level above 1 (the better he is, the more he asks)

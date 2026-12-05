@@ -192,7 +192,7 @@ const { open, buildScene, finish }=require('./lib');
   if(lord.chased>lord.limit||lord.home>2) fail+='the Lord followed a hero '+lord.chased+' tiles from the throne (ended '+lord.home+' from it); ';
   if(lord.ran||lord.hurt>lord.limit) fail+='the Lord ran from a hero, hurt ('+lord.hurt+' tiles from the throne); ';
   console.log('  the Lord holds the throne: '+JSON.stringify(lord));
-  // the wild of a region (FAUNA in game/15-horde.js, docs/kampagne.md): the same from the same seed; the biome shows in it (over 200 places a
+  // the wild of a region (FAUNA in game/15-horde.js, docs/design.md, "Die Wildnis"): the same from the same seed; the biome shows in it (over 200 places a
   // swamp keeps far more lizards than a mountain); the first column is fixed and generous; a lure takes from it (the warlock from the dark elves)
   // until it is empty; the end of the wild is told once; the level keeps its wild in the save
   const wild=await p.evaluate(()=>{

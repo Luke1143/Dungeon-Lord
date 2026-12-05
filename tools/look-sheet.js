@@ -1,4 +1,4 @@
-// Picture sheets to choose the look by eye (docs/ui.md): the same scene (the test dungeon of tests/lib.js, relief "deep") at three zoom levels,
+// Picture sheets to choose the look by eye (docs/design.md, "Ansichten, Licht und Bildeffekte"): the same scene (the test dungeon of tests/lib.js, relief "deep") at three zoom levels,
 //   look-figures.png    figure looks (rows) x zoom (columns), the world without a filter
 //   look-outline.png    the same with the outline on
 //   look-world.png      world effects (rows) x zoom (columns), figures sharp: is the parallax still there under each filter?

@@ -1,4 +1,4 @@
-// The Ludus tour (concept: docs/ludus.md, "Neues Gerüst: die Tournee"). The run travels across a campaign-style map from left to right.
+// The Ludus tour (concept: docs/design.md, "Der Ludus"). The run travels across a campaign-style map from left to right.
 // Every city is a region with its own gladiators and a ladder; the region's champion (at first its boss) stands on place 1.
 // The day: every gladiator of the school has a task (fight, rest, train, work); at most one bout of the school a day. Every evening each gladiator costs his board and lodging
 // (who cannot pay fights in the arena for nothing the next morning); a tournament every 10 days.

@@ -33,7 +33,7 @@ const SIZE_CLASS={ imp:'small', fly:'small', goblin:'small', brood:'small', fair
   dragon:'large', giant:'large', troll:'large', golem:'large', demon:'large', griffin:'large', unicorn:'large', herakles:'large' };
 const sizeClassOf=kind=> SIZE_CLASS[kind]||'normal';
 const creatureScale=c=> SIZE_SCALE[sizeClassOf(c.kind||'imp')];
-// Passives (godhand Teil 20): exceptions to the tile rules, named by flags that tileMoveCost reads. `flies` also lets a hero march over water and lava.
+// Passives (docs/design.md, "Passive Fähigkeiten"): exceptions to the tile rules, named by flags that tileMoveCost reads. `flies` also lets a hero march over water and lava.
 Object.assign(SPECIES.troll,   { ignoresCrowding:true, passive:'Regeneriert langsam, schiebt sich durch Gedränge, liebt Schmiede und Kampf' });
 Object.assign(SPECIES.golem,   { immuneToSlow:true, passive:'Unbeirrbar — nichts bremst ihn, aber er ist von Natur aus langsam' });
 Object.assign(SPECIES.ghost,   { flies:true, ignoresWater:true, ignoresClutter:true, ignoresCrowding:true, passive:'Körperlos — ignoriert Wasser, Gedränge und Gegenstände, schwer zu treffen' });

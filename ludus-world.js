@@ -1,6 +1,6 @@
 // The Ludus world: persistent characters. Every gladiator of a region (ludus-tour.js makes them) is a character of the run's world
 // ({id, name, kind, level, tier, seed, status, region, honor, ...}): they keep their look, level and gear, remember how they met the fighter, can die, beg, join, or come back for revenge.
-// A region is renewed after each of its tournaments (some leave, the rest grow, rookies arrive), so it never dies out. Concept: docs/ludus.md.
+// A region is renewed after each of its tournaments (some leave, the rest grow, rookies arrive), so it never dies out. Concept: docs/design.md, "Der Ludus".
 // Encounters are made from the creature budget (budget.js): the team is worth W orks, the opponents together are worth about as much, as many and as strong as that takes.
 // Nobody is weakened for it: a dragon meets a swarm of orks, a goblin meets another goblin.
 // a very weak kind is lifted a little (never the other way round): life and strength grow so that it is worth at least 0.7 orks

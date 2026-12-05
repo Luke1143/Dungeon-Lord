@@ -1,7 +1,7 @@
 // The creature kit: humanoid creatures are put together from three parts (head, body, legs) and a few extras, each part in a colour of its own.
 // A new creature is a new line in KIT_LOOKS (a recipe), not new drawing code; a new shape is a new entry in the parts tables and every recipe can use it.
 // Parts are drawn facing left on small grids with role letters; the kit stacks them from the ground up, poses them (bob, steps, nod) and tags the pixels
-// (H head, T body, L legs), so the equipment rules of sprites.js (helm, chest, greaves, weapon, shield) work on every combination. See docs/sprite-kit.md.
+// (H head, T body, L legs), so the equipment rules of sprites.js (helm, chest, greaves, weapon, shield) work on every combination. See docs/design.md, "Die alten Pixel-Sprites".
 (()=>{
 if(typeof ZOO==='undefined'||!globalThis.SPRITEBASE) return;
 const { mk, put, ell, cap, shade, eyes, eyesGood2, armour, weaponPal, MATS }=SPRITEBASE, N=16;

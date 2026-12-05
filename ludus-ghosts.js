@@ -101,7 +101,7 @@ function ludusRivalsHTML(){
 }
 
 // ---- a rival's traits: one strength and one weakness when he becomes one, another strength at every rise in rank ----
-// They are real rules of the fight (gift effects, docs/gaben.md), shown on his card, so that a school can prepare: the right weapon against his weakness.
+// They are real rules of the fight (gift effects, docs/design.md, "Gaben im Ludus"), shown on his card, so that a school can prepare: the right weapon against his weakness.
 const RIVAL_STRENGTHS=[
   { k:'fearless', v:true }, { k:'stunImmune', v:true }, { k:'bleedImmune', v:true }, { k:'lifesteal', v:0.18 }, { k:'thorns', v:0.25 }, { k:'rage', v:0.7 },
   { k:'maxHp', v:1.3 }, { k:'strength', v:1.25 }, { k:'defense', v:1.3 }, { k:'onKillHeal', v:0.25 }, { k:'taken_cut', v:0.6 }, { k:'taken_pierce', v:0.6 }, { k:'taken_blunt', v:0.6 }

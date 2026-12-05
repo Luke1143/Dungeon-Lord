@@ -1,4 +1,4 @@
-// Place recipes (design: docs/design.md, "Ortsrezepte"): a place on the campaign map is built from traits on seven axes. The biome and its modifiers make the
+// Place recipes (design: docs/design.md, "Orte: Rezepte aus Eigenschaften"): a place on the campaign map is built from traits on seven axes. The biome and its modifiers make the
 // level's map, the civilisation level and its modifiers the enemy's starting works, the forces (from the world's hero power) and their modifier what comes
 // through the portal, a special or legendary modifier a particular situation. The portal is always the win.
 // Every trait is a table entry: label, text, weight (how often it is rolled), excludes (traits it cannot go with), see (when the player learns of it:

@@ -48,7 +48,7 @@ const SPECIES={
   arthur:  { label:'Artus', category:'boss', hp:80, strength:8, defense:18, dex:8, dexGrowth:0.02, speed:0.8, tempo:0.9,
              needsFood:false, avoidsWater:true, intellectual:false, canFight:true, usesEquipment:true, inventoryBase:3, loyalty:100,
              style:'fighter', passive:'König ohne Nachfolger — wartet auf den Würdigen' },
-  // The player's own figure (see docs/design.md): guards the throne, can be possessed, never dies for good: he regroups at the throne.
+  // The player's own figure (see docs/design.md, "Der Dungeon Lord"): guards the throne, can be possessed, never dies for good: he regroups at the throne.
   dungeonlord:{ label:'Dungeon Lord', category:'boss', hp:90, strength:8, defense:25, dex:16, dexGrowth:0.03, speed:1.0, tempo:1.0,
              needsFood:false, avoidsWater:false, intellectual:true, canFight:true, usesEquipment:true, inventoryBase:3, loyalty:100,
              style:'fighter', passive:'Euer Gesicht in der Welt — fällt er, sammelt er sich im Thronsaal' },
@@ -176,7 +176,7 @@ const SPECIES={
              needsFood:false, avoidsWater:true,  intellectual:false, canFight:true,  usesEquipment:false, inventoryBase:0, loyalty:100,
              style:'fighter', passive:'Plattenpanzer — hohe Verteidigung, meidet Wasser' }
 };
-// Race and class apart (user, November 2026; the words and the list of kinds: docs/kreaturen.md): a creature is of a race (its body: human, ork, goblin, elf, ...) and chooses a class (what it has become: a man
+// Race and class apart (user, November 2026; the words and the list of kinds: docs/design.md, "Kreaturen"): a creature is of a race (its body: human, ork, goblin, elf, ...) and chooses a class (what it has become: a man
 // working in the library a warlock, an ork a shaman, an ork who trains much an ork warrior). For now both come from its kind (RACE_CLASS); the kinds' stats stay
 // as they are. Later a creature changes its class by what it does (the rooms are the foremen); c.race and c.cls then hold its own.
 const RACES={ human:'Mensch', ork:'Ork', goblin:'Goblin', troll:'Troll', elf:'Elf', darkelf:'Dunkelelf', dwarf:'Zwerg', giant:'Riese', vampire:'Vampir', skeleton:'Skelett',

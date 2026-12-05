@@ -6,7 +6,7 @@
 // never loses; whoever takes the portal wins.
 const THRONE_MAX_HP=100;
 const SIEGE_DAMAGE_FACTOR=0.04;    // the throne's damage a tick: the strength of all besiegers in the throne room times this. Was 0.25: 7 to 10 heroes brought it down in 10 to 32 ticks,
-                                   // a few seconds, before the fight in the room was decided (stage 1.3, docs/level-balancing.md). Now eight heroes alone in the room need about 40 ticks
+                                   // a few seconds, before the fight in the room was decided (stage 1.3, docs/design.md, "Ein Level"). Now eight heroes alone in the room need about 40 ticks
                                    // (one hero of strength 8: 300), and the fight decides: the throne never fell in the measurement, the Dungeon Lord did when his side lost the room
 const THRONE_REGEN=0.2;            // recovery a tick with no besieger
 const WAVE_FIRST_TICKS=450;        // lead time from the start of the level until the first scouts appear

@@ -13,7 +13,7 @@ function roomBlockSpots(room,step){
   return room.tiles.filter(t=>(t.x-minX)%step===0 && (t.y-minY)%step===0);
 }
 const roomsOfType=(type,min)=>computeRooms().filter(r=>r.type===type && r.tiles.length>=(min===undefined?ROOM_MIN2:min));
-// ----- Rüstkammer: a store for equipment only, filterable by kind (godhand: one tile holds three pieces) -----
+// ----- Rüstkammer: a store for equipment only, filterable by kind (docs/design.md, "Ausrüstung und Waffen": one tile holds three pieces) -----
 const ARMORY_SLOTS=[ { id:'weapon', label:'Waffen', icon:'🗡️' }, { id:'armor', label:'Rüstungen', icon:'🦺' }, { id:'shield', label:'Schilde', icon:'🛡️' } ];
 const ARMORY_PER_TILE=3;
 function armoryFilter(room){
@@ -51,7 +51,7 @@ function freePrisonSpots(){
   prisonRoomsReady().forEach(r=>r.tiles.forEach(t=>{ if((t.x+t.y)%2===0 && !taken.has(t.x+','+t.y)) spots.add(t.x+','+t.y); }));
   return spots;
 }
-// who a carrier fetches: a fallen hero for a cell (when one is free), or one of our own fallen for a bed (godhand Teil 25: unconscious creatures are cargo)
+// who a carrier fetches: a fallen hero for a cell (when one is free), or one of our own fallen for a bed (docs/design.md, "Bewusstlose sind Fracht")
 function carriable(c,cells,beds){
   if(!c.unconscious || c.imprisoned || c.reservedBy || c.isBoss || c.kind==='dungeonlord') return false;
   if(c.faction==='good') return cells && c.category==='hero';

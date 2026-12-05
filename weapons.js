@@ -1,4 +1,4 @@
-// The weapon model (docs/waffen.md): a weapon is head + shaft + pommel with real pixel sizes, and its numbers follow from them.
+// The weapon model (docs/design.md, "Ausrüstung und Waffen"): a weapon is head + shaft + pommel with real pixel sizes, and its numbers follow from them.
 // Mass and its spread around the hand give the moment of inertia I; I sets the damage and the wind-up (bigger = harder and slower, with exponents below ½),
 // the centre of mass against the balance a head shape wants gives a balance quality, length (times the wielder's size) gives the reach in tiles.
 // Everything is relative to the *typical* weapon of the family, so the family tables (strength, swing) keep their meaning and the parts move a weapon around them.
@@ -35,7 +35,7 @@ function weaponReachTiles(R,scale,mode){ const r=(R+(mode==='spear'?3.5:0))*(sca
   return r>=22?3:(r>=12?2:1); }
 function weaponBalanceLabel(m){ return m.b-m.target>0.12?'kopflastig':(m.b-m.target<-0.12?'griffbetont':'ausgewogen'); }
 
-// ===== Damage profiles (docs/kampfsystem.md): every blow is a vector over [cut, pierce, blunt] =====
+// ===== Damage profiles (docs/design.md, "Schaden: ein Vektor aus Schnitt, Stich und Hieb"): every blow is a vector over [cut, pierce, blunt] =====
 // The share of the damage that follows the weapon's profile grows with its grade; the rest is blunt (the grip, the weight, the fist).
 // Armour weighs its defence by the kind, species take more or less of each kind, and size nudges it. All factors average about 1, so a plain blow works as before.
 const DMG_KINDS=['cut','pierce','blunt'], DMG_LABEL={ cut:'Schnitt', pierce:'Stich', blunt:'Hieb' };

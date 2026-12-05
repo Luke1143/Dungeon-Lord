@@ -1,4 +1,4 @@
-// The living world of the Ludus tour (concept: docs/ludus.md, "Die lebende Welt"). Every gladiator of the map is a fighter like the player's own:
+// The living world of the Ludus tour (concept: docs/design.md, "Die lebende Welt"). Every gladiator of the map is a fighter like the player's own:
 // level, experience, life, rest, real gear, gold, honour. Each morning he decides what to do today (the pit, the arena or rest); the player meets in the pit
 // and the arena exactly those who chose to be there. In the evening the others fight each other: in the player's region with the real engine,
 // elsewhere with a quick estimate (the same outcomes, roughly: experience, loot, gold, honour, death). Who outgrows a region moves on to the right,

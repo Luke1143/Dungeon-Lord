@@ -32,7 +32,7 @@ const ARTIFACTS=[
   { id:'shadow_quiver', name:'Köcher der Schatten',    rarity:'rare',      slot:'charm', perk:'shadow_arrows',  curse:{ training:0.6 }, text:'Seine Pfeile finden weiter, als man sieht.' },
   { id:'grave_bell',    name:'Grabglocke',             rarity:'rare',      slot:'charm', perk:'grave_whisper',  curse:{ magic:0.6 },    text:'Sie läutet, und die Erde antwortet.' },
   { id:'blood_chalice', name:'Blutkelch',              rarity:'epic',      slot:'charm', perk:'blood_pact',     curse:{ magic:0.9 },    text:'Wer daraus trinkt, will mehr.' },
-  // abilities for the Dungeon Lord (he does not level: he learns from what he finds, docs/faehigkeiten.md)
+  // abilities for the Dungeon Lord (he does not level: he learns from what he finds, docs/design.md, "Wie sie gelernt werden")
   { id:'storm_cloak',   name:'Sturmmantel',            rarity:'uncommon',  slot:'charm', abilities:['haste'],    curse:{ training:0.4 }, text:'Er flattert, bevor man sich bewegt.' },
   { id:'rage_bracer',   name:'Zornreif',               rarity:'uncommon',  slot:'charm', abilities:['rage'],     curse:{ training:0.4 }, text:'Heiß am Handgelenk.' },
   { id:'heart_stone',   name:'Herzstein',              rarity:'uncommon',  slot:'charm', abilities:['heal'],     curse:{ food:0.4 },     text:'Er schlägt im Takt der Verwundeten.' },

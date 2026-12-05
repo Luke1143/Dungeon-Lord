@@ -222,7 +222,7 @@ function setupCamelot(){
   return true;
 }
 
-// ===== The vault (design.md, "Die Vault") =====
+// ===== The vault (docs/design.md, "Die Vault") =====
 // Outside any campaign: what the player puts into stasis survives permadeath. In: drop a creature or a piece of gear on a seal in a library.
 // Out: at the start of a new world the player picks what to take; gear goes to the Dungeon Lord, creatures appear at the entrance of the first level.
 const VAULT_KEY='dungeon-lord-vault-v1';
@@ -246,7 +246,7 @@ function vaultEntryOf(c){
   return e;
 }
 // the held thing is dropped on a seal: it leaves the world. Returns true when the drop was used up.
-// ----- Opfern (godhand Teil 15 and 18): the temple asks "what is your offering value?" and everything answers.
+// ----- Opfern (docs/design.md, "Eigenschaften statt Kombinationstabelle"): the temple asks "what is your offering value?" and everything answers.
 // An enemy creature's value is its level (heroes count double), gear is worth its grade times its quality. The altar's reward: the dark side's mood and loyalty
 // rise, and a great offering heals and spurs on every creature of ours for a while.
 const OFFER_TIER={ crude:1, plain:2, fine:4, epic:8 };

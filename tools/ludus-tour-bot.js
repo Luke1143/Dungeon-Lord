@@ -1,4 +1,4 @@
-// Ludus tour: a bot plays whole runs and reports how far a school gets (docs/ludus.md). Every bout is fought out by the engine at once (no match screen).
+// Ludus tour: a bot plays whole runs and reports how far a school gets (docs/design.md, "Der Ludus"). Every bout is fought out by the engine at once (no match screen).
 // Policy: sleep when someone is badly hurt; fight in the arena when the chances for the line-up are good, else in the pit (fair); buy better gear, recruit when there is room;
 // pay the rent (or fight for it), fight every own bout of a tournament, move on to the right as soon as a region is won.
 // Usage: NODE_PATH=$(npm root -g) node tools/ludus-tour-bot.js [kinds=ork] [maxDay=150] [repeats=1] [arenaMin=0.6]

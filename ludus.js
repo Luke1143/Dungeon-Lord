@@ -1,4 +1,4 @@
-// Ludus: a roguelike mode on top of the creature arena (concept: docs/ludus.md). A school of gladiators on a tour across the map (ludus-tour.js): the pit for experience and loot,
+// Ludus: a roguelike mode on top of the creature arena (concept: docs/design.md, "Der Ludus"). A school of gladiators on a tour across the map (ludus-tour.js): the pit for experience and loot,
 // the arena for gold and honour, a tournament every 30 days, an inn to heal, a smithy for gear.
 // A match is a normal arena match (arenaBuild/arenaStart) with the fighter of the run on the dark side; fainting is survived, dying ends the run.
 // Everything of a run lives in `ludus` and is saved after each step; `ludusMeta` holds what outlives a run (records, debug switches; the meta progression is still to be designed). Rooms, standing and the world's characters belong to the run.
@@ -56,7 +56,7 @@ function ludusLink(l){ if(!l) return l; if(!l.team){ l.team=l.fighter?[l.fighter
   if(!l.stash){ l.stash=[]; l.bookbag=[]; const keep=ludus; ludus=l; try{ l.team.forEach(m=>{ ludusNormalizeGear(m); (m.books||[]).forEach(b=>l.bookbag.push(b)); m.books=[]; }); } finally { ludus=keep; } }
   Object.defineProperty(l,'fighter',{ configurable:true, enumerable:false, get(){ return this.team[this.sel]||this.team[0]; } }); return l; }
 const ludusLevel=()=>Math.max(1,Math.round(ludus.team.reduce((a,m)=>a+m.level,0)/Math.max(1,ludus.team.length)));
-// a school may be large (docs/ludus.md, Teams): board and lodging for every gladiator keep it in check; the bound only keeps the screen in order
+// a school may be large (docs/design.md, "Teams"): board and lodging for every gladiator keep it in check; the bound only keeps the screen in order
 const LUDUS_TEAM_CAP=12, ludusTeamMax=()=>LUDUS_TEAM_CAP;
 const ludusSlotsFree=()=>ludusTeamMax()-ludus.team.length;
 // the team shares one store of gear and books: a member carries what it wears, everything else lies in the stash

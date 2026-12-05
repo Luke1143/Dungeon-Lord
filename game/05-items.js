@@ -130,7 +130,7 @@ function asInstance(v){
 function instDef(v){ return ITEMS[asInstance(v).id]; }
 function instQuality(v){ return asInstance(v).q || 1; }
 
-// ----- Procedural gear: a weapon is head + shaft + pommel, rolled from the item's seed `s` (design.md, "Ausrüstung") -----
+// ----- Procedural gear: a weapon is head + shaft + pommel, rolled from the item's seed `s` (docs/design.md, "Ausrüstung und Waffen") -----
 function seededRng(seed){ return ()=>{ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 // the seed of an item's parts and look: its own (s), or a fixed one from its kind when it was made without one (a boss's gear, an artifact).
 // Never drawn while it is looked at: equipLook and partsOf drew a missing seed from rand() while the picture was drawn, so the drawing changed the

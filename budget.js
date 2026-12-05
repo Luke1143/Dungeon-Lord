@@ -1,7 +1,7 @@
-// Creature budget (docs/budget.md): every kind belongs to a tier, and a tier is worth a number of "orks at level 1" in a fight.
+// Creature budget (docs/design.md, "Kampfwerte und Wert in Orks"): every kind belongs to a tier, and a tier is worth a number of "orks at level 1" in a fight.
 // A dragon is a legend and stays one: balance is made by what stands against it (how many, how strong), never by weakening it.
 // WORTH is what was measured by duels (an ork = 1, one kind against N orks on the same ground, Ludus rules); BUDGET is what the tier is meant to be worth.
-// Where the two differ, the measurement is the truth for building encounters and the difference is a note for whoever tunes the kind (docs/budget.md).
+// Where the two differ, the measurement is the truth for building encounters and the difference is a note for whoever tunes the kind (docs/design.md, "Kampfwerte und Wert in Orks").
 const BUDGET_TIERS=[
   { id:'minor',     label:'Gering',     budget:0.5 },
   { id:'common',    label:'Gewöhnlich', budget:1 },
@@ -22,7 +22,7 @@ const creatureTier=k=>BUDGET_TIERS.find(t=>t.id===CREATURE_TIER[k])||BUDGET_TIER
 const creatureBudget=k=>creatureTier(k).budget;
 const creatureWorth=k=>CREATURE_WORTH[k]||creatureBudget(k);
 // measured at level 4 with plain gear against orks of the same (tools/worth-measure.js, 30 fights a probe; the ork is 1 by definition). Armed kinds grow with their gear,
-// beasts do not: an epic beast is worth less against equipped orks than at level 1 with crude gear (docs/budget.md)
+// beasts do not: an epic beast is worth less against equipped orks than at level 1 with crude gear (docs/design.md, "Kampfwerte und Wert in Orks")
 const CREATURE_WORTH_L4={ gnome:0.88, angel:3, archer:0.61, banshee:0.57, barbarian:1.35, beetle:0.94, brood:0.67, darkelf:0.59, darkknight:2.14, demon:1.67, dragon:8.33, dryad:0.53, dwarf:1.58, elf:0.94, fairy:0.34, ghost:0.66, ghoul:0.83, giant:2, goblin:0.61, golem:1.5, griffin:1.8, guardian:0.82, hound:0.63, kitsune:0.83, knight:1.4, lich:1.71, lizard:0.74, monk:1.4, ork:1, paladin:1.44, phoenix:1.41, priest:0.42, skeleton:1.06, spider:0.65, succubus:0.69, thief:0.76, troll:1.48, unicorn:1.63, vampire:2.73, warlock:0.15, werewolf:1.8, wisp:0.35, wizard:0.45, yule:0.62, zombie:1.25 };
 // the worth of a kind before the levels' growth: the level-1 measurement, moving to the level-4 one over levels 1 to 4, held from there
 const creatureWorthBase=(k,level)=>{ const a=creatureWorth(k), b=CREATURE_WORTH_L4[k]; if(!b) return a; const t=Math.max(0,Math.min(1,((level||1)-1)/3)); return a+(b-a)*t; };

@@ -1,4 +1,4 @@
-// Gifts: procedural run perks for the Ludus (docs/gaben.md). A gift is a few effects built from a catalogue: boons (what you gain) and, often, banes (what it costs).
+// Gifts: procedural run perks for the Ludus (docs/design.md, "Gaben im Ludus"). A gift is a few effects built from a catalogue: boons (what you gain) and, often, banes (what it costs).
 // The generator spends a power budget by rarity; banes raise the budget, so a gift can be anything from a small plain bonus to a make-or-break pact
 // ("immune to stun, but every blow costs 30 % more stamina", "two-handed weapons in one hand, but no armour"). Gifts are data: {id, name, rarity, fx:[{k, v, role}]}.
 const GIFT_RARITY=['Gewöhnlich','Selten','Episch','Legendär'];

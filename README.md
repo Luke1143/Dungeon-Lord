@@ -3,8 +3,7 @@
 Dungeon-Keeper-style browser game. You are the Dungeon Lord: dig, build rooms, keep your horde happy, and fend off the heroes until you conquer the world portal.
 
 - `index.html` - the game (open it in a browser); it loads `style.css`, the level game in `game/` and the other scripts next to it
-- `docs/design.md` - overall game design (start here)
-- `docs/godhand.md` - design document ("GODHAND": one verb, Interact)
+- `docs/design.md` - the design document: vision and roadmap, the rules of the level and the campaign, creatures, combat, balance, technology (start here)
 - `CLAUDE.md` - working notes for Claude Code sessions
 - `LICENSE` - MIT license (code and documentation)
 - `LICENSE-ART` - CC0 dedication (graphics)

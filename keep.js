@@ -1,4 +1,4 @@
-// The keep of the good side (design: docs/design.md, "Die Wirtschaft der Guten im Level").
+// The keep of the good side (design: docs/design.md, "Die Gegner im Level: die Burg der Guten").
 // The enemy portal is their entrance and throne room in one. The province reacts to the ancient evil that appeared underground:
 // it lures heroes from its pool, builds rooms around the portal (same room types as the player, a blue skin) and sends trupps down.
 // How it behaves is a personality (AI_PROFILES) taken from the region on the world map: a panicking village plays slow, scattered
@@ -25,7 +25,7 @@ const KEEP_ROOM_NAMES={ dormitory:'Kaserne', hatchery:'Vorratskammer', library:'
 // What a region builds follows from what it is (REGION_TYPES[...].build: a village a farm and some beds, a fortress drill grounds and forges)
 // and from the world's progress: the good side's stats (mods) unlock the matching rooms everywhere.
 // Every region that recruits builds a hatchery: its garrison eats, and a hungry garrison marches at once (a camp, a forge, a mine and a fortress had none,
-// so they attacked as soon as they knew the player and then sent each recruit alone; stage 1.3, docs/level-balancing.md).
+// so they attacked as soon as they knew the player and then sent each recruit alone; stage 1.3, docs/design.md, "Ein Level").
 function keepRoomPlan(rt, mods){
   const plan=(rt.build||['dormitory','hatchery']).slice(), prof=AI_PROFILES[rt.ai||'cautious'];
   if(!plan.length) return [];
@@ -41,7 +41,7 @@ const KEEP_RECRUIT_BASE=130;      // ticks between two recruits at speed 1
 const KEEP_BUILD_BASE=260;        // ticks between two new rooms at speed 1
 const KEEP_FIRST_RECRUIT=1500;    // the province needs time to react: the player gets a real opening to dig in (about 9 minutes at normal speed)
 const KEEP_PORTAL_GUARDS=1;       // a keep with forces has this many at the portal from the start, unless the place says how many (a settlement, a fortress). The design: the rush
-                                  // with one imp is no longer free of risk; yet the portal stood empty until the first recruit and imps alone took it (stage 1.3, docs/level-balancing.md)
+                                  // with one imp is no longer free of risk; yet the portal stood empty until the first recruit and imps alone took it (stage 1.3, docs/design.md, "Ein Level")
 
 function keepRoomCounts(){
   const c={};
@@ -338,7 +338,7 @@ function keepDirector(){
   const t=keepBannerTarget();
   // a profile with waves (a large or huge force, Oberon) goes as soon as it knows a target and its next wave stands: as many as the pool counts for that wave,
   // at most what the barracks hold. (Before, each recruit went alone: Alpha Mistmist's keep sent seven of its eight attacks with a single hero;
-  // stage 1.3, docs/level-balancing.md)
+  // stage 1.3, docs/design.md, "Ein Level")
   const wave=prof.waves&&t&&garrison.length>=Math.min(cap,keepWaveSize(waveMods(state.war),(k.wavesSent||0)+1));
   if(!wave&&k.fullFor<KEEP_FULL_WAIT*prof.patience*(spent&&!full?0.5:1)) return;
   if(!t){       // nothing of the player seen yet: one scout goes out (one at a time)

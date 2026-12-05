@@ -1,10 +1,10 @@
-// Abilities (godhand Teil 22, docs/faehigkeiten.md): a table of what a creature can do, who learns what at level 5 and 10, and the few rules around it.
+// Abilities (docs/design.md, "Fähigkeiten"): a table of what a creature can do, who learns what at level 5 and 10, and the few rules around it.
 //   target:   'self' | 'foe' | 'area' | 'ally' | 'tile'  (what the manual use aims at; the AI picks by the `auto` rule)
 //   range:    tiles; cooldown: ticks; power: how much a slot is worth (the weakest learned ability is forgotten first)
 //   passive:  no use, other rules ask `knows(c,id)`
 //   quiet:    no log line
 // run(c, ctx) may return false when nothing happened (the ability stays ready). ctx = { foe, ally, tile } when the player aims.
-// Cooldowns are plain ticks counted down on the creature (c.abil.cd), no mana (godhand: "Nur Abklingzeiten").
+// Cooldowns are plain ticks counted down on the creature (c.abil.cd), no mana (docs/design.md, "Eine Fähigkeit ist ein anderes Rezept": "Nur Abklingzeiten").
 const nearD=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 const freeTileNear=(c,t)=>{ const res=bfsFind(t.x,t.y,(x,y)=>nearD({x,y},t)===1 && !tileOccupied(x,y,c)); return res?res.target:null; };
 const ABILITIES={
@@ -86,7 +86,7 @@ const ABILITIES={
   ward:     { name:'Schutz',        icon:'😇', passive:true, power:5, text:'fängt einmal einen tödlichen Schlag für einen Verbündeten ab' },
   rebirth:  { name:'Wiedergeburt',  icon:'🔥', passive:true, power:5, text:'steigt einmal aus der Asche wieder auf' }
 };
-// Who learns what at level 5 and level 10 (docs/faehigkeiten.md). Bosses keep their own list (BOSS_ABILITIES), the Dungeon Lord learns from artifacts.
+// Who learns what at level 5 and level 10 (docs/design.md, "Wer hat was"). Bosses keep their own list (BOSS_ABILITIES), the Dungeon Lord learns from artifacts.
 const SPECIES_ABILITIES={
   imp:['haste','teleport'], fly:['haste','swarm'], beetle:['sweep','guard'], hound:['haste','howl'], lizard:['haste','lunge'], spider:['paralyze','lunge'], brood:['rage','burst'],
   ork:['rage','sweep'], goblin:['haste','lunge'], troll:['sweep','wallbreak'], warlock:['fireball','curse'], darkelf:['lunge','teleport'], priest:['heal','curse'],
@@ -121,7 +121,7 @@ const STANCE_OF={ barbarian:'aggressive', ork:'aggressive', goblin:'aggressive',
 function stanceOf(c){ if(giftOn(c,'lunger')) return 'aggressive'; if(giftOn(c,'sniper')) return 'kite'; return STANCE_OF[c.kind] || (reachOf(c)>1 ? 'kite' : 'aggressive'); }
 
 const ABILITY_LEVELS=[5,10];
-// slots: innate abilities and learned ones share them (godhand: beasts 0-1, horde 3, undead 2, legendary 4+); two belong to the innate pair
+// slots: innate abilities and learned ones share them (docs/design.md, "Wissen ist ein zweites Inventar": the Lord 5, lich and dragon 4, horde 3, beasts and undead 2); two belong to the innate pair
 function knowSlots(c){
   if(c.kind==='dungeonlord') return 5;
   const k=SPECIES[c.kind]||{};
@@ -196,7 +196,7 @@ function runAbilities(c,manual){
     useAbility(c,id,ctx===true?{}:ctx);
   }
 }
-// the Dungeon Lord learns abilities from artifacts (docs/faehigkeiten.md, question 4), not from levels
+// the Dungeon Lord learns abilities from artifacts (docs/design.md, "Wie sie gelernt werden", point 4), not from levels
 function lordAbilityIds(){
   const out=[]; ((typeof campaign!=='undefined'&&campaign&&campaign.artifacts)||[]).forEach(id=>{ const a=ARTIFACT_BY_ID[id]; (a&&a.abilities||[]).forEach(x=>{ if(!out.includes(x)) out.push(x); }); });
   return out;

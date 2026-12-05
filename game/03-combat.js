@@ -63,7 +63,7 @@ function faintLord(c){
   if(th){ c.x=th.x; c.y=th.y; c.renderX=th.x; c.renderY=th.y; }
   logEvent(`Der Dungeon Lord wurde niedergestreckt und liegt bewusstlos im Thronsaal. Reserve: ${Math.max(0,Math.round(state.war.lordPool||0))}.`, c.x, c.y);
 }
-// happiness is fighting spirit (docs/godhand.md): a content creature strikes with full force, an unhappy one up to a fifth weaker; beasts and the undead feel nothing (full force)
+// happiness is fighting spirit (docs/design.md, "Kampfwerte und Wert in Orks"): a content creature strikes with full force, an unhappy one up to a fifth weaker; beasts and the undead feel nothing (full force)
 const MOOD_DAMAGE=0.2;
 const moodMul=c=>c&&c.happiness!==undefined?1-MOOD_DAMAGE*(100-Math.max(0,Math.min(100,c.happiness)))/100:1;
 function resolveAttack(attacker, defender, context){
@@ -366,7 +366,7 @@ function tickCombat(c){
   return true;
 }
 
-// ===== Strikes: one rule for blows and shots (docs/waffen.md) =====
+// ===== Strikes: one rule for blows and shots (docs/design.md, "Ausrüstung und Waffen") =====
 // A blow is a short strike over a few tiles in front of the wielder, a shot is a strike that flies on, tile by tile, over several ticks.
 // Both are aimed at a tile, not at a creature: whoever stands on a tile the strike crosses is rolled for. Allies are never hit.
 const PROJECTILES={ bow:{ speed:2, drop:0.03 }, crossbow:{ speed:3, drop:0.02 }, javelin:{ speed:1.5, drop:0.05 }, wandFire:{ speed:1.5, drop:0.04 }, wandBolt:{ speed:3, drop:0 }, wandIce:{ speed:1, drop:0.05 } };
@@ -523,18 +523,18 @@ function noticesFoe(c,o){
 // The leash of the neutral (they roam near where they are, user, November 2026): a foe farther than their roaming plus 4 tiles from their home is not
 // chased (the beasts of the caves ran after the keep's workers 35 tiles away, found by the GitHub run of tests/places.js).
 // The good side's bosses and their guards keep to their realm the same way, BOSS_REALM tiles around their home: the frontal way storms their hall
-// (design.md, "Pforten"). Unleashed, a boss followed a foe out of it to the throne and sank down there, and the gate was won without a fight
-// (December 2026, docs/run-balancing.md).
-// The Dungeon Lord holds the throne (design.md: the banner leaves him there) on a leash of LORD_REALM tiles around his home in the throne room
+// (docs/design.md, "Pforten und ihre Herren"). Unleashed, a boss followed a foe out of it to the throne and sank down there, and the gate was won without a fight
+// (December 2026, docs/design.md, "Ganze Läufe").
+// The Dungeon Lord holds the throne (docs/design.md, "Die Hand des Spielers": the banner leaves him there) on a leash of LORD_REALM tiles around his home in the throne room
 // (and he does not run, shouldFlee).
 // Unleashed, he followed foes 10 to 30 tiles out and sank down there; he lay unconscious in the throne room for 240 ticks, the heroes came after
-// him and drained his reserve in one go: 9 of the 10 runs lost in the run measurement of December 2026 (docs/run-balancing.md).
+// him and drained his reserve in one go: 9 of the 10 runs lost in the run measurement of December 2026 (docs/design.md, "Der Lord hält den Thron").
 const BOSS_REALM=14, LORD_REALM=8;
 const leashOf=c=> !c.home || state.arena ? 0 : (c.faction==='neutral' ? (c.roam||6)+4 : (c.category==='boss' && c.faction==='good' ? BOSS_REALM : (c.kind==='dungeonlord' ? LORD_REALM : 0)));
 const offLeash=(c,o)=>{ const L=leashOf(c); return L>0 && Math.abs(o.x-c.home.x)+Math.abs(o.y-c.home.y)>L; };
 // the way to a foe stays on the leash too: a foe inside the realm but reached only the long way round led Oberon 50 tiles out of it (December 2026)
 const leashWay=c=>{ const L=leashOf(c); return L>0 ? { within:(x,y)=>Math.abs(x-c.home.x)+Math.abs(y-c.home.y)<=L } : undefined; };
-// The help call (user, December 2026: "a creature that is attacked always calls for help"; docs/kampfsystem.md, "Das Kampf-Ökosystem"): who is
+// The help call (user, December 2026: "a creature that is attacked always calls for help"; docs/design.md, "Das Kampf-Ökosystem"): who is
 // struck at (resolveAttack) or runs from a foe (tickCombat) calls. The call is a fact of the world (state.helpCalls, saved): its side hears it
 // within TUNING.help.radius tiles of where it was made, for TUNING.help.ticks, and who answers takes the caller's attacker before other foes
 // (pickFightTarget). Only a foe of another side is called against (a brawl among one's own calls nobody), and nobody calls in the arena (a duel
@@ -556,7 +556,7 @@ function helpCall(c, foe){
 }
 // how strongly c answers a call of its side: the weight of its fighting style (TUNING.help.answer); a hero answers as well as its keep is
 // coordinated (AI_PROFILES in keep.js: a panicking village hardly, a drilled camp nearly fully). Answering in full, the heroes of a cautious
-// keep fell on the Lord together and won three levels they had lost before (December 2026, docs/kampfsystem.md).
+// keep fell on the Lord together and won three levels they had lost before (December 2026, docs/design.md, "Das Kampf-Ökosystem").
 function helpAnswer(c){
   const a=TUNING.help.answer[(SPECIES[c.kind]||{}).style || 'fighter']||0;
   return factionOf(c)==='good' && state.keep ? a*state.keep.profile.coordination : a;

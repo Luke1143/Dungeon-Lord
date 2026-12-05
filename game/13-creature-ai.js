@@ -276,7 +276,7 @@ const ANTICS=[
 const ANTIC_CHANCE=0.025;
 // ----- bonds: creatures who spend time together become friends, creatures who quarrel become rivals -----
 const BOND_FRIEND=30, BOND_RIVAL=-30;
-// who rubs whom the wrong way (godhand: warlocks cannot stand hounds, skeletons loathe warlocks ...); the kind decides, not the individual
+// who rubs whom the wrong way (docs/design.md, "Freundschaften und Rivalitäten": warlocks cannot stand hounds, skeletons loathe warlocks ...); the kind decides, not the individual
 const DISLIKES={ ork:['warlock','goblin'], goblin:['troll','ork'], troll:['goblin'], skeleton:['warlock'], ghoul:['priest'], priest:['ghoul','ork'], succubus:['priest','darkknight'], darkknight:['succubus','goblin'], lizard:['hound'], werewolf:['hound','vampire'], darkelf:['ork','troll'], vampire:['ork','priest'], warlock:['skeleton','ork','hound'], hound:['warlock'] };
 const dislikes=(a,b)=>(DISLIKES[a.kind]||[]).includes(b.kind)||(DISLIKES[b.kind]||[]).includes(a.kind);
 function bondOf(a,b){ return (a.bonds&&a.bonds[b.id])||0; }
@@ -475,7 +475,7 @@ function findAnyLibraryTile(entity){
   return bfsFind(entity.x, entity.y, (x,y)=> state.grid[y][x].room==='library');
 }
 
-// ----- Perception (godhand Teil 7): a creature sees everything in reach, but an unprompted opportunity can slip past it.
+// ----- Perception (docs/design.md, "Wahrnehmung"): a creature sees everything in reach, but an unprompted opportunity can slip past it.
 // The roll falls at the moment the opportunity would trigger; a miss marks this one object as overlooked for this one creature for a while.
 // What a creature chases on purpose (hunger, a target it walks to) is never rolled. The chance depends on dexterity.
 function missChance(c){ return Math.max(3, 24-statDex(c)*0.6); }

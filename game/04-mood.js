@@ -47,10 +47,10 @@ function jobOpinion(c, roomType){
   return (prefs && prefs[cat]) || 'neutral';
 }
 
-// Nimmt die Kreatur diese Arbeit freiwillig an?
+// Does the creature take this work of its own will?
 function willWorkVoluntarily(c, roomType){
   if((SPECIES[c.kind]||{}).noWork) return false;      // a dragon does not sweep floors
-  if(c.category==='undead' && (jobCategoryOf(roomType)==='geist' || jobCategoryOf(roomType)==='sozial')) return false;   // the dead lack the mind and the charm (godhand, Teil 17)
+  if(c.category==='undead' && (jobCategoryOf(roomType)==='geist' || jobCategoryOf(roomType)==='sozial')) return false;   // the dead lack the mind and the charm (docs/design.md, "Arbeit hat Meinungen")
   return jobOpinion(c, roomType)!=='hasst';
 }
 

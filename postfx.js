@@ -1,4 +1,4 @@
-// The picture finish for the 3D views (level and Ludus courtyard): the render goes to a texture first, a shader then softens or imitates a CRT screen; see docs/ui.md.
+// The picture finish for the 3D views (level and Ludus courtyard): the render goes to a texture first, a shader then softens or imitates a CRT screen; see docs/design.md, "Ansichten, Licht und Bildeffekte".
 // Levels: 0 off, 1 soft, 2 CRT, 3 CRT strong (both flat: the scan lines, mask and glow of a tube without its curved glass),
 // 4 smooth pixels (the picture rendered small, then grown back with an edge-directed upscaler that turns stair steps into diagonals and curves),
 // 5 painted (a Kuwahara filter: every point takes the colour of its calmest neighbourhood, so surfaces become brush strokes and edges stay sharp).
@@ -14,7 +14,7 @@ const FIGURE_LAYER=2;
 // a pixel-art upscaler in view3d.js); that stacks with every look: smooth + soft, smooth + tube ...
 // The cells follow each figure's own distance (read from the depth of the figures' picture), so a far figure is not smeared away. The outline (option "Umriss") is a dark line of one screen pixel around the silhouette.
 const FIG_LOOKS=[['Wie die Welt',0],['Scharf',1],['Weich',2],['Grob',3],['Röhre',4],['Schichten',5],['Schein',6]];
-// relief (bump mapping, docs/ui.md): the height of a pixel texture is the brightness of its pattern (bright = high, dark = low: mortar and cracks sink,
+// relief (bump mapping, docs/design.md, "Relief"): the height of a pixel texture is the brightness of its pattern (bright = high, dark = low: mortar and cracks sink,
 // stones and planks rise); the light then falls on every texel as on a slope. RELIEF_SCALE: the strength of the levels light and strong.
 const RELIEF_SCALE=[0,6,14,6];
 function bumpCanvasOf(src){

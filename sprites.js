@@ -634,7 +634,7 @@ const TILEGEN=(()=>{
 })();
 
 
-// ---- the rest of the roster (godhand Teil 16): bird, ghost, orb and fairy (the four-legged ones are recipes of the beast kit in sprite-kit.js) ----
+// ---- the rest of the roster (docs/design.md, "Die Arten im Spiel"): bird, ghost, orb and fairy (the four-legged ones are recipes of the beast kit in sprite-kit.js) ----
 (()=>{
   const N=16, mk=()=>({w:N,h:N,g:Array.from({length:N},()=>Array(N).fill('.'))});
   const put=(p,x,y,c)=>{ if(x>=0&&y>=0&&x<N&&y<N) p.g[y][x]=c; };

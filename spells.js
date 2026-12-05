@@ -1,4 +1,4 @@
-// Two spells that work in every mode (campaign, arena, Ludus): Rückzug (retreat) and Berserk. See docs/spells.md.
+// Two spells that work in every mode (campaign, arena, Ludus): Rückzug (retreat) and Berserk. See docs/design.md, "Zauber, die in jedem Modus gelten".
 //  Retreat: in the campaign the creatures in reach are taken into the throne room; in a bout (arena, Ludus) it ends the fight, nobody is lost.
 //  Berserk: those affected fight to the death and never withdraw (no flight, no giving up).
 // Besides, whenever enemies stand in the throne room, all imps go berserk by themselves; a Ludus scroll that calls an imp makes it berserk too (it is gone after the bout).

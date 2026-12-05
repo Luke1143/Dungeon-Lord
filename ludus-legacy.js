@@ -1,4 +1,4 @@
-// The legacy: what a school leaves to the next one (docs/ludus.md, "Das Vermächtnis"). Losing is part of the game; it should move something forward.
+// The legacy: what a school leaves to the next one (docs/design.md, "Das Vermächtnis"). Losing is part of the game; it should move something forward.
 // 1. Kinds are learnt by deed: a new school may be of a starter kind, or of any kind a school of yours has beaten in a bout or had fight for it.
 // 2. The heirloom: at the end of a run the player picks one of the three best pieces the school owned (none picked: the best); the first gladiator of the next school starts with it.
 // 3. Trophies: every rival avenged is a trophy; each gives the next schools 5 gold more at the start (at most 50).

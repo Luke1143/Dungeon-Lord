@@ -213,7 +213,7 @@ function tickTantrums(){
 // The neutral (user, November 2026: undead of a cursed land, beasts of the caves): no needs, no master; they roam near where they are and attack every side
 const DRAGON_WAKE_RANGE=1;       // the sleeping dragon wakes when one of a side stands this close to it (or when it is hurt). It was 2: 25 of the 30 tiles of
                                  // its chamber, and imps claim free floor on their own, so they always woke it and the hoard could never be plundered without
-                                 // waking it, as the design wants. Now the gold at the rim can be taken quietly (user, December 2026; docs/level-balancing.md)
+                                 // waking it, as the design wants. Now the gold at the rim can be taken quietly (user, December 2026; docs/design.md, "Ein Level")
 function makeNeutral(c){ c.faction='neutral'; c.neutral=true; c.home=c.home||{ x:c.x, y:c.y }; c.post=null; return c; }
 function tickNeutral(c){
   if(c.hunger!==undefined) c.hunger=HUNGER_MAX; if(Number.isFinite(c.energy)) c.energy=ENERGY_MAX;       // nothing to eat, nowhere to sleep: they do not need it
@@ -352,9 +352,9 @@ function getEntranceSpawnTile(){
   return tiles[Math.floor(rand()*tiles.length)];
 }
 
-// What draws creatures into the dungeon (godhand: `lockmittel`). One row per kind; `cap()` is how many the dungeon can hold right now (0 = nothing lures them),
+// What draws creatures into the dungeon (docs/design.md, "Vorlieben, Köder und Arbeit"). One row per kind; `cap()` is how many the dungeon can hold right now (0 = nothing lures them),
 // `interval` the ticks between arrivals. Skeletons are not lured: they rise from corpses (see tickLures).
-// The wild of a region (docs/kampagne.md, step 1, decided December 2026): a lure draws only on the creatures that live in the region of the
+// The wild of a region (docs/design.md, "Die Wildnis", decided December 2026): a lure draws only on the creatures that live in the region of the
 // level, and when they are gone none come any more. FAUNA: how many of a kind live in an ordinary region (n), what the biome and its modifiers
 // make of it (more: a factor; less: FAUNA_LESS), and for a rare kind the chance that one lives there (rare, or more by chance). Rolled once a
 // region from its own stream (rollFauna), kept by the campaign (campaign.fauna); in the level it is state.war.fauna. The game never says who
@@ -383,7 +383,7 @@ const FAUNA={
 // FAUNA_SCALE: the table gives how the kinds stand to each other, the scale how many there are. Measured (December 2026, 36 places, attack and
 // defend): at 1 the computer player won 22 and 15 levels instead of 27 and 19 (its warlocks ran out: 8 creatures came through the entrance a
 // level instead of 20), at 2 it won 23 and 18, at 3 26 and 19. The wild is to be lowered when the following and the reserve bring their
-// strength (docs/kampagne.md).
+// strength (docs/design.md, "Die Wildnis").
 const FAUNA_OF={ warlock:'darkelf' }, FAUNA_SCALE=3, FAUNA_LESS=0.5, FAUNA_GONE=1/7, FAUNA_FIRST=1.5;       // a common kind is missing from about one region in seven
 // the wild of a place: from the seed and the place alone, so it is the same every time it is rolled; the first column of the map gets a fixed,
 // generous one (its places are plain: a calm start, and the measuring runs keep their footing)

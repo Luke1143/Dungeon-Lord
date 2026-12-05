@@ -66,7 +66,7 @@ const { open, buildScene, GAME, finish }=require('./lib');
     console.log('  keep banner at tick '+banner);
     await browser.close(); errs.forEach(e=>fail+=e+'; ');
   }
-  // the keep's numbers (stage 1.3, docs/level-balancing.md): a keep with waves goes once its next wave stands (as many as the pool counts for that wave),
+  // the keep's numbers (stage 1.3, docs/design.md, "Ein Level"): a keep with waves goes once its next wave stands (as many as the pool counts for that wave),
   // not with each recruit; a keep with forces and no garrison of its own starts with a guard at the portal; every region that recruits plans a hatchery
   // (a hungry garrison marches at once)
   { const { browser, page:p, errs }=await open();

@@ -3,14 +3,14 @@
 // Tempo is ONE value: it drives movement and the rate of actions alike.
 // Movement uses it directly, actions are damped: else an imp strikes
 // several times a second, which neither looks nor feels like work.
-// ===== Stamina (docs/kampfsystem.md): the short fighting resource next to the long one (energy = sleep) =====
+// ===== Stamina (docs/design.md, "Ausdauer, Schadensarten und Zustände"): the short fighting resource next to the long one (energy = sleep) =====
 // Every blow and every ability costs some, running away costs a little each step; it comes back quickly after a short pause, the faster the better rested the creature is.
 // Below STAMINA_SOFT everything gets slower (down to 60 %), at 0 the creature is exhausted: no blows or abilities until STAMINA_RECOVER is back.
 const STAMINA_MAX=100, STAMINA_REGEN=8, STAMINA_PAUSE=1, STAMINA_SPRINT_PAUSE=2, STAMINA_SPRINT_COST=7, SPRINT_SPEED=1.3, STAMINA_SOFT=30, STAMINA_RECOVER=15, ABILITY_STAMINA=12;
 function staminaOf(c){ if(c.stamina===undefined) c.stamina=STAMINA_MAX; return c.stamina; }
 function spendStamina(c,n,pause){ c.stamina=Math.max(0,staminaOf(c)-n); c.staminaPause=pause||STAMINA_PAUSE; if(c.stamina<=0) c.exhausted=true; }
 function staminaTempoF(c){ const s=staminaOf(c); return s>=STAMINA_SOFT?1:0.6+0.4*s/STAMINA_SOFT; }
-// ===== Status effects from the kind of damage (docs/kampfsystem.md): blunt stuns, cuts bleed, piercing slows; blunt also tires =====
+// ===== Status effects from the kind of damage (docs/design.md, "Ausdauer, Schadensarten und Zustände"): blunt stuns, cuts bleed, piercing slows; blunt also tires =====
 // Bleeding is not damage over time: every action of a bleeding creature (a step, a blow, an ability) rolls to lose some health, so resting stops it.
 const BLUNT_FATIGUE=0.5, FATIGUE_WEIGHT=2.0, STATUS_FACTOR={ bleed:1.6, slow:1.8, stun:0.8 }, STATUS_CAP=0.5;
 const STATUS_IMMUNE={ skeleton:['bleed'], zombie:['bleed'], ghoul:['bleed'], lich:['bleed'], golem:['bleed','stun'], ghost:['bleed','stun','slow'], wisp:['bleed','stun','slow'], banshee:['bleed'] };

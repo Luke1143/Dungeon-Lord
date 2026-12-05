@@ -1,6 +1,6 @@
-// Dungeon Lord, the level game: GODHAND: interact(), the recipes of the tiles, the swing.
+// Dungeon Lord, the level game: interact() (docs/design.md, "Die Kernregel: Interact"), the recipes of the tiles, the swing.
 // (Part of what was the inline script of index.html, split in order in December 2026: the files load one after another and share their names.)
-// ===== GODHAND =====
+// ===== Interact =====
 // One verb for everything. The target decides WHAT happens, the actor HOW WELL.
 // Arbeitspunkte liegen am ZIEL, nicht am Akteur: zwei Imps an derselben Wand
 // add up their work, and progress stays when someone walks away.
@@ -34,7 +34,7 @@ function tileWork(t, job, cost){
 
 function clearTileWork(t){ t.work=null; }
 
-// The recipes of the tiles as a table (godhand: "recipes belong to the target"; code review, December 2026: two if-chains before, one for the offer and
+// The recipes of the tiles as a table (docs/design.md, "Grundsätze": recipes belong to the target; code review, December 2026: two if-chains before, one for the offer and
 // one for what is done). A tile offers an actor exactly one recipe or none: the entries are asked in order; `offer` answers undefined (not mine,
 // ask the next), null (nothing to do here, ask no further) or the work it costs. `done` is what happens when the work is spent, after the sound and
 // the effect; `first` what happens before them. A new thing to do with a tile is a new entry.

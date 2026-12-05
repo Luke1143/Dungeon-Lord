@@ -1,4 +1,4 @@
-// Measures what each kind is worth in orks (docs/budget.md): the kind against orks of the same level and gear quality, Ludus rules, open pit.
+// Measures what each kind is worth in orks (docs/design.md, "Kampfwerte und Wert in Orks"): the kind against orks of the same level and gear quality, Ludus rules, open pit.
 // Stronger than an ork: one of the kind against N orks; weaker: M of the kind against one ork. The worth is the count at which the fights are even
 // (interpolated between the two counts around 50 %): N, or 1/M. Every fight has freshly rolled gear and its own ground, and the sides swap every other fight.
 // Usage: NODE_PATH=$(npm root -g) node tools/worth-measure.js [level=4] [tier=1] [runs=20] [kinds=all]

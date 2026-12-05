@@ -1,7 +1,7 @@
 // Hostility (game/03-combat.js): a grudge makes two of one side foes, and only while it lasts; a hunt ends with its grudge (an aim alone keeps
 // nothing alive: an ork hunted an imp through the dungeon for good); a blow in an arena duel leaves no grudge (the duel went on outside the arena),
 // a blow outside it does. A foe behind a wall gets at nobody: an imp digging at the wall does not run from it.
-// The help call (docs/kampfsystem.md, "Das Kampf-Ökosystem"): who is struck at or runs calls; a fighter of its side in earshot takes the attacker
+// The help call (docs/design.md, "Das Kampf-Ökosystem"): who is struck at or runs calls; a fighter of its side in earshot takes the attacker
 // though it does not see it, an assassin keeps to its own prey; a few answer at most; a call is heard for a while and so far; a brawl among one's
 // own calls nobody; the call is saved with the level.
 // Usage: NODE_PATH=$(npm root -g) node tests/hostility.js

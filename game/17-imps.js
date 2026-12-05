@@ -14,7 +14,7 @@ function beginHaul(imp, kind, target, path){
 // counts only so far that it still scores a point above the wall next door (IMP_ORDER_FLOOR, the weight of reinforcing and one;
 // TUNING.deeds[id].maxWay): at a point a tile without end, a tunnel marked to a far boss, its bridge and a vein beyond the river lost for good to
 // the next wall to reinforce (Iota's dwarf gate: digging -1 with a way of 59, reinforcing 22 next door, the gate never reached; December 2026,
-// docs/run-balancing.md). Everything else goes first as before, near work by its way (with a cap of 24 tiles instead, an order worth at least 34,
+// docs/design.md, "Ganze Läufe"). Everything else goes first as before, near work by its way (with a cap of 24 tiles instead, an order worth at least 34,
 // the imps claimed the entrance later than before in 13 of 36 places, earlier in 9; with this rule as before). The imps' own work goes by its whole
 // way: with a cap on every job they fetched prisoners and gold from 80 tiles off too, beside a waking dragon (Gamma Stonelookout: 34 imps killed
 // one after another).

@@ -5,7 +5,7 @@
 // or imp (the foe it fights, the friend it talks to) is written as its id ({ $ref }) and pointed again on loading; sets, maps and typed arrays keep
 // their kind; what points to a creature that is gone becomes null. Not saved: a creature's fields that are only for the look (SAVE_LOOK_FIELDS), what is worked out again (the light of the fog), what is only for the look (effects, the debug log, keys that begin
 // with '_'). Before December 2026 a save was a list of chosen fields, and every kind of creature that was not listed came back without life,
-// level and gear (code review, docs/code-review.md).
+// level and gear (docs/design.md, "Das Code-Review").
 const SAVE_VERSION=2;
 const SAVE_SKIP=new Set(['vis','dbg','effects','storageWarnings']);
 // fields of a creature that are only for the look: clock times of the last hit, dodge, lunge and swing, the running animation, the drawn position

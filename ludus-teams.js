@@ -1,4 +1,4 @@
-// Teams (docs/ludus.md, "Teams"): every gladiator of the world belongs to a team; a lone one is a team of one. The player's school is a team as well
+// Teams (docs/design.md, "Teams"): every gladiator of the world belongs to a team; a lone one is a team of one. The player's school is a team as well
 // (its gold is ludus.gold, its members ludus.team) and lives by the same rules.
 // Gold belongs to the team: board and lodging, wages, prizes, ransoms, purchases all go through the team's purse.
 // Teams form when a region is filled (1 to 3), every rookie founds his own; a team with gold hires a lone gladiator (the price the school pays);
