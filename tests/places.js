@@ -94,8 +94,10 @@ const { open, buildScene, finish }=require('./lib');
   // A gate and the capital have their boss, and the throne reaches him by digging and bridging (Alpha's capital found no place for the hall
   // among its caves and lakes: no Herakles, and the level could not be won, December 2026).
   // The home band (user, December 2026: one dug quickly into a big cave that joined the own dungeon to the foe's): round the throne a ring of solid
-  // rock where no cave, tunnel, river, lake, lava or hidden chamber opens; the entrance lies inside it, the bosses beyond it; the first place has no water
-  const reach=await p.evaluate(()=>{ const bad=[], boss=[], band={ open:[], entrance:[], boss:[], water:[] }; let n=0, bosses=0, last=null;
+  // rock where no cave, tunnel, river, lake, lava or hidden chamber opens; the entrance lies inside it, the bosses beyond it; the first place has no water.
+  // The wild's beasts and the guards of hidden chambers live beyond it too, and no chamber lies beside the entrance (Beta Thornham, December 2026: a
+  // chamber's barbarians beside the entrance, the imps fled from them, and no creature ever came)
+  const reach=await p.evaluate(()=>{ const bad=[], boss=[], band={ open:[], entrance:[], boss:[], water:[], wild:[] }; let n=0, bosses=0, last=null;
     const make=makeHomeBand; window.makeHomeBand=a=>(last=make(a));
     try{
     for(const seed of ['Alpha','Delta']){ newCampaign(seed);
@@ -111,6 +113,9 @@ const { open, buildScene, finish }=require('./lib');
         if(ent) band.entrance.push(name);
         if(node.col===0&&water) band.water.push(name+' '+water);
         if(LOCATION_TYPES[node.type].goals){ const b=state.creatures.find(c=>c.isBoss&&c.faction==='good'); if(b&&zone(b.x,b.y)!==0) band.boss.push(name+': '+b.name); }
+        state.creatures.forEach(c=>{ if(!c.removed&&factionOf(c)==='neutral'&&zone(Math.round(c.x),Math.round(c.y))!==0) band.wild.push(name+': '+c.kind); });
+        const e0=tilesOfRoom('entrance')[0];
+        (state.sites||[]).forEach(st=>{ if(e0&&Math.abs(st.x0+st.w/2-e0.x)+Math.abs(st.y0+st.h/2-e0.y)<10) band.wild.push(name+': chamber '+st.id+' beside the entrance'); });
         const flood=wet=>{ const seen=new Uint8Array(W*H), q=[throneAt.x+throneAt.y*W]; seen[q[0]]=1;
           while(q.length){ const i=q.pop(), x=i%W, y=(i-x)/W;
             for(const [nx,ny] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){ if(nx<1||ny<1||nx>=W-1||ny>=H-1) continue; const j=ny*W+nx, t=g[ny][nx];
@@ -131,7 +136,8 @@ const { open, buildScene, finish }=require('./lib');
   if(hb.entrance.length) fail+='an entrance outside the home: '+hb.entrance.join(', ')+'; ';
   if(hb.boss.length) fail+='a boss inside the home band: '+hb.boss.join(', ')+'; ';
   if(hb.water.length) fail+='water on the first place: '+hb.water.join(', ')+'; ';
-  console.log('  home band: '+reach.n+' places, open in it '+hb.open.length+', entrance outside the home '+hb.entrance.length+', bosses inside '+hb.boss.length+', water on the first place '+hb.water.length);
+  if(hb.wild.length) fail+='the wild inside the home band: '+hb.wild.join(', ')+'; ';
+  console.log('  home band: '+reach.n+' places, open in it '+hb.open.length+', entrance outside the home '+hb.entrance.length+', bosses inside '+hb.boss.length+', water on the first place '+hb.water.length+', the wild inside '+hb.wild.length);
   // a boss keeps to its realm (BOSS_REALM tiles around its home; the run measurement, December 2026: Alberich followed one foe 50 tiles to the
   // throne, Oberon alerted by a cut root and Artus alerted by his own war cry hunted through the whole map, and each sank down at the throne:
   // the gate was won without a fight). On a corridor out of its hall with a foe of the player held in place: a foe close by draws it out, but

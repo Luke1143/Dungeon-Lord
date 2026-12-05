@@ -34,6 +34,7 @@ function mirrorHomeBand(fx,fy){
   homeBand=out;
 }
 function inHomeBand(x,y){ return homeBand!==null && homeBand[y*WORLD_COLS+x]===1; }
+function insideHomeBand(x,y){ return homeBand!==null && homeBand[y*WORLD_COLS+x]===2; }       // the player's home: what lives in the wild stays out of it
 // whether a block (x0..x1, y0..y1) reaches into the band, or with `orHome` into the home inside it
 function homeBandTouches(x0,y0,x1,y1,orHome){
   if(!homeBand) return false;

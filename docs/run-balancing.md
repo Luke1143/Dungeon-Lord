@@ -167,3 +167,20 @@ Epsilon Goldfarm (verflucht) ging erst bei Tick 8489 verloren, lange nachdem kei
 - **Jetzt** trägt der Imp die Leiche wie jede andere Last (`beginHaul`, `CARGO.corpse`) zu einem freien Grab oder zu den Hühnern (gibt es beides, jede zweite aufs Grab), nur wenn es eines von beiden gibt, und nur von gesehenem Boden, der nicht dem Feind gehört. Abgelegt bleibt sie dieselbe Leiche (Art und Stufe). `tests/places.js` prüft es: Ein Imp trägt eine Leiche neben sich zu den Hühnern, bevor sie aufsteht; mit dem alten Code schlägt es fehl.
 - **Spalte 1 danach:** 32 gewonnen, 6 verloren, 2 offen. Goldfarm blieb verloren, jetzt schon bei Tick 4231: Von 60 Leichen wurden 3 verfüttert, 50 standen auf. Leichen tragen ist den Imps 30 wert, fast jede andere Arbeit geht vor.
 - **Verfluchte Leichen:** Die drei verfluchten Orte der Spalte 1 (Goldfarm, Nightstone, Stagham) sind genau die, die verloren gehen oder offen bleiben. In einem verfluchten Land ist eine Leiche jetzt eine eigene Arbeit der Imps (`corpseCursed`, Gewicht 56: nach dem Gold und dem Graben, vor dem Bauen).
+- **Gemessen** an den 16 verfluchten Orten der Spalten 1 bis 7 aus neun Welten (Gamma bis Lambda; `CAMPAIGN=1 POINTS=1 ONLY=...`, 9000 Ticks, Stand vor dem Heimatgürtel): vorher 1 gewonnen, 12 verloren, 3 offen, der Lord fiel 13-mal; mit `corpseCursed` 1 gewonnen, 9 verloren, 6 offen, der Lord fiel 10-mal, und die verlorenen Level hielten im Median 4403 statt 3852 Ticks.
+- **Zeta Bearfarm** blieb verloren (Tick 5243). Seine Imps trugen die Leichen ab Tick 2000 zu den Hühnern, starben aber einer nach dem anderen, von sechs bei Tick 1800 auf keinen bei Tick 3600. Danach trug niemand mehr, und die Aufgestandenen erschlugen den Lord. Das liegt nicht mehr an der Leichenarbeit, sondern am Sterben der Imps an der Gefahrengrenze (offen, 2.3j).
+
+### Die Wildnis im Heimatbereich
+
+Mit dem Heimatgürtel (ein Ring aus festem Fels um den Thron, siehe `docs/dev-notes.md`) blieb Beta Thornham ohne eine einzige Kreatur und lief bis zum Ende der Zeit. Der Kerker des Ortes, eine verborgene Kammer mit zwei neutralen Barbaren als Wache, lag im Heimatbereich direkt neben dem Eingang, und die Wachen stellten jeden Imp, der den Eingang erobern wollte. In 5 der 36 Orte lebten neutrale Kreaturen im Heimatbereich (viermal die Wachen eines Kerkers, einmal eine Spinne).
+
+- **Jetzt** bleibt die Wildnis draußen: Die Tiere der Höhlen kommen nicht in den Heimatbereich, eine Kammer mit Wachen oder einem Drachen nie, jede andere nur, wenn draußen kein Platz ist. Keine Kammer liegt näher als 10 Felder am Eingang. `tests/places.js` prüft es.
+- **Der Rechner-Spieler** zählte die neutralen Wachen einer Heldenart als Kontakt mit der Burg; jetzt zählen nur die Helden der Burg.
+- **Gemessen** (36 Orte, Welten Alpha bis Zeta, Spalten 0 bis 3, `CAMPAIGN=1`, 9000 Ticks; gewonnen, verloren, offen):
+
+| | vor dem Gürtel | mit dem Gürtel | jetzt |
+|---|---|---|---|
+| Angriff | 27, 6, 3 | 26, 4, 6 | 28, 4, 4 |
+| Verteidigung (`DEFEND=1`) | 3, 7, 26 | 18, 6, 12 | 19, 5, 12 |
+
+Thornham und Gamma Stonelookout sind wieder gewonnen. In der Verteidigung heißt gewonnen: Die Imps haben den Tunnel der Helden von selbst bis zum Portal erobert (wer das Portal hält, gewinnt). Seit dem Gürtel ist das größte eigene Heer kleiner (Median 6 statt 9 Kämpfer im Angriff); warum, ist noch offen.

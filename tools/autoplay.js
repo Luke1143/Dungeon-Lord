@@ -19,6 +19,7 @@
 //   the skill points such a player has (one a column), spent as a run spends them (SKILLS, below); GATES=1: the gates and the capitals of these
 //   columns instead of the ordinary places (the computer player digs to the boss there and plants its banner on him, as in a run);
 //   DEFEND=1: it never digs to the portal nor plants its banner, it only builds and defends (how long the throne stands against the keep);
+//   TUNE=memory.radius=6,measures.imp.dist=2: the desires' numbers (TUNING in game/13b-desires.js, a path into it) changed for this measurement;
 //   TRACE=1: a line every 500 ticks for each level (WATCH=n as well: each imp's last choice of work and its way then, every n ticks); ONLY=name,name: only the places whose seed and name hold one of these. Every level plays without a browser in a page of its own, all cores at once
 //   (tools/headless.js; JOBS=n limits them); BROWSER=1 plays in Chromium, one after another.
 // RUN=1: whole runs instead (roadmap stage 2), one for each seed: the campaign from its first place on, through the buttons of the world map, until
@@ -52,13 +53,13 @@ function playLevel(cfg){
   // where imps died to a beast or the dragon (an awake creature of neither side beside the spot): a player sees it and leaves its lair alone:
   // nothing marked within its reach (its leash, leashOf in game/03-combat.js, and 3 more), the marks there taken away, the ways around it where
   // they can (Gamma Stonelookout: 34 imps went one after another to the veins beside the sleeping dragon, 80 tiles off, and he killed each of them)
-  const deadly=[], lastAt=new Map();
+  const deadly=[], lastAt=new Map(); let impsLost=0;
   const nearDeadly=(x,y)=>deadly.some(p=>Math.abs(x-p.x)+Math.abs(y-p.y)<=p.r);
   function mourn(){
     const alive=new Set(state.imps.map(i=>i.id));
     for(const [id,p] of lastAt){
       if(alive.has(id)) continue;
-      lastAt.delete(id);
+      lastAt.delete(id); impsLost++;
       const beast=state.creatures.find(o=>factionOf(o)==='neutral'&&!o.unconscious&&!o.removed&&!o.dormant&&Math.abs(o.x-p.x)+Math.abs(o.y-p.y)<=5);
       if(!beast) continue;
       const lair=beast.home||p, r=(leashOf(beast)||6)+3;       // (a beast keeps to its home: its lair and how far it goes from it)
@@ -317,7 +318,7 @@ function playLevel(cfg){
     const k=state.keep;
     if(k&&k.recruited>=1) at('recruit');
     if(k&&k.recruited>=k.total) at('pool_spent');
-    const heroes=state.creatures.filter(c=>c.category==='hero'&&!c.removed);
+    const heroes=state.creatures.filter(c=>c.category==='hero'&&!c.removed&&factionOf(c)==='good');       // (the keep's: a site's neutral guards of a hero kind are no contact)
     if(heroes.some(c=>c.scout&&!c.unconscious)) at('scout');
     if(heroes.some(h=>!h.unconscious&&[-2,-1,0,1,2].some(dy=>[-2,-1,0,1,2].some(dx=>{ const q=g[h.y+dy]&&g[h.y+dy][h.x+dx]; return q&&q.owned; })))) at('contact');
     const gb=state.banners&&state.banners.good;
@@ -355,13 +356,14 @@ function playLevel(cfg){
   }
   const k=state.keep;
   return { place:node.name, type:node.type, ai:k0?k0.profileId:'-', size:W+'x'+H, mods:`w${w.mods.waves} s${w.mods.size} l${w.mods.levelBonus} g${w.mods.gearTier} z${w.mods.wizards}`,
-    over:w.over||'timeout', lostBy:w.lostBy||'', wonBy:w.wonBy||'', tick:state.tickCount, lordLevel:lord0?lord0.level:0, ev, minThrone:Math.round(minThrone), lordFalls, lordLog:lordLog.map(f=>Object.assign(f, f.rose===undefined?{ end:Math.round(w.lordPool) }:{})), torn, maxArmy, kinds:[...kinds].sort().join(','), built, gold:state.gold, imps:state.imps.length,
+    over:w.over||'timeout', lostBy:w.lostBy||'', wonBy:w.wonBy||'', tick:state.tickCount, lordLevel:lord0?lord0.level:0, ev, minThrone:Math.round(minThrone), lordFalls, lordLog:lordLog.map(f=>Object.assign(f, f.rose===undefined?{ end:Math.round(w.lordPool) }:{})), torn, maxArmy, kinds:[...kinds].sort().join(','), built, gold:state.gold, imps:state.imps.length, impsLost,
     pool:k0?k0.total:0, recruited:k?k.recruited:0, heroKills:w.heroKills||0, keepRooms:k?k.roomsBuilt:0, attacks, trace };
 }
 
 // one level in a fresh page (a worker runs it: everything it needs comes in its argument)
 async function job(c){
   const { browser, page:p, errs }=await open();
+  if(c.tune) await p.evaluate(tune=>{ for(const [path,v] of tune){ const k=path.split('.'); let o=TUNING; for(const q of k.slice(0,-1)) o=o[q]; o[k[k.length-1]]=v; } }, c.tune);       // TUNE=: the desires' numbers changed
   const res=await p.evaluate(playLevel, c);
   await browser.close();
   return Object.assign(res, { errs });
@@ -458,7 +460,8 @@ if(require.main===module) (async()=>{
   const cols=(process.argv[4]||'0').split(',').map(Number);
   const env=process.env, num=(k,d)=>env[k]!==undefined?Number(env[k]):d;
   const base={ maxTicks, round:num('ROUND',0), conquered:num('CONQUERED',0), army:num('ARMY',6), tunnelAt:num('TUNNEL',2000), bannerAt:num('BANNER',7000),
-    maxImps:num('IMPS',6), frontCalm:num('CALM',500), maxMarks:24, every:10, trace:!!env.TRACE, watchImps:num('WATCH',0), defend:!!env.DEFEND };
+    maxImps:num('IMPS',6), frontCalm:num('CALM',500), maxMarks:24, every:10, trace:!!env.TRACE, watchImps:num('WATCH',0), defend:!!env.DEFEND,
+    tune:env.TUNE?env.TUNE.split(',').map(s=>{ const [k,v]=s.split('='); return [k, v==='true'?true:v==='false'?false:isNaN(+v)?v:+v]; }):undefined };
   if(env.RUN){ await runMain(base, seeds, env); return; }
   // the places: in each seed's world, the ordinary places (no gate, not the capital) of the chosen columns; GATES=1: the gates and the capital instead
   const { browser, page }=await open();
@@ -475,7 +478,7 @@ if(require.main===module) (async()=>{
     if(base.trace){ console.log(`  rooms ${r.built.join(' ')} · kinds ${r.kinds} · keep ${r.recruited}/${r.pool}, rooms ${r.keepRooms} · heroes beaten ${r.heroKills}`); r.trace.forEach(l=>console.log(l)); }
   });
   const by=o=>rows.filter(r=>r.over===o), med=a=>{ const v=a.map(r=>r.tick).sort((x,y)=>x-y); return v.length?v[Math.floor(v.length/2)]:'-'; };
-  console.log(`won ${by('won').length} (median ${med(by('won'))}), lost ${by('lost').length} (median ${med(by('lost'))}), timeout ${by('timeout').length}; the keep attacked ${rows.reduce((s,r)=>s+r.attacks.length,0)} times, ${rows.reduce((s,r)=>s+r.attacks.filter(a=>a.throne).length,0)} into the throne room; the Lord fell ${rows.reduce((s,r)=>s+r.lordFalls,0)} times`);
+  console.log(`won ${by('won').length} (median ${med(by('won'))}), lost ${by('lost').length} (median ${med(by('lost'))}), timeout ${by('timeout').length}; the keep attacked ${rows.reduce((s,r)=>s+r.attacks.length,0)} times, ${rows.reduce((s,r)=>s+r.attacks.filter(a=>a.throne).length,0)} into the throne room; the Lord fell ${rows.reduce((s,r)=>s+r.lordFalls,0)} times; ${rows.reduce((s,r)=>s+r.impsLost,0)} imps lost`);
   if(errs.length){ console.log('page errors:\n  '+[...new Set(errs)].slice(0,8).join('\n  ')); process.exitCode=1; }
   console.log(`(${cases.length} levels in ${((Date.now()-t0)/1000).toFixed(1)} s; times are ticks, about 0.35 s each at speed 1)`);
 })();

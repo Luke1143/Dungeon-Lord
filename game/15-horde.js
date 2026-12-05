@@ -228,9 +228,10 @@ function tickNeutral(c){
   const res=bfsFind(c.x,c.y,(x,y)=>(x!==c.x||y!==c.y)&&Math.abs(x-h.x)+Math.abs(y-h.y)<=(c.roam||6)&&rand()<0.08);
   if(res&&res.path.length) c.path=res.path.slice(0,8);
 }
-// neutral beasts of the caves (a forest's, the underworld's): in natural caves far from the throne and the portal, each roaming its own cave
+// neutral beasts of the caves (a forest's, the underworld's): in natural caves far from the throne and the portal, each roaming its own cave,
+// outside the home band (the home is the player's to build)
 function spawnNeutralBeasts(b){
-  const caves=[]; for(let y=1;y<WORLD_ROWS-1;y++) for(let x=1;x<WORLD_COLS-1;x++){ const t=state.grid[y][x]; if(t.type==='floor'&&t.natural&&!t.owned&&!t.room&&!t.goodRoom&&Math.abs(x-throneAt.x)+Math.abs(y-throneAt.y)>14) caves.push({ x, y }); }
+  const caves=[]; for(let y=1;y<WORLD_ROWS-1;y++) for(let x=1;x<WORLD_COLS-1;x++){ const t=state.grid[y][x]; if(t.type==='floor'&&t.natural&&!t.owned&&!t.room&&!t.goodRoom&&Math.abs(x-throneAt.x)+Math.abs(y-throneAt.y)>14&&!insideHomeBand(x,y)) caves.push({ x, y }); }
   const portal=tilesOfRoom('portal')[0];
   const far=portal?caves.filter(c=>Math.abs(c.x-portal.x)+Math.abs(c.y-portal.y)>8):caves;
   const n=randInt(b.n[0],b.n[1]);
@@ -242,15 +243,16 @@ const placeHas=id=>!!(state.war&&state.war.recipe&&state.war.recipe.mods.some(m=
 // Sites (places.js, placeholders for the civilisation and special traits): a chamber hidden in the rock, far from the throne and the portal, found the way
 // every cave is (the imps sense it). It holds what its trait gives: gold piles, scrolls, gear, a relic (an artifact once its tile is claimed, paid on
 // the win), prisoners of the player's side (they join when one of his reaches them and no guard is left), neutral guards, a sleeping dragon on its hoard.
-function siteSpot(w,h,taken){
-  const g=state.grid, portal=tilesOfRoom('portal')[0];
+function siteSpot(w,h,taken,wild){       // wild: a site with guards or a dragon
+  const g=state.grid, portal=tilesOfRoom('portal')[0], ent=tilesOfRoom('entrance')[0];
   for(let tries=0;tries<2400;tries++){
     const far=tries<1200?16:11;       // (a crowded map: a little closer to the throne rather than no site)
     const x0=randInt(2,WORLD_COLS-w-3), y0=randInt(2,WORLD_ROWS-h-3), cx=x0+w/2, cy=y0+h/2;
     if(Math.abs(cx-throneAt.x)+Math.abs(cy-throneAt.y)<far) continue;
     if(portal&&Math.abs(cx-portal.x)+Math.abs(cy-portal.y)<10) continue;
     if(taken.some(o=>Math.abs(cx-o.x)+Math.abs(cy-o.y)<8)) continue;
-    if(homeBandTouches(x0-1,y0-1,x0+w,y0+h)) continue;       // (the home band is solid rock: terrain.js)
+    if(ent&&Math.abs(cx-ent.x)+Math.abs(cy-ent.y)<10) continue;       // the way to the creatures' entrance stays free (Beta Thornham, December 2026: guards beside it, no creature came)
+    if(homeBandTouches(x0-1,y0-1,x0+w,y0+h,wild||tries<1200)) continue;       // the home band is solid rock (terrain.js); the home inside it is the player's: a site there only on a crowded map, and never one with guards
     let ok=true;
     for(let y=y0-1;y<=y0+h&&ok;y++) for(let x=x0-1;x<=x0+w&&ok;x++){ const t=g[y][x]; if(t.type!=='rock'&&t.type!=='bedrock'||t.reinforced||t.room||t.goodRoom||(t.type==='bedrock'&&y>=y0&&y<y0+h&&x>=x0&&x<x0+w)) ok=false; }
     if(ok) return { x0, y0, x:cx, y:cy };
@@ -260,7 +262,7 @@ function siteSpot(w,h,taken){
 function placeSites(list){
   const taken=[], area=s=>(s.size||[4,3])[0]*(s.size||[4,3])[1]; state.sites=[];
   (list||[]).slice().sort((a,b)=>area(b)-area(a)).forEach(s=>{       // the biggest first: on a crowded map the small ones still fit
-    const [w,h]=s.size||[4,3], at=siteSpot(w,h,taken); if(!at) return;
+    const [w,h]=s.size||[4,3], at=siteSpot(w,h,taken,!!(s.guards||s.dragon)); if(!at) return;
     taken.push(at);
     const tiles=[];
     for(let y=at.y0;y<at.y0+h;y++) for(let x=at.x0;x<at.x0+w;x++){ const t=state.grid[y][x];
