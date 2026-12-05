@@ -67,3 +67,33 @@ Die Art ergibt sich aus der **Kopfform** der Waffe (die Teile sind schon da), ni
 - **Zustände** (index.html, bei `tickStamina`): Hieb betäubt (2 bis 3 Ticks, danach 4 Ticks Schutz), Schnitt lässt bluten (bis 3 Stapel, bei Feuer "Brand"), Stich verlangsamt (Tempo ×0,7, 8 Ticks); Chance = durchgekommener Schaden der Art ÷ Maximalleben × Faktor (Blutung 1,6, Stich 1,8, Hieb 0,8), höchstens 50 %, durch Rüstung vermindert. Blutung kostet nur bei **Handlungen** (Schritt, Hieb, Fähigkeit): 10 % je Stapel, 4 % des Maximallebens. Immunitäten in `STATUS_IMMUNE` (Skelett, Zombie, Ghul, Lich, Banshee: kein Bluten; Golem: auch keine Betäubung; Geist und Irrlicht: nichts).
 - **Erschöpfung**: Die Hälfte des durchgekommenen Hiebschadens geht (×2) als Müdigkeit an `energy`; bei 0 schläft die Kreatur ein (`faintCreature(c,true)`, Leben bleibt, kein Tod), wacht nach 90 Ticks mit 45 Ausgeschlafenheit auf. Untote, Golems, Geister gelten als nicht müde.
 - **Test** (72 Dreierkämpfe, gemischte Arten und Rüstungen): Zustände greifen ordentlich (Betäubung 64, Blutung 91, Verlangsamung 175), 14 Einschlafen, 140 bewusstlos, 88 gefallen. Der Duell-Test der Waffen bleibt zwischen 39 % und 54 %, nur die Armbrust liegt mit 77 % vorn (Balancing später).
+
+## Das Kampf-Ökosystem: Hilferuf und Rollen *(Nutzer, 5.12.2026)*
+
+„Der Schutz sollte diegetisch sein … Eine Kreatur, die angegriffen wird, ruft immer nach Hilfe. Bestimmte Klassen fokussieren Gegner, die um Hilfe Rufende angreifen. Das Kampfverhalten aller Klassen sollte unterschiedlich sein: Frontkämpfer, Assassinen, die Supporter oder Backliner fokussieren, Supporter, die heilen und unterstützen. Dass Imps beschützt werden, sollte ein natürlicher Teil dieses Ökosystems sein.“ *(Nutzer, auf die Frage, wie Imps vor schnellen Helden geschützt werden; `docs/run-balancing.md`, „Imps an der Gefahrengrenze“)*
+
+**Was es heute gibt:**
+- **Drei Kampfstile** (`style` je Art, `pickFightTarget` in `game/03-combat.js`):
+  - Kämpfer nehmen den nächsten Gegner. Ein Gegner, den schon Kameraden bedrängen, zählt weniger, so verteilt sich ein Team.
+  - Assassinen nehmen den, der viel austeilt und wenig Leben hat.
+  - Unterstützer nehmen den, der gerade einen Verbündeten bedrängt.
+- **Ein erster Ruf:** Wer einen Verbündeten angreift, fällt Kreaturen in 16 Feldern auf, einem Freund in 24 (`noticesFoe`).
+- **Heiler** (Paladin, Dryade, Fee, Einhorn, Engel) heilen Verbündete in der Nähe.
+
+**Was fehlt:** Der Ruf macht den Angreifer nur sichtbar. Ob jemand kommt, hängt davon ab, ob er der nächste Gegner ist. Ein Dieb, der einen Imp jagt, ist das selten, und er läuft schneller als jeder Retter.
+
+**Der Plan in Schritten:**
+1. **Der Hilferuf:**
+   - Wer getroffen wird oder flieht, ruft. Verbündete in Hörweite hören den Ruf.
+   - Der Angreifer gilt eine Weile als „Angreifer eines Rufenden“.
+   - Wie stark eine Kreatur darauf antwortet, hängt von ihrem Stil ab: Kämpfer stark, Unterstützer etwas, Assassinen nicht.
+   - Nur wenige antworten auf einen Ruf, damit nicht das ganze Dungeon zu jedem Kratzer rennt.
+   - Dieselbe Regel gilt für die Helden: Was die eine Seite kann, kann die andere.
+   - Alle Zahlen stehen in `TUNING.help` (`game/13b-desires.js`).
+2. **Die Rollen:**
+   - Frontkämpfer stellen sich vor die Rufenden und halten die Gegner.
+   - Assassinen suchen die hinteren Reihen: Schützen, Zauberer, Heiler.
+   - Unterstützer heilen und stärken und halten Abstand.
+   - Aus den drei Stilen werden so die Rollen der Klassen (`docs/klassen.md`): Krieger und Barbar vorne, Schurke und Jäger als Assassinen, Priester und Mönch als Unterstützer.
+3. **Die Flucht zur Hilfe:** Ein Imp, der ruft, flieht zu dem, der antwortet, statt nur weg.
+4. **Messen** mit dem Computer-Spieler (tote Imps, Ausgang der Level) und mit den Zahlen einstellen.

@@ -1,6 +1,6 @@
 # Vorlieben der Kreaturen und Eigenschaften der Räume — Entwurf zum Besprechen
 
-**Stand:** Entwurf des Nutzers (Dezember 2026), von Claude gegen das Spiel geprüft, mit Vorschlägen. **Noch nicht im Spiel.**
+**Stand:** Entwurf des Nutzers (Dezember 2026), von Claude gegen das Spiel geprüft, mit Vorschlägen. **Am 5.12.2026 angenommen** (Abschnitt „Entschieden“ am Ende), **noch nicht im Spiel.**
 Die Prüfung rechnet für jede Spezies und jeden Raum einen **Wohlfühlwert** aus: Eigenschaften, die sie mag, minus Eigenschaften, die sie hasst (−3 bis +3). Der Wert wurde verglichen mit den Räumen aus deinen Notizen („passt zu …“), mit den Anlock-Bedingungen im Spiel (`LURES` in `game/15-horde.js`) und mit den Arbeitsvorlieben im Spiel (`JOB_PREFS` in `game/04-mood.js`: Geist, Soziales, Handwerk, Kampf).
 
 Deine Regel: **Vorlieben stimmen mit den Anlock-Bedingungen überein, oder beißen sich zumindest nicht.** Als Zahl: Ein Raum, der eine Spezies anlockt, hat für sie einen Wohlfühlwert von mindestens 0, besser +1.
@@ -213,9 +213,22 @@ Ein erster Gedanke zum Umbau, noch vor deinen Notizen:
 - **Labor:** steht ohne Angaben oben in deiner Liste. Was soll es tun?
 - **Handwerkskammer:** Laut, Sperrig, Interessant, wie in deiner ersten Nachricht (in der Liste fehlten Sperrig und Interessant).
 
-## Fragen an dich
+## Entschieden am 5.12.2026
 
-1. **Arena** (Geräumig statt Kalt) und **Wachposten** (Kalt statt Geräumig): einverstanden? *Empfehlung: ja, es löst fünf Widersprüche, ohne die Zahlen zu verschieben.*
-2. **Die Änderungen an Spezies, Ködern und Arbeitsvorlieben** (Tabelle oben): einverstanden?
-3. **Warlock:** Die Bibliothek lockt den Dunkelelf, forschen darf, wer Geistesarbeit liebt, und die Klasse Warlock kommt aus der Arbeit. Dunkler Ritter und Dunkler Priester werden zu korrumpierten Helden. *Empfehlung: ja, erst der Warlock, dann die beiden.*
-4. **Wirkung:** Wohlfühlwert, Zufriedenheit je Tick, Wahl von Freizeit und Lager, Test für die Köder; die Ausstrahlung auf Nachbarn erst später. *Empfehlung: ja.*
+Deine Antwort: „ja zu allem“.
+
+1. **Arena und Wachposten tauschen eine Eigenschaft:** Die Arena ist Geräumig statt Kalt, der Wachposten Kalt statt Geräumig.
+2. **Die Änderungen an Spezies, Ködern und Arbeitsvorlieben** gelten wie in der Tabelle „Was ich geändert habe und warum“.
+3. **Der Warlock wird ein Name:**
+   - Die Bibliothek lockt den Dunkelelf.
+   - Forschen darf, wer Geistesarbeit liebt.
+   - Der Warlock entsteht aus der Arbeit, als Klasse.
+   - Erst danach werden Dunkler Ritter und Dunkler Priester zu korrumpierten Helden.
+4. **So wirken die Vorlieben:**
+   - ein Wohlfühlwert je Raum;
+   - Zufriedenheit je Tick;
+   - Freizeit und Lager in Räume, die einer Kreatur gefallen;
+   - ein Test für die Köder.
+   - Die Ausstrahlung auf die Nachbarräume kommt später.
+
+**Wann es ins Spiel kommt:** mit dem Klassensystem (`docs/klassen.md`, Abschnitt 10). Die Vorlieben kommen vor Schritt 4, denn der Warlock wird dort ein Name. Jeder Schritt wird mit dem Computer-Spieler gemessen.

@@ -241,7 +241,7 @@ Dein Hebel dafür, dass ein Zauberer Roben trägt und ein Krieger Platten *(Nutz
 
 - **Bessere Stufen** der Ausrüstung (gewöhnlich, selten, episch) brauchen höhere Werte. Starke Ausrüstung will starke Kreaturen.
 - **Die Kreaturen wählen von selbst** nur, was sie tragen können. So trägt der Zauberer die Robe und der Krieger die Platte, ohne eine Regel „nur für Krieger“.
-- **Unter dem Mindestwert** kann man es trotzdem tragen, aber schlecht: Je fehlendem Punkt sinken Treffen und Tempo. Der Spieler kann es also erzwingen, mit Risiko (Frage 4 unten).
+- **Unter dem Mindestwert** kann man es trotzdem tragen, aber schlecht: Je fehlendem Punkt sinken Treffen und Tempo. Der Spieler kann es also erzwingen, mit Risiko *(entschieden, 11.13)*.
 
 ### 4.8 Gestrichen, zurückgeholt, und warum
 
@@ -299,7 +299,7 @@ Dein Wunsch: Aufstiege nicht an Klassen koppeln, sondern als Easter Eggs und eig
 ### 8.1 Die Dämonenbrut wird zum Dämon
 
 - **Höllenreife** ist die angeborene passive Fähigkeit der Dämonenbrut. Sie ersetzt das heutige „kommt im Rudel“.
-- Erreicht die Brut eine Stufe (Vorschlag: Stufe 5), wird sie zum **Dämon**. Sie bekommt die Spezies und die Werte des Dämons, Name und Erfahrung bleiben.
+- Erreicht die Brut **Stufe 5** *(entschieden, 11.14; danach messen)*, wird sie zum **Dämon**. Sie bekommt die Spezies und die Werte des Dämons, Name und Erfahrung bleiben.
 - **Das ist der Hauptweg zu Dämonen** *(Nutzer)*. Heute kommen Dämonen über einen Köder; der fällt dann weg oder wird selten.
 - **Von selbst:** Brut, die kämpft und an der Schmelze arbeitet, wächst ohne Zutun heran. Der Spieler kann es beschleunigen, mit Kämpfen und Training.
 
@@ -307,7 +307,7 @@ Dein Wunsch: Aufstiege nicht an Klassen koppeln, sondern als Easter Eggs und eig
 
 „Jeder Zauberer träumt davon, der Mächtigste zu sein; das gipfelt im Lich“ (du). Mein Vorschlag nimmt deine Idee vom Vampir auf. Der Weg ist eine Kette, und jeder Schritt kann von selbst geschehen:
 
-1. **Der Traum:** Der Zauberer (oder Warlock) mit der höchsten Intelligenz im Dungeon bekommt einen Wunsch: Macht über den Tod. Er forscht dann am liebsten in der Bibliothek, an verbotenem Wissen.
+1. **Der Traum:** Der Zauberer (oder Warlock) mit der höchsten Intelligenz im Dungeon bekommt einen Wunsch: Macht über den Tod. Er forscht dann am liebsten in der Bibliothek, an verbotenem Wissen. Es gibt nur **einen Lich je Dungeon** *(entschieden, 11.15)*: Solange er lebt, träumt keiner den Traum.
 2. **Der Tod:** Stirbt ein Magier mit hoher Intelligenz und Weisheit, und liegt seine Leiche auf dem Friedhof oder in verfluchtem Land, steht er nicht als Skelett auf, sondern als **Vampir**. Der Vampir ist also ein mächtiger Magier, der untot wurde (deine Vermutung). Das passt zu Abschnitt 5: Untote erben ihr früheres Leben.
 3. **Das Buch:** Nur wer gestorben ist, kennt den Tod von innen. Darum kann **nur ein Vampir das Necronomicon schreiben** (deine Frage: ja). Das ist eine lange Arbeit in der Bibliothek und braucht Mindestwerte in Intelligenz und Weisheit.
 4. **Der Aufstieg:** Liest der Vampir sein Necronomicon, wird er zum **Lich**.
@@ -376,14 +376,18 @@ Jeder Schritt wird mit dem Computer-Spieler gemessen. Die Spielstärke soll glei
 8. **Lich und Dämon** sind Aufstiege, keine Klassen. Die Dämonenbrut steigt als ihre passive Fähigkeit zum Dämon auf, das ist der Hauptweg zu Dämonen.
 9. **Mindestwerte** für Rüstungen, Waffen und Bücher.
 
-### Neue Fragen an dich
+### Entschieden am 5.12.2026, zweite Runde
 
-1. **Stufe 3:** Passen die acht Endgame-Klassen und ihre Rollen (4.4)? *Empfehlung: ja; die Namen und Zauber sind Vorschläge.*
-2. **Gegensatz als zweite Klasse** (etwa Krieger, dann Gelehrter): Erst die dritte Klasse gibt einen Namen? *Empfehlung: ja.*
-3. **Der Weg zum Lich** (8.2): Magier stirbt → Vampir → schreibt das Necronomicon → Lich; dazu ein gefundenes Buch, das einen lebenden Magier direkt zum Lich macht? *Empfehlung: beide Wege.*
-4. **Unter dem Mindestwert:** gar nicht tragen, oder tragen mit Abzug? *Empfehlung: tragen mit Abzug, Risiko statt Deckel; die Kreaturen wählen von selbst nur, was sie tragen können.*
-5. **Höllenreife:** Ab welcher Stufe wird die Brut zum Dämon? *Empfehlung: Stufe 5, dann messen.*
-6. **Ein Lich je Dungeon?** *Empfehlung: ja, er ist legendär.*
+Deine Antwort: „ja zu allem“.
+
+10. **Stufe 3:** die acht Endgame-Klassen mit ihren Rollen (4.4). Namen und Zauber bleiben Vorschläge, die sich beim Bauen noch ändern dürfen.
+11. **Gegensatz als zweite Klasse** (etwa Krieger, dann Gelehrter): Die Kreatur bekommt erst mit der dritten Klasse einen Namen.
+12. **Der Weg zum Lich:** beide Wege (8.2). Der Magier stirbt, steht als Vampir auf, schreibt das Necronomicon und wird zum Lich. Oder ein gefundenes Buch macht einen lebenden Magier direkt zum Lich.
+13. **Unter dem Mindestwert** trägt man mit Abzug (4.7). Die Kreaturen wählen von selbst nur, was sie tragen können. Der Spieler kann es erzwingen, auf eigenes Risiko.
+14. **Höllenreife:** Die Brut wird mit Stufe 5 zum Dämon (8.1). Danach wird gemessen und nachgestellt.
+15. **Ein Lich je Dungeon:** Er ist legendär. Solange einer lebt, träumt kein zweiter Magier den Traum (8.2, Schritt 1).
+
+Offene Fragen gibt es zu den Klassen gerade keine. Die nächsten kommen beim Bauen (Abschnitt 10).
 
 ---
 
