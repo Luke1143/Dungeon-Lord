@@ -354,6 +354,7 @@ Das ist dein offener Punkt „für jede Spezies ausarbeiten“. Hier ein erster 
 Jeder Schritt wird mit dem Computer-Spieler gemessen. Die Spielstärke soll gleich bleiben, wo sie sich nicht mit Absicht ändert.
 
 1. **Die vier Werte** als Zahlen, im Panel und im Aussehen. INT und WIS wirken zunächst noch nicht. Das Spiel spielt gleich (Golden-Läufe).
+   - *5.12.2026:* Die Werte entscheiden danach auch, wer kämpft und wer flieht (`docs/verhalten.md`). Die Tabelle der Werte je Art wird darum mit dem Nutzer durchgesehen.
 2. **Lernen durch Tun:** Übung je Schwung, die Natur der Spezies, die Werte wirken auf Arbeit und Kampf.
 3. **Mindestwerte** für Waffen, Rüstungen und Bücher.
 4. **Stufe 1 und 2:** die vier Grundklassen und ihre acht Namen für die Horde, mit Zauberlisten und Plätzen. Die Stufen fallen weg, der Warlock wird ein Name.

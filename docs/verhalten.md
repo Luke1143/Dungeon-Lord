@@ -1,14 +1,25 @@
 # Kampfverhalten: wer kämpft, wer flieht, und warum — Entwurf zum Besprechen
 
-**Stand:** 5.12.2026, Entwurf von Claude nach dem Wunsch des Nutzers. **Nichts davon ist im Spiel.** Erst besprechen, dann bauen.
+**Stand:**
+- 5.12.2026: Entwurf von Claude nach dem Wunsch des Nutzers.
+- 5.12.2026, Antworten des Nutzers: die vier Stimmen ja, der Wächter ja, gleiche Regeln für alle. Die Werte sollen entscheiden, nicht die Rasse. Die Fähigkeiten der Orks waren eine erste Idee; die Fähigkeiten der Rassen werden noch eigens besprochen.
+
+**Nichts davon ist im Spiel.** Erst besprechen, dann bauen.
 
 ## Der Wunsch des Nutzers
 
 > „Ich würde gerne dynamisches Verhalten mit Bias aus Rasse, Klasse und Situation haben, eventuell auch durch Stats: Wer haushoch unterlegen ist, flieht sofort. Ein Ork nimmt den Kampf mit schlechteren Chancen vielleicht an, ein Dunkelelf nur, wenn er die Oberhand hat. […] Wenn der Spieler im Kampf zuschaut, sollte diegetisch verständlich sein, warum eine Kreatur so handelt: Orks stürmen rein, Goblins rennen weg, wenn sie dem Ritter begegnen. […] STR = Körpermasse (Bruteforce), DEX = Beweglichkeit (elegant), INT = Intelligenz (taktisch), WIS = Weisheit (strategisch). Passt das? […] Es sollte nicht überkomplex sein. Ich stelle mir die Attribute etwas vor wie ein pseudo-neuronales Netzwerk oder einen Teil des Gehirns, wobei jedes Attribut eine Stimme hat: je größer der Wert, desto lauter die Stimme.“
 
-Dazu die drei Rollen des Nutzers (Frontliner, Attentäter, Unterstützer), die Frage nach einer vierten, und die Orks:
-- **passiv:** mehr Moral und Zufriedenheit, je mehr Orks in der Nähe sind;
-- **aktiv:** ein Kriegsschrei, der die Kriegsschreie anderer Kreaturen auslöst und kurz stärkt.
+Dazu die drei Rollen des Nutzers (Frontliner, Attentäter, Unterstützer), die Frage nach einer vierten, und als erste Idee für die Orks ein Rudelgefühl und ein Kriegsschrei.
+
+## Entschieden am 5.12.2026
+
+1. **Die vier Stimmen:** STR Muskel, DEX Gewandtheit, INT Kopf, WIS Erfahrung. Ja.
+2. **Der Wächter** ist die vierte Rolle. Ja.
+3. **Gleiche Regeln für alle**, auch für die Helden („gleiche Regeln für alle (sim)“). Heute fliehen Helden nie; das ändert sich.
+4. **Die Werte entscheiden, nicht die Rasse** (Nutzer: „vielleicht sollten eher Stats Entscheider sein als Rasse“). Claude stimmt zu: Die Rasse wirkt über ihre Werte (Abschnitt „Die Schwelle“).
+5. **Offen:** ob ein einzelner Ork einen Ritter angreift. Mit Punkt 4 entscheidet das jeder Ork selbst, über seine Werte.
+6. **Die Fähigkeiten der Rassen** (Rudel, Kriegsschrei, Gebrüll) sind Ideen, keine Entscheidung. Sie kommen, wenn wir die aktiven und passiven Fähigkeiten der Rassen besprechen (`docs/faehigkeiten.md`). Das Gerüst braucht sie nicht.
 
 ## Was es heute gibt
 
@@ -22,6 +33,7 @@ Dazu die drei Rollen des Nutzers (Frontliner, Attentäter, Unterstützer), die F
   - Unterstützer nehmen den, der einen Verbündeten bedrängt. Heiler heilen.
 - **Haltung** je Art (`stanceOf`, `creatures.js`): angriffslustig (setzt mit dem Schlag nach) oder Kiter (weicht einen Schritt zurück).
 - **Der Hilferuf** (seit 5.12.2026, `TUNING.help`): Wer getroffen wird, ruft. Kämpfer kommen, Unterstützer etwas, Assassinen nicht.
+- **Der Wert jeder Art in Orks** (`budget.js`, `docs/budget.md`): aus Duellen gemessen, mit der Stufe. Ein Ritter ist 1,5 Orks wert, ein Goblin 0,4, ein Drache 12.
 - **Die Werte:** Nur Stärke und Geschick sind Zahlen. **INT und WIS gibt es noch nicht**: `docs/klassen.md`, Abschnitt 10, Schritt 1.
 
 ## Die Idee: ein kleines Gehirn mit drei Fragen
@@ -32,75 +44,78 @@ Eine Kreatur im Kampf beantwortet immer wieder drei Fragen:
 2. **Gegen wen?** Das ist ihre **Rolle** (Frontliner, Wächter, Attentäter, Unterstützer).
 3. **Wie?** Stürmen, halten oder plänkeln. Das ist ihre **Haltung**.
 
-Auf jede Frage reden fünf Dinge mit, von fest bis wechselnd:
+Auf jede Frage reden mit, von fest bis wechselnd:
 
 | | was es ist | was es beiträgt | ändert sich |
 |---|---|---|---|
-| **Rasse** (Art) | der Bauch | Grundmut (die Schwelle), Lieblingsrolle, eine passive und eine aktive Fähigkeit | nie |
-| **Klasse** | die Ausbildung | die Rolle, Fähigkeiten, etwas Mut | mit jeder Klasse |
-| **Werte** (STR, DEX, INT, WIS) | die vier Stimmen | wie laut Muskel, Gewandtheit, Kopf und Erfahrung reden | wachsen durch Tun |
-| **Gaben** | der Charakter | Ausreißer: furchtlos, Hitzkopf, Feigling | selten |
-| **Lage** | die Situation | Kräfteverhältnis, Wunden, Rudel, eigener Boden, Rufe | jeden Augenblick |
+| **Rasse** (Art) | die Natur | ihre Werte zu Beginn, welchen Wert sie schneller übt (`docs/klassen.md`, 4.5), ihre Lieblingsrolle; dazu wenige feste Eigenheiten (Untote kennen keine Furcht) | nie |
+| **Klasse** | die Ausbildung | die Rolle; hebt die Werte | mit jeder Klasse |
+| **Werte** (STR, DEX, INT, WIS) | die vier Stimmen | **entscheiden**: wie laut Muskel, Gewandtheit, Kopf und Erfahrung reden | wachsen durch Tun |
+| **Gaben** | der Charakter | Ausreißer: furchtlos, später vielleicht Hitzkopf, Feigling | selten |
+| **Lage** | die Situation | Kräfteverhältnis, Wunden, eigener Boden, Rufe | jeden Augenblick |
 
 Das ist das „pseudo-neuronale Netz“ des Nutzers, und zwar genau so klein: **ein Neuron je Frage.**
 - Die Lage gibt die Eingänge.
-- Rasse und Klasse geben den Grundton.
 - Jeder Wert ist eine Stimme, ihre Lautstärke ist der Wert (10 = ein gewöhnlicher Mensch, 20 = doppelt so laut).
 - Gewichte werden nicht trainiert, sondern stehen in `TUNING`: lesbar, einstellbar, messbar (`tools/tune.js`).
 - **Lernen tut das Netz trotzdem: über die Werte.** Ein Ork, der lange in der Bibliothek sitzt, wird klüger und kämpft dann auch klüger. Ein Goblin, der viele Kämpfe überlebt, wird weise und rennt nicht mehr bei jedem Ritter.
+- Am Anfang handelt jede Art erkennbar gleich (der Spieler lernt: Orks stürmen, Goblins rennen). Mit der Zeit wachsen die Werte auseinander, und aus „einem Ork“ wird „mein alter Ork, der als Einziger überlebt hat“.
 
 ## Frage 1: Kämpfe ich? Lage gegen Schwelle
 
-### Die Lage: wie stark ist meine Seite hier?
+### Die Lage: in Ork-Werten
 
-- **Kampfkraft** einer Kreatur = Leben (durch die Rüstung verstärkt) × Schaden je Tick. Ein Ritter mit dicker Rüstung zählt so viel mehr als ein Goblin.
-- **Lage** = die Kampfkraft der eigenen Seite im Umkreis ÷ die der Gegner im Umkreis. Leben und Schaden werden je Seite erst zusammengezählt, dann malgenommen: Drei Orks sind so neunmal so stark wie einer, nicht dreimal. Das ist das alte Gesetz der Schlacht (Lanchester), und es macht Rudel und Überzahl sichtbar wichtig.
-- Der Umkreis ist etwa 8 Felder. Weisheit sieht weiter (siehe unten).
-- Grobe Zahlen zum Gefühl (Kampfkraft aus den Arten von heute):
+- **Stärke** einer Kreatur = ihr Wert in Orks (`creatureWorthAt` in `budget.js`: aus Duellen gemessen, mit der Stufe). Wunden mindern ihn, gute Ausrüstung hebt ihn. Rüstung macht also mutiger, weil sie die eigene Stärke hebt.
+- **Lage** = die Stärke der eigenen Seite ÷ die der Gegner. Gezählt wird nur, wen die Kreatur **sieht**: im Umkreis (etwa 8 Felder, Weisheit sieht weiter) und ohne Wand dazwischen (`lineClear`). Sonst flieht sie vor einem Gegner hinter der Wand, und das wirkt willkürlich.
+- Der Spieler kann es lesen: „Wir sind 3 Orks wert, sie 1,5.“
+- Beispiele (Werte auf Stufe 1):
 
   | wer gegen wen | Lage |
   |---|---|
-  | Goblin gegen Ritter | 0,08: haushoch unterlegen |
-  | Ork gegen Ritter | 0,4 |
-  | zwei Orks gegen Ritter | 1,7 |
-  | fünf Goblins gegen Ritter | 2 |
-  | Troll gegen Ritter | 1,1 |
-  | Troll gegen Drache | 0,1 |
-  | Dunkelelf gegen Zauberer | 1,5 |
-  | Dunkelelf gegen Ritter | 0,2 |
-  | Dieb gegen Imps | unendlich (Imps schlagen nicht zurück) |
-  | Dieb gegen Imps mit einem Käfer daneben | 0,08 |
+  | Goblin gegen Ritter | 1 : 3,5 |
+  | Ork gegen Ritter | 1 : 1,5 |
+  | zwei Orks gegen Ritter | 1,3 : 1 |
+  | fünf Goblins gegen Ritter | 1,4 : 1 |
+  | Troll gegen Ritter | 1 : 1 |
+  | Troll gegen Drache | 1 : 8 |
+  | Dieb gegen Imps | unendlich (Imps sind nichts wert) |
+  | Dieb gegen Imps mit einem Käfer daneben | 1 : 2,7 |
 
-### Die Schwelle: ab welcher Lage eine Kreatur angreift
+- **Grenze:** Der Wert ist im Nahkampf gegen Orks gemessen. Gegen Schützen oder Fliegende kann eine Art besser oder schlechter sein (`docs/budget.md`, „Grenzen“). Für eine erste Schätzung reicht das; die Probe beim Bauen zeigt, ob es trägt.
 
-Jede Rasse hat eine **Schwelle**. Die Kreatur greift an, wenn die Lage mindestens so groß ist:
-- **Unter 1 = mutig:** Sie kämpft auch unterlegen. Ein Ork mit 0,5 nimmt einen Kampf an, in dem der Gegner doppelt so stark ist.
-- **Über 1 = vorsichtig:** Sie will die Oberhand. Ein Dunkelelf mit 1,2 greift nur an, wenn er klar vorne liegt.
+### Die Schwelle: aus den Werten
 
-Erste Schätzung (wird gemessen):
+Die Kreatur greift an, wenn die Lage mindestens die **Schwelle** erreicht. Unter 1 heißt mutig (kämpft auch unterlegen), über 1 heißt vorsichtig (will die Oberhand).
 
-| Art | Schwelle | Bild |
+- **Für alle gleich:** Wer nur auf die Lage schaut, kämpft ab 1 : 1. Das ist die Grundschwelle.
+- **Muskel (STR):** Ist sie stärker als ein Mensch, sinkt die Schwelle; ist sie schwächer, steigt sie.
+- **Gewandtheit (DEX):** Ist sie schneller als die Gegner, traut sie sich mehr, weil sie wegkommt. Sie bricht aber auch früher ab.
+- **Kopf (INT):** zieht die Schwelle ein Stück zurück zur 1: weniger tollkühn, weniger feige.
+- **Erfahrung (WIS):** Wunden und Furcht heben die Schwelle weniger. Sie sieht weiter.
+- **Gaben:** furchtlos (gibt es), später vielleicht Hitzkopf oder Feigling.
+- **Wenige feste Eigenheiten,** die kein Wert ausdrückt, bleiben wie heute: Untote kennen keine Furcht, Arbeiter kämpfen nur gegen Arbeiter, der Lord hält den Thron, Berserker und der Kampf auf Leben und Tod in der Arena kennen kein Abbrechen.
+
+**Die Rasse wirkt über ihre Werte.** Es gibt keine Tabelle mit einer Schwelle je Art, sondern eine Regel für alle. Ein Ork bleibt trotzdem ein Ork, weil er viel STR und wenig INT hat.
+
+**Die Kehrseite:** Ein Wert trägt dann zwei Dinge, Kampfkraft und Charakter. Wer einer Art beim Balancing Stärke nimmt, macht sie auch zaghafter. Das ist stimmig (ein schwächerer Ork ist vorsichtiger), aber man muss es wissen. Feiner stellt man über Leben, Rüstung und Waffen.
+
+### Die Prüfsteine: welche Bilder herauskommen sollen
+
+Die Werte jeder Art und die Gewichte der Stimmen werden so eingestellt, dass diese Bilder stimmen. Jedes wird ein Test in `tests/`, damit eine Änderung, die ein Bild bricht, auffällt.
+
+| Art | soll | weil |
 |---|---|---|
-| Barbar (Held) | 0,4 | stürzt sich in alles |
-| Ork | 0,5 | stürmt, sobald ein Kamerad da ist |
-| Troll, Dämon | 0,5 | groß, und weiß es |
-| Ritter, Paladin (Helden) | 0,5 | weicht nur dem Hoffnungslosen |
-| Dunkelritter, Zwerg, Käfer | 0,7 | steht, wo er steht |
-| Drache | 0,8 | stolz, aber nicht dumm |
-| Hund | 0,9 | jagt im Rudel |
-| Mensch (Warlock), Sukkubus, Echse | 1,0 | nüchtern |
-| Dunkelelf, Elf, Bogenschütze, Zauberer | 1,2 | nur mit der Oberhand |
-| Spinne | 1,3 | lauert, schlägt zu, wenn es sicher ist |
-| Goblin, Fliege | 1,5 | feige allein, frech im Rudel |
-| Dieb | 1,6 | meidet jeden fairen Kampf |
-| Untote | keine | kennen keine Furcht, wie heute |
-| Imps, Arbeiter | keine | fliehen immer, wie heute |
-
-Die Burg der Helden gibt einen Faktor dazu (`keep.profile`, wo heute schon die Koordination steht): Das panische Dorf × 1,5, das gedrillte Lager × 0,8. So werden die Persönlichkeiten der Burg im Kampf sichtbar.
+| Ork | stürmt, sobald ein Kamerad da ist; allein gegen einen Ritter ist es knapp, das entscheidet sein Kopf | viel STR, wenig INT |
+| Troll | stürmt fast immer, aber nicht in den Drachen | sehr viel STR, haushoch unterlegen |
+| Goblin | rennt allein vor dem Ritter, im Rudel frech | wenig STR, viel DEX, wenig WIS |
+| Dunkelelf | greift nur mit der Oberhand an, dann die Verwundbaren | wenig STR, viel INT |
+| Ritter, Paladin | weichen nur dem Hoffnungslosen, und dann geordnet | viel STR und WIS |
+| Dieb | meidet jeden fairen Kampf, jagt Wehrlose | wenig STR, viel DEX |
+| Imps | fliehen vor allem, was kämpft | feste Eigenheit |
 
 ### Die Wunden
 
-- Wunden heben die Schwelle: Wer halb tot ist, braucht eine bessere Lage.
+- Wunden heben die Schwelle: Wer halb tot ist, braucht eine bessere Lage. Erfahrung dämpft das.
 - Das ersetzt die heutige Moral-Grenze 40. Treue und Zufriedenheit bleiben drin, wie in `moraleOf`: Unzufriedene kämpfen schlechter.
 
 ### Hin und zurück (damit niemand zappelt)
@@ -112,43 +127,40 @@ Die Burg der Helden gibt einen Faktor dazu (`keep.profile`, wo heute schon die K
 
 ### Fluchtlawinen
 
-Wer flieht, fehlt seiner Seite: Die Lage der anderen sinkt, vielleicht fliehen sie auch. Das ist gewollt, so sieht eine Schlacht aus, die bricht. Weisheit und Rudel bremsen es. Messen, ob es zu leicht kippt.
+Wer flieht, fehlt seiner Seite: Die Lage der anderen sinkt, vielleicht fliehen sie auch. Das ist gewollt, so sieht eine Schlacht aus, die bricht. Weisheit bremst es. Messen, ob es zu leicht kippt.
 
-## Die vier Stimmen
+### Die Formel als Skizze
 
-Zur Frage des Nutzers, ob die Bedeutung passt: **Ja.** Ich würde INT und WIS nur schärfer trennen:
-- **INT ist der Augenblick:** Ist *dieser* Kampf klug? Wen treffe ich, wo stehe ich?
-- **WIS ist das Ganze:** Wie überlebe ich, wie überleben wir? Ruhe, Zusammenhalt, rechtzeitig und geordnet zurück.
+Zahlen sind Vorschläge, alles in `TUNING`, geeicht an den Prüfsteinen:
 
-Das passt zu `docs/klassen.md`: Dort gibt Weisheit schon Widerstand gegen Furcht und Moral, und Intelligenz bekommt außerhalb der Zauber endlich eine Aufgabe im Kampf.
+```
+schwelle = 1                                      für alle gleich
+schwelle × Muskel                                 stärker als ein Mensch → kleiner (etwa 10/STR, gedämpft)
+schwelle + (1 − schwelle) × min(1, 0,3 × INT/10)  Kopf: ein Stück zur 1, INT 6 → 18 %, INT 14 → 42 %
+schwelle × (1 + 1,5 × Wunde × (1 − WIS/25))       Wunde = 1 − Leben/Höchstleben; Erfahrung dämpft
+schwelle × Gaben × Fähigkeiten (später)
+Umkreis der Lage = 8 + WIS/4 Felder               Weitblick
+angreifen ab Lage ≥ schwelle; abbrechen unter ¾ × schwelle; zurück ab 1,2 × schwelle
+```
+
+## Die vier Stimmen (entschieden)
+
+INT ist der Augenblick (ist *dieser* Kampf klug, wen treffe ich, wo stehe ich), WIS das Ganze (Ruhe, Zusammenhalt, rechtzeitig und geordnet zurück). Das passt zu `docs/klassen.md`: Dort gibt Weisheit schon Widerstand gegen Furcht und Moral, und Intelligenz bekommt außerhalb der Zauber eine Aufgabe im Kampf.
 
 | Stimme | sagt | Frage 1: kämpfe ich? | Frage 2: gegen wen? | Frage 3: wie? |
 |---|---|---|---|---|
 | **STR**, Muskel | „Ich bin stärker.“ | senkt die Schwelle; Wunden schrecken weniger | den Größten, den Nächsten | **stürmen**: nachsetzen, mitten hinein |
-| **DEX**, Gewandtheit | „Ich bin schneller.“ | greift eher an, wenn sie schneller ist als der Gegner, bricht aber auch früher ab | wen sie erreicht, ohne festzustecken | **plänkeln**: zuschlagen, zurück, an die Flanke, Abstand halten |
+| **DEX**, Gewandtheit | „Ich bin schneller.“ | traut sich mehr, wenn sie schneller ist als der Gegner, bricht aber auch früher ab | wen sie erreicht, ohne festzustecken | **plänkeln**: zuschlagen, zurück, an die Flanke, Abstand halten |
 | **INT**, Kopf | „Rechne nach.“ | zieht die Schwelle zur Vernunft (1): weniger tollkühn, weniger feige | das klügste Ziel: Heiler, Schützen, Verwundete | die beste Stelle: Flanke, nicht vor den Schild |
 | **WIS**, Erfahrung | „Bleib ruhig, bleib bei den Deinen.“ | sieht weiter (wer noch kommt, wer ruft); Wunden und Furcht machen weniger Panik | wer einem Verbündeten droht | **halten**: die Linie, den Schützling; Rückzug geordnet zu den Eigenen statt kopflos weg |
 
-Das gibt die Bilder des Nutzers von selbst:
+So entstehen die Bilder des Nutzers:
 - **Der Ork** (viel STR, wenig INT und WIS): Der Muskel schreit, der Kopf flüstert. Er stürmt, auch wenn es nicht klug ist.
 - **Der Goblin** (viel DEX, wenig STR und WIS): Allein vor dem Ritter rennt er. Kommen Orks dazu, dreht er um und sticht von der Flanke.
 - **Der Dunkelelf** (viel DEX und INT): Er rechnet. Mit der Oberhand schlägt er zu, und zwar beim Zauberer, nicht beim Ritter. Kippt die Lage, ist er weg.
-- **Der weise alte Ork** (ein Ork mit gewachsener WIS): Er stürmt immer noch, aber er bleibt bei den anderen und zieht sich zurück, bevor er stirbt. Sein Verhalten ist durch Tun gewachsen.
+- **Der weise alte Ork** (ein Ork mit gewachsener WIS): Er stürmt immer noch, aber er bleibt bei den anderen und zieht sich zurück, bevor er stirbt.
 
-Die Formel als Skizze (Zahlen sind Vorschläge, alles in `TUNING`):
-
-```
-schwelle = Rasse × Klasse × Gaben × Burg (nur Helden)
-schwelle × (1 − 0,25 × (STR/10 − 1))           Muskel: STR 14 → × 0,9, STR 18 → × 0,8
-schwelle + (1 − schwelle) × min(1, 0,3 × INT/10)  Kopf: zieht zur 1, INT 6 → 18 %, INT 14 → 42 %
-schwelle × (1 + 1,5 × Wunde × (1 − WIS/25))     Wunde = 1 − Leben/Höchstleben; Weisheit dämpft
-schwelle × Rudel                                 Ork: × 0,9 je Ork in 6 Feldern, bis × 0,6
-Umkreis der Lage = 8 + WIS/4 Felder               Weitblick
-```
-
-## Frage 2: gegen wen? Die vier Rollen
-
-Die drei Rollen des Nutzers, und als vierte der **Wächter**:
+## Frage 2: gegen wen? Die vier Rollen (entschieden)
 
 | Rolle | wen | wo | so sieht es aus | heute |
 |---|---|---|---|---|
@@ -160,13 +172,13 @@ Die drei Rollen des Nutzers, und als vierte der **Wächter**:
 **Warum der Wächter:**
 - Er trennt die Rolle des Unterstützers in zwei klare Bilder: der **Schild** (Konter gegen den, der Verbündete bedroht, dazwischen stellen) und die **Hand** (heilen, stärken). Den Konter macht heute der Stil `support`.
 - Er ist die Antwort auf die Imp-Sonde (`docs/kampfsystem.md`): Bei 91 von 109 toten Imps stand kein freier Kämpfer in der Nähe. Ein Frontliner sucht den Kampf, ein Wächter bleibt.
-- Mit Frage 1 schützt er schon dadurch, dass er da ist: Der Dieb (Schwelle 1,6) sieht neben den Imps einen Käfer (Lage 0,08) und dreht ab. Das ist diegetisch: Man sieht, warum die Imps leben.
+- Mit Frage 1 und gleichen Regeln für alle schützt er schon dadurch, dass er da ist: Der Dieb sieht neben den Imps einen Käfer (Lage 1 : 2,7) und dreht ab. Man sieht, warum die Imps leben.
 - Er passt zu „Räume sind Vorarbeiter“: Eine Wache, ein Wachposten oder der Imp-Trupp gibt ihm seinen Schützling.
 - Kandidaten: Ritter, Dunkelritter, Zwerg, Golem, Käfer.
 
 **Erwogen und nicht als Rolle:**
 - **Schütze:** Abstand halten ist eine Haltung (Frage 3), keine Rolle. Ein Bogenschütze kann Frontliner sein (schießt den Nächsten) oder Attentäter (schießt den Heiler).
-- **Anführer:** Rufen, Sammeln und Anfeuern sind Fähigkeiten, die jede Rolle haben kann (die Rufe unten). Ein Ork-Frontliner mit Kriegsschrei führt, ohne eine eigene Rolle zu brauchen.
+- **Anführer:** Rufen, Sammeln und Anfeuern sind Fähigkeiten, die jede Rolle haben kann.
 
 **Rolle aus Rasse und Klasse:** Bis es Klassen gibt, gibt die Rasse die Rolle (wie heute der Stil). Später gibt die Klasse sie (`docs/klassen.md`):
 - Krieger, Barbar: Frontliner.
@@ -181,60 +193,46 @@ Die drei Rollen des Nutzers, und als vierte der **Wächter**:
 - Heute steht die Haltung fest je Art (`STANCE_OF`). Künftig kann ein Frontliner-Ork stürmen und ein Frontliner-Zwerg die Linie halten: beide vorne, aber man sieht den Unterschied.
 - Reichweite bleibt wichtig: Wer schießt, hält Abstand, egal wie laut der Muskel ist.
 
-## Rufe: Hilferuf, Kriegsschrei, Gebrüll
+## Fähigkeiten der Rassen: nur eine Ideensammlung
 
-Der Hilferuf ist schon ein Ruf. Daraus wird eine **Tabelle der Rufe**: Neuer Ruf = neue Zeile, kein neuer Code.
+**Nicht entschieden** (Nutzer: „nur ein Spitball“). Das wird eigens besprochen, zusammen mit allen aktiven und passiven Fähigkeiten der Rassen (`docs/faehigkeiten.md`).
 
-| Ruf | wer ruft | wann | wer hört | was er tut | |
-|---|---|---|---|---|---|
-| **Hilferuf** 🆘 | jeder | getroffen oder auf der Flucht | eigene Seite, 12 Felder | Frontliner und Wächter kommen | im Spiel |
-| **Kriegsschrei** 📣 | Orks (ihre aktive Fähigkeit) | wenn er angreift | eigene Seite, 10 Felder | **Kampfrausch**, etwa 30 Ticks: Schwelle × 0,7, Schaden + 15 % | neu |
-| **Gebrüll** | Troll, Drache, Dämon | wenn er angreift | Gegner, 6 Felder | **Furcht**, etwa 30 Ticks: Schwelle × 1,4; WIS hält dagegen | neu |
-| **Heulen** | Hunde | wenn sie Beute stellen | Hunde, 16 Felder | das Rudel kommt | neu |
-| **Sammelruf** | eine Klasse, später | wenn Verbündete fliehen | eigene Seite | Fliehende kehren um | später |
+**Was das Gerüst verlangt, ist nur eines:** Jede Fähigkeit wirkt über die Lage, die Schwelle oder die Rolle. Dann bleibt das System verständlich, egal wie viele Fähigkeiten es gibt. Furcht zum Beispiel hebt die Schwelle der Gegner, und Frage 1 erledigt den Rest: Sie fliehen.
 
-**Die Kette, wie der Nutzer sie beschreibt:**
-- Wer einen Ruf hört und selbst einen Ruf hat, stimmt ein. Ein Ork schreit, die Orks um ihn schreien mit, der Troll brüllt, die Hunde heulen: Die Horde rollt als Welle an.
-- Jede Rasse antwortet mit **ihrem** Ruf, mit seiner eigenen Wirkung. Der Ork stärkt die Seinen, der Troll macht den Gegnern Angst.
-- **Begrenzt:** Jede Kreatur ruft höchstens einmal in etwa 120 Ticks. Der Rausch stapelt sich nicht, er frischt nur auf. So endet die Kette von selbst.
-- Die Wirkung geht als zeitlicher Effekt in `TIMED_EFFECTS` (game/13).
-
-**Furcht als Waffe:** Gebrüll, das Wehklagen der Banshee oder die Aura eines Dämons heben die Schwelle der Gegner, und Frage 1 erledigt den Rest: Sie fliehen. Eine einzige Zahl (die Schwelle) trägt also Mut, Rausch, Furcht, Rudel und Wunden.
-
-**Das Rudel der Orks (passiv):**
-- Je Ork in 6 Feldern sinkt die Schwelle (× 0,9, bis × 0,6).
-- Im Dungeon steigt die Zufriedenheit, wenn Orks unter Orks leben. Das passt zu den Vorlieben (`docs/vorlieben.md`) und zur Idee einer Spezialisierung auf die Horde (`docs/kampagne.md`): Wer auf Orks setzt, bekommt mutigere Orks.
-- Goblins, Hunde und Fliegen bekommen auch ein Rudel, jeweils mit ihrer Art.
+Die Ideen bisher:
+- **Rudel** (Orks, Goblins, Hunde): Artgenossen in der Nähe senken die Schwelle; Orks unter Orks sind zufriedener. Das passt zur Idee einer Spezialisierung auf die Horde (`docs/kampagne.md`).
+- **Rufe als Tabelle,** neben dem Hilferuf, der schon im Spiel ist:
+  - der Kriegsschrei der Orks: stärkt die eigene Seite kurz;
+  - das Gebrüll von Troll, Drache oder Dämon: macht den Gegnern Angst;
+  - das Heulen der Hunde: ruft das Rudel.
+- **Die Kette des Nutzers:** Wer einen Ruf hört und selbst einen hat, stimmt mit seinem eigenen ein. Die Horde rollt als Welle an. Begrenzt dadurch, dass jede Kreatur nur alle paar hundert Ticks ruft und ein Rausch sich nicht stapelt.
 
 ## Lesbarkeit: warum tut sie das?
 
-- **Gedanken über dem Kopf**, wenn sich eine Antwort ändert (wie heute 🆘): 💢 greift an, 😱 flieht, 🛡️ wacht, 🗡️ jagt, 📣 schreit, 😨 hat Angst.
+- **Gedanken über dem Kopf**, wenn sich eine Antwort ändert (wie heute 🆘): 💢 greift an, 😱 flieht, 🛡️ wacht, 🗡️ jagt, 😨 hat Angst.
 - **Eine Warum-Zeile** im Panel der Kreatur, in Worten, zum Beispiel:
-  - „Greift an: 3 Orks gegen einen Ritter (Lage 3 : 1, braucht 1 : 2).“
-  - „Flieht: allein gegen einen Ritter (1 : 12).“
+  - „Greift an: Wir sind 3 Orks wert, sie 1,5. Ich brauche 1 : 2.“
+  - „Flieht: allein gegen einen Ritter (1 : 3,5).“
   - „Hält: bewacht die Imps.“
 - Das ist dieselbe Art Anzeige wie die Abwägung der Wünsche im Inspektor (`docs/desires.md`).
 
-## Was bleibt, wie es ist
+## Wo es scheitern kann, und was dagegen hilft
 
-- **Untote** kennen keine Furcht, **Imps** und Arbeiter fliehen immer, der **Lord** hält den Thron.
-- **Berserker**, die Gabe **furchtlos** und der Kampf auf Leben und Tod in der Arena: kein Abbrechen.
-- **Kein neuer Zufall:** Entschieden wird ohne Würfel. Jede Kreatur ist trotzdem etwas anders, weil ihre Werte anders sind (gewürfelt bei der Geburt, gewachsen durch Tun) und weil sie Gaben hat. Das bleibt deterministisch (`docs/code-review.md`).
-- **Gleiche Regeln für beide Seiten:** Was die Horde kann, können die Helden, und was der Spieler in Besessenheit tut, tut er selbst.
+1. **Die Schätzung trifft nicht.** Flieht ein Ork vor einem Kampf, den er gewonnen hätte, wirkt er dumm statt vorsichtig. Dagegen: die gemessenen Werte in Orks; beim Bauen eine Probe, ob die Lage den Ausgang echter Kämpfe vorhersagt.
+2. **Unsichtbare Gründe.** Dagegen: nur zählen, was die Kreatur sieht; die Warum-Zeile.
+3. **Kämpfe zerfasern.** Zu viel Flucht heißt, es passiert nichts: Pendeln, zwei vorsichtige Gruppen belauern sich, Helden fliehen endlos, und das Level läuft in die Zeit. Dagegen:
+   - Abstand zwischen Angreifen und Abbrechen;
+   - Flucht kostet Ausdauer (gibt es);
+   - Ziele schieben: Die Helden wollen zum Thron, die Horde verteidigt ihr Dungeon.
+   - Offene Regelfrage für später: Was tut ein Held, der flieht? Zurück zu seiner Gruppe, oder verlässt er das Dungeon und gilt als vertrieben?
+4. **Zu viel Mechanik.** Dagegen: Jede Stimme ist ein Satz, und alles wirkt über zwei Zahlen (Lage und Schwelle).
+5. **Fluchtlawinen zu heftig.** Dagegen: Weisheit; messen.
 
 ## Umsetzung in Schritten
 
 Jeder Schritt wird mit dem Computer-Spieler gemessen (`tools/autoplay.js`: Ausgang der Level, tote Imps, wie oft welche Art flieht).
 
-1. **Lage und Schwelle statt „Moral unter 40“:** die Schwellen je Art, Wunden, hin und zurück, Rudel der Orks, Warum-Zeile und Gedanken. Ohne INT und WIS (alle 10). Danach sieht man schon: Goblins rennen vor Rittern, Orks stürmen zu zweit.
-2. **Die vier Werte als Zahlen** (`docs/klassen.md`, Schritt 1). Die Stimmen wirken auf Schwelle und Haltung.
+1. **Die vier Werte als Zahlen für jede Art** (`docs/klassen.md`, Schritt 1). Erst als Tabelle zum Durchsehen mit dem Nutzer, denn sie bestimmt jetzt auch, wie jede Art kämpft. Ändert am Spiel noch nichts.
+2. **Lage und Schwelle** statt „Moral unter 40“, für beide Seiten; Warum-Zeile und Gedanken; die Prüfsteine als Tests.
 3. **Die Rollen:** der Wächter neu; Frontliner, Attentäter und Unterstützer an ihren Platz. Das ist Schritt 2 des Kampf-Ökosystems (`docs/kampfsystem.md`).
-4. **Die Rufe:** Kriegsschrei der Orks mit Kette, dann Gebrüll und Furcht, Heulen.
-
-## Fragen an den Nutzer
-
-- **A. Die vier Stimmen** so: STR Muskel („ich bin stärker“), DEX Gewandtheit („ich bin schneller“), INT Kopf (ist dieser Kampf klug, wen treffe ich), WIS Erfahrung (Ruhe, Zusammenhalt, rechtzeitig zurück)? *Empfehlung: ja.*
-- **B. Die vierte Rolle:** der Wächter? Oder Anführer oder Schütze? *Empfehlung: Wächter. Anführen und Schießen werden Fähigkeit und Haltung.*
-- **C. Die Helden** nach denselben Regeln, mit niedrigen Schwellen (sie weichen nur dem Hoffnungslosen; die Burg macht sie mutiger oder ängstlicher)? Heute fliehen sie nie. *Empfehlung: ja. Erst damit schützt ein Wächter die Imps, schon weil er da ist. Das verschiebt das Balancing und wird gemessen.*
-- **D. Die Reihenfolge:** zuerst Schritt 1 ohne INT und WIS, die Werte danach? *Empfehlung: ja. Schritt 1 ist sofort im Spiel zu sehen, und die Werte kommen dann mit dem Klassensystem.*
-- **E. Ein einzelner Ork gegen einen Ritter** (Lage etwa 1 : 2,4): Soll er trotzdem stürmen (dummer, mutiger Ork) oder auf einen Kameraden warten (Ork mit Rudelgefühl)? *Empfehlung: warten, bis ein zweiter Ork oder irgendein Verbündeter da ist, dann mit Kriegsschrei gemeinsam. Das ist eine einzige Zahl und lässt sich jederzeit drehen.*
+4. **Die Fähigkeiten der Rassen**, nach einem eigenen Gespräch.
