@@ -1,10 +1,8 @@
 # Persistente Kampagne: Wildnis, Gefolge und Reserve — Entwurf zum Besprechen
 
 **Stand:** Vorschlag vom 5.12.2026 auf die Gedanken des Nutzers hin, gegen das Spiel geprüft und mit dem Computer-Spieler gemessen. Der Nutzer hat am selben Tag geantwortet (Abschnitt „Deine Antworten“):
-- Die Wildnis (Schritt 1) ist entschieden.
-- Gefolge und Reserve sind noch offen; zwei Wege stehen zur Wahl.
-
-**Noch nicht im Spiel.**
+- Die Wildnis (Schritt 1) ist entschieden und **seit dem 5.12.2026 im Spiel** (Abschnitt „Schritt 1 im Spiel“).
+- Gefolge und Reserve sind noch offen; zwei Wege stehen zur Wahl. **Sie sind noch nicht im Spiel.**
 Er arbeitet die Notiz „Kreaturen bleiben im Eroberungsmodus von Level zu Level“ in `docs/design.md` aus.
 
 ## Deine Gedanken
@@ -195,6 +193,25 @@ Was daraus folgt:
 - **Die Köder fragen die Wildnis:**
   - `tickLures` fragt zusätzlich die Wildnis, ebenso die vier Sonderwege für Fliegen, Höllenhunde, Käfer und Warlocks.
   - Am besten werden die vier dabei Zeilen der Köder-Tabelle `LURES`.
+
+## Schritt 1 im Spiel (5.12.2026)
+
+- **Im Code:** `FAUNA`, `rollFauna`, `wildHas` und `wildTake` in `game/15-horde.js`. Die Wildnis jeder Region steht in `campaign.fauna`, im Level in `state.war.fauna`, und was der Spieler von dort geholt hat, in `campaign.lured`.
+  - Alle Köder ziehen daraus: die Köder-Tabelle `LURES` und die vier Sonderwege für Fliegen, Höllenhunde, Käfer und Warlocks. Der Warlock zieht aus den Dunkelelfen.
+  - Außerhalb der Kampagne (Sandkasten, Tests) gibt es keine Wildnis, die Köder locken wie früher.
+- **Die Zahlen:** Die Tabelle in Abschnitt 1 sagt, wie die Arten zueinander stehen. `FAUNA_SCALE` sagt, wie viele es sind. Gemessen (36 Orte, Siege im Angriff und in der Verteidigung; ohne Wildnis 27 und 19):
+
+  | Maßstab | Angriff | Verteidigung | durch den Eingang je Level |
+  |---|---|---|---|
+  | 1 (die Tabelle, wie sie steht) | 22-9-5 | 15-11-10 | 8 statt 20 |
+  | 2 | 23-9-4 | 18-11-7 | |
+  | **3 (im Spiel)** | **26-7-3** | **19-7-10** | |
+
+  - Bei Maßstab 1 gingen dem Computer-Spieler die Warlocks aus. Er baut als Köder fast nur eine Bibliothek, ein Mensch baut mehr verschiedene.
+  - Maßstab 3 hält das Balancing, so wie du es wolltest. Das Fließband ist trotzdem weg: Statt 49 Warlocks in einem Level gibt es höchstens die Dunkelelfen der Region.
+  - Die erste Spalte bekommt das Anderthalbfache, ohne Zufall: ein ruhiger Einstieg.
+  - **Später:** Bringen Gefolge und Reserve ihre Stärke, wird der Maßstab gesenkt, in Richtung deines Beispiels mit 3 Fliegen, 2 Orks und 1 Höllenhund.
+- **Die Weltkarte** zeigt nach einem Sieg, was von einer Region geholt wurde („Von hier geholt“). Was dort noch lebt, zeigt sie nie.
 
 ## Umsetzung in Schritten
 

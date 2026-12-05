@@ -380,7 +380,11 @@ const FAUNA={
   lich:    { rare:0.03, chance:{ cursed:0.3, ancient:0.3 } },
   dragon:  { rare:0.03, chance:{ mountain:0.3, volcano:0.3 } },
 };
-const FAUNA_OF={ warlock:'darkelf' }, FAUNA_LESS=0.5, FAUNA_GONE=1/7, FAUNA_FIRST=1.5;       // a common kind is missing from about one region in seven
+// FAUNA_SCALE: the table gives how the kinds stand to each other, the scale how many there are. Measured (December 2026, 36 places, attack and
+// defend): at 1 the computer player won 22 and 15 levels instead of 27 and 19 (its warlocks ran out: 8 creatures came through the entrance a
+// level instead of 20), at 2 it won 23 and 18, at 3 26 and 19. The wild is to be lowered when the following and the reserve bring their
+// strength (docs/kampagne.md).
+const FAUNA_OF={ warlock:'darkelf' }, FAUNA_SCALE=3, FAUNA_LESS=0.5, FAUNA_GONE=1/7, FAUNA_FIRST=1.5;       // a common kind is missing from about one region in seven
 // the wild of a place: from the seed and the place alone, so it is the same every time it is rolled; the first column of the map gets a fixed,
 // generous one (its places are plain: a calm start, and the measuring runs keep their footing)
 function rollFauna(seed, nodeId, col, traits){
@@ -388,8 +392,8 @@ function rollFauna(seed, nodeId, col, traits){
     const out={};
     for(const [kind,f] of Object.entries(FAUNA)){
       if(f.rare!==undefined){ const p=traits.reduce((m,t)=> Math.max(m, (f.chance||{})[t]||0), f.rare); out[kind]= rand()<p && col>0 ? 1 : 0; continue; }
-      if(col===0){ out[kind]=Math.ceil(f.n*FAUNA_FIRST); continue; }
-      let n=f.n; traits.forEach(t=>{ if(f.more && f.more[t]) n*=f.more[t]; if(f.less && f.less.includes(t)) n*=FAUNA_LESS; });
+      if(col===0){ out[kind]=Math.ceil(f.n*FAUNA_SCALE*FAUNA_FIRST); continue; }
+      let n=f.n*FAUNA_SCALE; traits.forEach(t=>{ if(f.more && f.more[t]) n*=f.more[t]; if(f.less && f.less.includes(t)) n*=FAUNA_LESS; });
       n=Math.round(n*(0.5+rand()));       // half to one and a half
       out[kind]= rand()<FAUNA_GONE ? 0 : n;
     }
