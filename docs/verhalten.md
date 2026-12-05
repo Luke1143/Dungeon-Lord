@@ -313,6 +313,12 @@ Ihre Werte entscheiden nicht, *ob* sie kämpfen, nur *gegen wen* und *wie*.
 5. **Wer wächst, wird mutiger.** Die Dämonenbrut ist jung und schreckhaft und wächst in den Mut hinein. Ein Ork, der viel gekämpft hat, stürmt am Ende auch allein.
 6. **Der Barbar** ist heute schwächer als der Ritter (STR 13 gegen 17), obwohl er der Muskelberg sein soll. Für sein Verhalten ist das egal, er ist Berserker; für sein Aussehen nicht.
 7. **Der Handwerker** hat aus den heutigen Zahlen STR 5. Nach dem Klassen-Entwurf wäre ein Mensch ohne Klasse 10. Als Arbeiter kämpft er nicht; es zählt erst bei der Arbeit.
+8. **STR passt zum gemessenen Kampfwert.**
+   - Aus STR allein lässt sich der Wert in Orks bei 29 von 45 Arten auf ein Viertel genau vorhersagen: 2 hoch ((STR − 14) ÷ 7). Zum Beispiel Goblin 0,41 statt 0,42, Troll 1,6 statt 1,5, Ritter 1,35 statt 1,5.
+   - Weit darunter liegen nur Arten, deren Macht nicht im Körper steckt, sondern in Feuer, Flug, Heilung oder Zaubern: Drache, Engel, Lich, Vampir, Einhorn, Phönix, Greif, Werwolf.
+   - Die Skala trägt also. Für die Fliege und die Bosse, die nie gemessen wurden, schätzt der Mut-Rechner den Wert so.
+
+**Zum Ausprobieren:** Der Mut-Rechner (eine Seite in claude.ai, privat) rechnet genau so. Man stellt zwei Gruppen zusammen und sieht, wer angreift, standhält oder geht, und warum; die Werte lassen sich dort ändern.
 
 ## Frage 2: gegen wen? Die vier Rollen (entschieden)
 
