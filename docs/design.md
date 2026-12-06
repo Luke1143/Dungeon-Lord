@@ -234,7 +234,7 @@ Was im Spiel ist, in einer Zeile je Bereich; die Einzelheiten stehen im genannte
 
 Fragen, die der Nutzer entscheidet. Ohne Antwort gilt der Vorschlag in Klammern.
 
-Zurzeit keine.
+1. **Tränke:** Gilt der Vorschlag? Im Kern: Die Zutat bestimmt den Trank (Huhn heilt, Eisen härtet, ein Arm macht wütend, ein Bein schnell, ein Kopf gibt den Zauber seines Toten, Erz wird zur Brandbombe), jede Kreatur trägt eine Flasche am Gürtel und trinkt nach ihren Wünschen, Glieder gehen zuerst ans Flickwerk, und nur der Alchemist wirft. (Abschnitt 5.5, „Wie Tränke funktionieren“; *Vorschlag: so, die Zahlen werden beim Bauen gemessen.*)
 
 Zuletzt beantwortet (6.12.2026, in zwei Runden): Gefolge und Reserve (die Horde wandert, Abschnitt 3.9), Fee und Yulelad (Bestien, ein lockerer Spiegel von Fliege und Imp, Abschnitt 6.3), das Labor (ein Raum der Untoten, sein Monster aus abgetrennten Gliedern, dazu Tränke, Abschnitt 5.5), das Finale (vorerst nur Herakles, Abschnitt 3.10), die Reserve im bewusstlosen Zustand (nur der Lord, Abschnitt 9.1) und die Gebäude in der Welt (Abschnitt 9.6).
 
@@ -1177,8 +1177,33 @@ Jeder Bibliothekar führt eine eigene Liste untersuchter Dinge. Ein Objekt bleib
 
 **Die zweite Aufgabe: Tränke** *(Nutzer, 6.12.2026, nach dem Vorschlag von Claude)*:
 
-- **Tränke und Brandbomben:** Der Alchemist braut sie im Labor und wirft sie im Kampf (Abschnitte 6.5 und 7.8). Ein Trank ist ein Gegenstand wie eine Waffe: im Raum gemacht, von Imps getragen, im Lager verwahrt, von einer Kreatur getrunken. Seine Wirkung ist eine anhaltende Wirkung (`TIMED_EFFECTS`), etwa heilen, stärken oder beschleunigen. Woraus Tränke entstehen, ist noch offen.
-- **Zauber und Fähigkeiten bleiben, wo sie sind:** Bücher der Bibliothek und Schriftrollen besiegter Helden lehren Fähigkeiten (Abschnitt 6.10), die Klassen bringen Zauber (Abschnitt 6.5). Machte auch das Labor sie, hätte eine Sache zwei Orte. Möglich bleibt ein Trank, der eine Fähigkeit für eine Weile gibt, ein Zauber in der Flasche; dauerhaft gelernt wird in der Bibliothek.
+- **Tränke und Brandbomben:** Der Alchemist braut sie im Labor und wirft sie im Kampf (Abschnitte 6.5 und 7.8). Ein Trank ist ein Gegenstand wie eine Waffe: im Raum gemacht, von Imps getragen, verwahrt, von einer Kreatur getrunken. Seine Wirkung ist eine anhaltende Wirkung (`TIMED_EFFECTS`), etwa heilen, stärken oder beschleunigen. Wie das im Einzelnen gehen kann, steht unten („Wie Tränke funktionieren“).
+- **Zauber und Fähigkeiten bleiben, wo sie sind:** Bücher der Bibliothek und Schriftrollen besiegter Helden lehren Fähigkeiten (Abschnitt 6.10), die Klassen bringen Zauber (Abschnitt 6.5). Machte auch das Labor sie, hätte eine Sache zwei Orte. Ein Trank kann eine Fähigkeit nur einmal geben, als Zauber in der Flasche (unten); dauerhaft gelernt wird in der Bibliothek.
+
+**Wie Tränke funktionieren** *(Vorschlag von Claude, 6.12.2026, auf die Frage des Nutzers „wie sollen tränke funktionieren, was schlägst du vor?“; offen, Abschnitt 2.4)*:
+
+- **Eine Flasche, die einmal wirkt.** Das Labor braut sie, Imps tragen sie in die Rüstkammer (eine Kachel lässt sich auf Tränke stellen, wie heute auf eine Art Ausrüstung) oder ins Lager, und eine Kreatur holt sie sich, wie sie sich Ausrüstung holt. Getragen wird sie am **Gürtel**: ein vierter Platz neben Rüstung, rechter und linker Hand, für genau eine Flasche. Man sieht sie dort hängen, in der Farbe ihres Tranks, und der Inspektor nennt sie. Die Hand des Spielers gibt einer Kreatur eine Flasche, indem sie sie auf ihr fallen lässt, wie eine Waffe (Abschnitt 4.7).
+- **Wer trinkt:** wer Hände hat und lebt, also die Horde, die Helden und der Lord. Bestien haben keine Hände und keinen Gürtel, Imps tragen Flaschen nur, wie Ausrüstung. Untote trinken nicht: Was im Labor geflickt wird, heilt kein Trank (Abschnitt 6.6).
+- **Trinken ist eine Handlung, die man sieht.** Eine Hand nimmt die Flasche vom Gürtel und führt sie zum Mund (Hände führen, Abschnitt 1.3). Das dauert so lange wie ein Schlag, und so lange schlägt die Kreatur nicht. Die leere Flasche fällt zu Boden und zerspringt.
+- **Wann getrunken wird, sagen die Wünsche** (Abschnitt 8.5): Die Flasche am Gürtel bietet ihrem Träger eine Tat an, so wie ein Raum eine Arbeit anbietet, und jeder Trank nennt, worauf er antwortet (Tabelle unten). Der Heiltrank antwortet auf die Wunden; das Bedürfnis gibt es schon, es regt sich ab 90 % Leben und ist ab der Hälfte voll. Im Kampf trinkt, wer sonst fliehen würde, zuerst (Abschnitt 7.8), und der Kopf (INT) trinkt früher als der Muskel. Eingestellt wird das mit Zahlen in `TUNING`, nicht mit neuen Zweigen. Wer besessen ist, trinkt mit einer Taste der Aktionsleiste (Abschnitt 11.5), auf demselben Weg.
+- **Die Zutat bestimmt den Trank** (Abschnitt 4.5, „Eigenschaften statt Kombinationstabelle“): Das Labor fragt jedes Ding nach seiner **Essenz**. Was eine hat, wird gebraut; was keine hat, liegt nur da. Jede Zutat wird schon für etwas anderes gebraucht, darum ist jeder Trank eine Entscheidung. Der Anfang:
+
+| Zutat | Essenz | Trank | Wirkung | getrunken, wenn | sonst gebraucht für |
+|---|---|---|---|---|---|
+| Huhn | Leben | **Heiltrank** (rot) | heilt sofort 40 % des Lebens (die Fähigkeit Heilung: 25 %) | die Wunden drängen; im Kampf, bevor sie flieht | Essen |
+| Eisen | Härte | **Trank der Eisenhaut** (grau) | Verteidigung +30 für 40 Ticks, wie die Panzerhaltung | mehrere Feinde auf sie einschlagen | Waffen und Rüstungen der Schmiede |
+| Arm | Kraft | **Trank der Wut** (orange) | schlägt fester (×1,4) wie nach dem Wutschrei, umso länger, je höher die STR der Art, von der der Arm stammt | sie einen Stärkeren angreift | das Flickwerk |
+| Bein | Schnelligkeit | **Trank der Eile** (grün) | schneller (×1,6) wie mit der Eile, umso länger, je höher die DEX der Art, von der das Bein stammt | sie einen Fliehenden verfolgt oder selbst flieht | das Flickwerk |
+| Kopf | der Zauber des Toten | **Zauber in der Flasche** (violett) | einmal die aktive Fähigkeit des Toten: Der Kopf eines Zauberers gibt einen Feuerball | die Fähigkeit es selbst täte (ihre eigene Regel, `ABILITIES`) | das Flickwerk |
+| Erz | Schwefel | **Brandbombe** (schwarz) | nur zum Werfen: birst auf drei mal drei Feldern und setzt Feinde in Brand (Abschnitt 7.6) | der Alchemist eine Gruppe Feinde sieht | Eisen aus der Schmelze |
+
+- **Die Stärke kommt aus der Zutat,** so wie das Flickwerk seine Teile erbt: Ein Trollarm gibt einen längeren Trank der Wut als ein Goblinarm. Ein Kopf ohne aktive Fähigkeit hat keine Essenz und bleibt fürs Flickwerk.
+- **Glieder gehen zuerst ans Flickwerk,** Tränke werden aus den übrigen: Bei fünf Armen und einem Bein werden drei Arme Tränke der Wut. Was das Labor annimmt, stellt der Spieler in seinem Menü ein, wie den Schalter „Leichen als Futter annehmen“ der Hühnerfarm (Abschnitt 5.4): Hühner, Eisen, Erz, und ob Glieder auch zu Tränken werden dürfen.
+- **Brauen ist Kopfarbeit.** Eine Flasche braucht Zeit am Tisch, etwa 60 Ticks bei INT 10 und weniger mit mehr INT (Abschnitt 6.4); wer dort arbeitet, steht oben. Fertige Flaschen stehen auf den Regalen des Labors, bis Imps sie holen. Wie viele auf einmal brodeln, begrenzt die Größe des Labors.
+- **Nur der Alchemist wirft** (Abschnitte 6.5 und 7.8), alle anderen trinken. Er wirft einen Heiltrank auf einen verwundeten Verbündeten (die Flasche zerspringt und heilt ihn wie die Heilung, aber ohne Abklingzeit, solange er Flaschen hat) und die Brandbombe, seinen eigenen Zauber, auf eine Gruppe Feinde; wie der Feuerball trifft sie nur Feinde. Darum trägt er eine Tasche mit drei Flaschen statt eines Gürtels mit einer.
+- **Gleiche Regeln für alle:** Helden tragen Tränke wie ihre Ausrüstung, so viele, wie ihr Ort reich ist, und trinken nach denselben Wünschen. Wer fällt, lässt seine Flasche vielleicht fallen wie seine Ausrüstung, und die Horde hebt sie auf. So kommen die ersten Tränke ins Dungeon, lange bevor es ein Labor hat. Eine Brauerei der Burg, als Spiegel des Labors, kommt später.
+- **In Schritten:** 1. Gürtel, Trinken und der Heiltrank, zuerst als Beute von Helden, dann aus dem Labor mit Hühnern; dazu der Trank der Eisenhaut aus Eisen. 2. Wut, Eile und der Zauber in der Flasche, sobald Glieder abgetrennt werden (Abschnitt 7.6). 3. Werfen und die Brandbombe mit der Klasse Alchemist (Abschnitt 6.5).
+- **Im Code:** eine Tabelle `POTIONS`, je Trank eine Zeile: Essenz, Farbe, Wirkung (sofort oder ein Eintrag in `TIMED_EFFECTS`) und das, worauf er antwortet. Ein neuer Trank ist eine neue Zeile, eine neue Zutat eine Essenz an einem Ding.
 
 ## 6. Kreaturen
 
