@@ -2140,8 +2140,9 @@ const SvgOrkViewer=(()=>{
   const GENES=[['kopf','Kopfgröße'],['kopfForm','Kopf: oval, rund, eckig'],['kinn','Kinn spitz'],['koerperForm','Körper: oval, rund, eckig'],['beinForm','Beine: oval, rund, eckig'],['fuss','Füße'],['tief','Kopf tief'],['koerper','Körper rund'],['beine','Beine lang'],['augen','Augen groß'],['haut','Hautton'],['augenFarbe','Augenfarbe'],['haar','Haarfarbe'],['bart','Bart'],['bemalung','Bemalung']];
   const TRAITS=[['klug','Klugheit','Kopf'],['stark','Stärke','Schultern'],['flink','Gewandtheit','Beine'],['wild','Wildheit','Hauer']];
   let lastViewer=null;       // the viewer opened last (tests hold its blinking)
+  function css(){ if(!document.getElementById('orkv-css')){ const st=document.createElement('style'); st.id='orkv-css'; st.textContent=CSS; document.head.appendChild(st); } }       // (the objects' page wears the same look, item-workshop.js)
   function open(host){
-    if(!document.getElementById('orkv-css')){ const st=document.createElement('style'); st.id='orkv-css'; st.textContent=CSS; document.head.appendChild(st); }
+    css();
     const root=document.createElement('div'); root.className='orkv'; host.appendChild(root);
     root.innerHTML=`
 <div class="orkv-stage" id="orkvStage">
@@ -2274,24 +2275,32 @@ const SvgOrkViewer=(()=>{
     requestAnimationFrame(frame);
     return lastViewer={ close(){ alive=false; root.remove(); }, state:s, opt, get spec(){ return spec; }, get plan(){ return pl; }, get r3(){ return r3(); } };
   }
-  // in the game (where View3D exists): "#svgork" opens it over everything
-  // in the game: the figure workshop over everything (main menu, options, or "#svgork" at the end of the address); the game pauses while it is open
+  // in the game: the figure workshop over everything (main menu, options, or "#svgork" at the end of the address); the game pauses while it is open.
+  // Two pages: the creatures (open, above) and the objects (ItemWorkshop, item-workshop.js: weapons, shields, armour, potions, props)
   let shown=null;
-  function overlay(){
-    if(shown) return shown;
+  function overlay(page){
+    if(shown){ if(page) shown.page(page); return shown; }
     const host=document.createElement('div'); host.id='figureWorkshop'; host.style.cssText='position:fixed;inset:0;z-index:9999;background:#120d0a;overflow:auto;padding:16px max(16px,env(safe-area-inset-left,0px))';
     const inner=document.createElement('div'); inner.style.cssText='max-width:1100px;margin:0 auto'; host.appendChild(inner);
-    const head=document.createElement('div'); head.style.cssText='display:flex;align-items:center;gap:12px;margin:0 0 12px';
-    const title=document.createElement('h2'); title.textContent='Figuren-Werkstatt'; title.style.cssText='margin:0;flex:1;color:#e9dcc0;font-size:22px';
+    const head=document.createElement('div'); head.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px';
+    const title=document.createElement('h2'); title.textContent='Figuren-Werkstatt'; title.style.cssText='margin:0;flex:1;color:#e9dcc0;font-size:22px;white-space:nowrap';
+    const tab=(id,label)=>{ const b=document.createElement('button'); b.id=id; b.textContent=label; b.className='menuMain'; b.style.cssText='width:auto;margin:0;padding:6px 16px'; return b; };
+    const tKinds=tab('workshopKinds','Kreaturen'), tItems=tab('workshopItems','Gegenstände');
     const close=document.createElement('button'); close.textContent='Zurück'; close.className='menuMain'; close.style.cssText='width:auto;margin:0;padding:6px 16px';
-    head.append(title,close); inner.appendChild(head);
+    head.append(title,tKinds,tItems,close); inner.appendChild(head);
+    const body=document.createElement('div'); inner.appendChild(body);
     const paused=typeof gameSpeed!=='undefined'?gameSpeed:null; if(paused!==null) gameSpeed=0;
-    document.body.appendChild(host); const v=open(inner);
+    document.body.appendChild(host);
+    let v=null, cur=null;
+    const show=p=>{ p=p==='items'&&typeof ItemWorkshop!=='undefined'?'items':'kinds'; if(p===cur) return; cur=p; if(v) v.close(); body.innerHTML='';
+      v=p==='items'?ItemWorkshop.open(body):open(body);
+      [[tKinds,'kinds'],[tItems,'items']].forEach(([b,id])=>{ b.setAttribute('aria-pressed',id===p); b.style.outline=id===p?'2px solid #d9a441':''; }); };
+    show(page);
     const key=e=>{ if(e.key==='Escape'){ e.stopPropagation(); shut(); } };
-    const shut=()=>{ v.close(); host.remove(); shown=null; window.removeEventListener('keydown',key,true); if(paused!==null&&gameSpeed===0) gameSpeed=paused; if(location.hash==='#svgork') history.replaceState(null,'',location.pathname); };
-    window.addEventListener('keydown',key,true); close.onclick=shut;
-    return shown={ close:shut, viewer:v };
+    const shut=()=>{ if(v) v.close(); host.remove(); shown=null; window.removeEventListener('keydown',key,true); if(paused!==null&&gameSpeed===0) gameSpeed=paused; if(location.hash==='#svgork') history.replaceState(null,'',location.pathname); };
+    window.addEventListener('keydown',key,true); close.onclick=shut; tKinds.onclick=()=>show('kinds'); tItems.onclick=()=>show('items');
+    return shown={ close:shut, page:show, get viewer(){ return v; }, get tab(){ return cur; } };
   }
   if(typeof window!=='undefined'&&typeof View3D!=='undefined'){ const maybe=()=>{ if(location.hash==='#svgork') overlay(); }; window.addEventListener('hashchange',maybe); window.addEventListener('load',()=>setTimeout(maybe,300)); }
-  return { open, overlay, get last(){ return lastViewer; }, get shown(){ return shown; } };
+  return { open, css, overlay, get last(){ return lastViewer; }, get shown(){ return shown; } };
 })();

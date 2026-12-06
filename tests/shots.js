@@ -1,5 +1,5 @@
 // Screenshots of the main views for looking at the game: menu, world map (also fully revealed), dungeon 2D/3D (far and near), toolbar and panel up close,
-// arena layouts in 3D and 2D, entrance and portal, Ludus tavern and forge, options. Pictures go to tests/out/.
+// arena layouts in 3D and 2D, entrance and portal, Ludus tavern and forge, options, the figure workshop's items. Pictures go to tests/out/.
 // Usage: NODE_PATH=$(npm root -g) node tests/shots.js [only=name,name]   (names: the file names below without .png)
 const { open, shot, buildScene, startArena, finish, OUT }=require('./lib');
 const ONLY=(process.argv[2]||'').split(',').filter(Boolean), want=n=>!ONLY.length||ONLY.some(o=>n.startsWith(o));
@@ -7,6 +7,9 @@ const ONLY=(process.argv[2]||'').split(',').filter(Boolean), want=n=>!ONLY.lengt
   const { browser, page:p, errs }=await open({ scale:+process.env.SCALE||1 });
   const take=async(name,clip)=>{ if(want(name)) console.log('  '+await shot(p,name,clip)); };
   await take('menu');
+  // the figure workshop's items: a weapon on its wearer, a potion carried in the dark
+  if(want('workshop')){ await p.click('#menuFigures'); await p.waitForTimeout(400); await p.click('#workshopItems'); await p.waitForTimeout(1200); await take('workshop-weapon');
+    await p.click('.itemw-types [data-type="potion"]'); await p.waitForTimeout(1800); await take('workshop-potion'); await p.keyboard.press('Escape'); await p.waitForTimeout(200); }
   await p.click('#menuNew'); await p.waitForTimeout(1200); await take('worldmap',{ x:80, y:95, width:980, height:560 });
   if(want('worldmap-revealed')){ await p.evaluate(()=>{ window.__known=OW.knownTo; OW.knownTo=()=>true; owDraw(); }); await take('worldmap-revealed',{ x:80, y:95, width:980, height:560 }); await p.evaluate(()=>{ OW.knownTo=window.__known; }); }
   const cam=await p.evaluate(buildScene);
