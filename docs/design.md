@@ -187,7 +187,7 @@ Jede Stufe ist **in sich spielbar**: Man kann nach jeder Stufe aufhören und hat
 |---|---|---|---|
 | **1 — Ein gutes Level** | Graben, Räume, Kreaturen mit Bedürfnissen, die Burg der Guten, Sieg und Niederlage, Kampf, Besessenheit; Balancing von Angriffen, Thronschaden und Kampf | ein einzelnes Level von Anfang bis Ende Spaß macht | gebaut, gemessen und eingestellt (1.1 bis 1.3, Abschnitt 12.1); die starken Orte werden nach Stufe 2 mit dem Fortschritt des Lords neu gemessen |
 | **2 — Kampagnen-Skelett** | Startbildschirm, Weltkarte mit wenigen Leveln, Ergebnis und Fortschritt des Dungeon Lords zwischen den Leveln, Permadeath | man einen kurzen Lauf spielen kann und bei einer Niederlage von vorn beginnt | gebaut; der Rechner-Spieler spielt ganze Läufe (2.1, 2.2). **Jetzt: 2.3**, Läufe reparieren und einstellen (unten) |
-| **3 — Volle Kampagne** | ~10 Level mit Eigenheiten und Nebenzielen, Eskalation, Hauptstadt und Boss als Finale; danach Neues Spiel+ ohne Obergrenze; Artefakte, Vault, Kreaturen, die von Level zu Level bleiben | man eine Kampagne durchspielen kann und ein zweiter Durchgang sich anders anfühlt (auch Neues Spiel+ 20 funktioniert noch) | vieles steht schon: elf Spalten, vier Reiche mit ihren Herren, Ortsrezepte, Nebenziele, das Finale gegen Herakles, Neues Spiel+, Artefakte und Perks, die Vault, die endliche Wildnis. Offen: Gefolge und Reserve, Gebäude in der Welt, legendäre Helden als eigene Figuren, mehr Ortsarten |
+| **3 — Volle Kampagne** | ~10 Level mit Eigenheiten und Nebenzielen, Eskalation, Hauptstadt und Boss als Finale; danach Neues Spiel+ ohne Obergrenze; Artefakte, Vault, Kreaturen, die von Level zu Level bleiben | man eine Kampagne durchspielen kann und ein zweiter Durchgang sich anders anfühlt (auch Neues Spiel+ 20 funktioniert noch) | vieles steht schon: elf Spalten, vier Reiche mit ihren Herren, Ortsrezepte, Nebenziele, das Finale gegen Herakles, Neues Spiel+, Artefakte und Perks, die Vault, die endliche Wildnis. Noch zu bauen: Gefolge und Reserve (Abschnitt 3.9), Gebäude in der Welt (Abschnitt 9.6), legendäre Helden als eigene Figuren, mehr Ortsarten |
 | **4 — Später** | der Dungeon Lord als Figur mit eigenem Spielstil, Tutorial, mehr Ton (Klänge und Musik gibt es schon, Abschnitt 11.6), Module (`import`/`export`) statt geteilter Namen | — | offen |
 
 ### 2.2 Stand heute
@@ -228,16 +228,15 @@ Was im Spiel ist, in einer Zeile je Bereich; die Einzelheiten stehen im genannte
 3. **Die Attribute** STR, DEX, INT und WIS und die Abwägung „Lage gegen Schwelle“ statt der festen Moralgrenze (Abschnitte 6.4 und 7.8).
 4. **Gefolge und Reserve** *(entschieden am 6.12.2026: die Horde wandert)*: erst das Gefolge, dann die Reserve, in den Schritten von Abschnitt 3.9.
 5. **Die starken Orte** mit dem Fortschritt des Lords neu messen (Abschnitt 12.1).
+6. **Die Spiegelbestien:** der Yulelad als Arbeiter der Burg statt der Handwerker, die Fee als Bestie (Abschnitt 6.3).
 
 ### 2.4 Offene Fragen
 
 Fragen, die der Nutzer entscheidet. Ohne Antwort gilt der Vorschlag in Klammern.
 
-1. **Yulelad und Fee als Spiegel:** Wie streng ist der Spiegel? Wird der Yulelad der Arbeiter der Burg, so wie der Imp der Arbeiter des Dungeons ist, und was wird dann aus den Handwerkern? (Abschnitt 6.3; *Vorschlag: dieselbe Rolle und dieselben Regeln wie Imp und Fliege, aber jeder behält seine eigene Gabe: der Yulelad das Stehlen, die Fee das Heilen. Der Yulelad löst die Handwerker als Arbeiter der Burg ab.*)
-2. **Die zweite Aufgabe des Labors:** Tränke, oder Zauber und Fähigkeiten? (Abschnitt 5.5; *Vorschlag: Tränke und Brandbomben. Zauber und Fähigkeiten bleiben bei Bibliothek und Klassen.*)
-3. **Gebäude in der Welt:** Gilt der Vorschlag in Abschnitt 9.6? (*Vorschlag: Räume, die man nicht bauen, nur erobern kann, in den Stätten der Level; die legendären Modifikatoren sind die seltensten unter ihnen.*)
+Zurzeit keine.
 
-Seit dem letzten Stand beantwortet (6.12.2026): Gefolge und Reserve (die Horde wandert, Abschnitt 3.9), Fee und Yulelad (Bestien, Abschnitt 6.3), das Labor (ein Raum der Untoten, Abschnitt 5.5), das Finale (vorerst nur Herakles, Abschnitt 3.10) und die Reserve im bewusstlosen Zustand (nur der Lord, Abschnitt 9.1).
+Zuletzt beantwortet (6.12.2026, in zwei Runden): Gefolge und Reserve (die Horde wandert, Abschnitt 3.9), Fee und Yulelad (Bestien, ein lockerer Spiegel von Fliege und Imp, Abschnitt 6.3), das Labor (ein Raum der Untoten, sein Monster aus abgetrennten Gliedern, dazu Tränke, Abschnitt 5.5), das Finale (vorerst nur Herakles, Abschnitt 3.10), die Reserve im bewusstlosen Zustand (nur der Lord, Abschnitt 9.1) und die Gebäude in der Welt (Abschnitt 9.6).
 
 ### 2.5 Entschieden
 
@@ -260,10 +259,10 @@ Grundsatzentscheidungen des Nutzers, mit dem heutigen Stand. Was hier steht, gil
 | Level-Erzeugung | Vollständig prozedural, mit wiederkehrenden Elementen, die der Ortstyp bestimmt (Elfenwald: Wurzeln, Zwergenzivilisation: Zwergenbauwerke). |
 | Bosse | Je Biom und Welt verschieden: Karikaturen mythischer Helden (Artus, Beowulf, Herakles), später Götter aus Mythen; eskalierend. |
 | Gefallene Helden | Können bekehrt oder korrumpiert statt nur besiegt werden. |
-| Gebäude in der Welt | Es soll Gebäude geben, die der Spieler in der Welt findet (die „mythische Zwergenschmelze“ ist ein Platzhalter). Wie sie wirken: der Vorschlag in Abschnitt 9.6. |
+| Gebäude in der Welt | Es soll Gebäude geben, die der Spieler in der Welt findet (die „mythische Zwergenschmelze“ ist ein Platzhalter). Seit dem 6.12.2026: Räume, die man nicht bauen, nur erobern kann, in den Stätten der Level; die legendären Modifikatoren sind die seltensten unter ihnen (Abschnitt 9.6). |
 | Gefolge und Reserve | Die Horde wandert: Die Besten folgen dem Lord, wer zurückbleibt, lebt in seinem Dungeon weiter und zieht nach, wenn das neue Dungeon ihm besser gefällt (6.12.2026, Abschnitt 3.9). |
-| Fee und Yulelad | Beide sind Bestien: Der Yulelad ist der Spiegel des Imps, die Fee der Spiegel der Fliege (6.12.2026, Abschnitt 6.3). |
-| Labor | Ein Raum der Untoten: Seine Arbeiter sammeln Körperteile aus Leichen und nähen sie zu einem Monster zusammen; dazu vielleicht eine zweite Aufgabe (6.12.2026, Abschnitt 5.5). |
+| Fee und Yulelad | Beide sind Bestien: Der Yulelad ist der Spiegel des Imps, die Fee der Spiegel der Fliege. Der Spiegel ist locker: dieselbe Rolle und dieselben Regeln, aber jeder behält seine Gabe. Der Yulelad wird der Arbeiter der Burg und löst die Handwerker ab (6.12.2026, Abschnitt 6.3). |
+| Labor | Ein Raum der Untoten: Bestimmte Treffer trennen Glieder ab, Arbeiter sammeln sie, und im Labor wird daraus ein Monster genäht; Leichen nimmt es nicht. Die zweite Aufgabe sind Tränke (6.12.2026, Abschnitt 5.5). |
 | Finale | Vorerst nur eines: Herakles in der Hauptstadt (6.12.2026, Abschnitt 3.10). |
 | Simulation | Alles folgt konsistenten Regeln. Der Aufheben-Zauber soll auf alles wirken. |
 | Offenheit | Das Projekt soll so offen wie möglich sein: nur selbst Gemachtes oder frei Lizenziertes (Abschnitt 1.2). |
@@ -474,7 +473,7 @@ Ein Ort setzt sich aus **sieben Achsen** zusammen: Biom und Biom-Modifikator pr�
 - Die Vorschau auf der Kampagnenkarte zeigt die Eigenschaften nach den Regeln der Sichtbarkeit.
 - Schon wirksam: Biome außer Wüste (ohne Wurzeln, Pilze und Schlamm; neutrale Bestien in Wald und Unterreich), uralt, Fluss, verflucht (Leichen stehen als neutrale Untote auf); verlassen, unbewohnt, Dorf, Siedlung, Festung (verstärkte Mauern der Guten um Räume und Portal, die der Spieler nicht markieren kann und die zu Fels werden, wenn er den Boden dahinter nimmt; das Lager voller Gold als Hort; der Burgherr am Portal), Bergfried (mit Mauern) und besondere Orte (die bisherigen Aufbauten); alle Streitkräfte; demoralisiert, mobilisiert, befestigt.
 - Als Platzhalter wirksam (Stätten: eine verborgene Kammer im Fels, weit weg von Thron und Portal, gefunden wie jede Höhle; ihr Inhalt steht als Tabelle `site` am Merkmal in `places.js`): Mystische Bibliothek (Schriftrollen), Waffenkammer (Ausrüstung mit Wächtern; die Helden tragen eine Stufe bessere Ausrüstung), Kerker (Gefangene der Spielerseite mit Wächtern; frei, sobald keine Wache mehr steht und eine eigene Kreatur neben ihnen ist), Alte Krypta (Gold, Ausrüstung, ein Relikt, untote Wächter), Ruine (Relikt, Gold, Wächter), schlafender Drache (großer Hort; der Drache erwacht, wenn jemand direkt neben ihm steht oder ihn verletzt, *Nutzer, Dezember 2026*: das Gold am Rand der Kammer lässt sich leise holen). Ein Relikt wird zum Artefakt, wenn sein Feld erobert ist, und gehört dem Spieler mit dem Sieg. Adelshaus: mehr Gold für die Gegner und „Der Adlige“, ein Champion am Portal.
-- Noch nicht: gefroren, magisch, heilig, Wüste, Zauberturm, rivalisierender Dungeon Lord, zwei Könige, alle legendären Modifikatoren. Die Stätten sind Platzhalter: eigenes Aussehen, Fallen, Kerker als Raum und die genaue Beute folgen mit der Liste der Gebäude.
+- Noch nicht: gefroren, magisch, heilig, Wüste, Zauberturm, rivalisierender Dungeon Lord, zwei Könige, alle legendären Modifikatoren. Die Stätten sind Platzhalter: eigenes Aussehen, Fallen, Kerker als Raum und die genaue Beute folgen mit den Gebäuden in der Welt (Abschnitt 9.6).
 
 #### Ideen für später *(nicht entschieden)*
 
@@ -946,7 +945,7 @@ Code: `spells.js` (Rückzug, Berserk, Imp-Berserk, Banner), Anbindung in `arena.
 *(Richtung vom Nutzer vorgegeben; Stufe 1 bis 4 im Spiel, `keep.js`)* Die Kräfte des Guten bekommen eine **spielergleiche Wirtschaft**, plus die **Kartenboni** der Region. Sie bauen ein eigenes Dungeon auf (die Guten nennen es Burg, Lager oder Hain), mit **denselben Räumen** wie der Spieler, nur mit anderem Aussehen, und mit **Kreaturen, die die des Spielers spiegeln**: dieselben Klassen, je Seite ein anderer Name (Abschnitt 6.5). Das ersetzt die starren Wellen aus dem Portal: Heldentrupps sind das, was die Wirtschaft der Guten hervorbringt.
 
 - **Das Portal ist ihr Herz.** Es entspricht dem Thronsaal des Spielers. Das Portal zu erobern bleibt der Sieg, und wer den Bau der Guten stört, sabotiert ihre Truppen schon im Level.
-- **Spiegel statt Sonderregeln.** Gleiche Räume (Lager, Schlafsaal, Bibliothek, Hühnerfarm, Arena, Schmelze, Schmiede) mit gleicher Wirkung, gleiche Bedürfnisse der Kreaturen. Die Guten bauen mit eigenen Arbeitern (Spiegel der Imps), graben, bauen Räume und stellen Wachen auf.
+- **Spiegel statt Sonderregeln.** Gleiche Räume (Lager, Schlafsaal, Bibliothek, Hühnerfarm, Arena, Schmelze, Schmiede) mit gleicher Wirkung, gleiche Bedürfnisse der Kreaturen. Die Guten bauen mit eigenen Arbeitern (Spiegel der Imps; heute die Handwerker, geplant der Yulelad, Abschnitt 6.3), graben, bauen Räume und stellen Wachen auf.
 - **Kartenboni statt Kampagnen-Zahlen.** Die Heldenmacht der Overworld (Nachschub, Rüstung, Ausbildung, Magie, Befestigung) bestimmt Startvorrat, Baugeschwindigkeit, Raumstufen und freigeschaltete Technik: Eine Zwergenschmiede liefert Plattenrüstung früh, Farmland mehr Rekruten, ein Magierturm mehr Zauberer.
 - **Lernbar:** Der Spieler sieht, was die Guten gebaut haben (Schmiede steht, Lager läuft) und kann gezielt dort angreifen. „Greife ich die Schmiede an, damit die Helden keine Plattenrüstung tragen?“ gilt dann innerhalb des Levels wie auf der Karte.
 - **Bosse** wohnen in diesem Bau und führen ihn: Alberichs Hallen sind ein Zwergen-Dungeon, Oberons Hain ein Elfen-Dungeon, Camelot eine Menschenburg.
@@ -1157,28 +1156,29 @@ Jeder Bibliothekar führt eine eigene Liste untersuchter Dinge. Ein Objekt bleib
 
 ### 5.5 Geplante Räume: Labor, Handwerkskammer, Tempel
 
-- **Labor** *(Raumliste des Nutzers)*: ein Raum der Untoten, in dem aus Leichen ein Monster genäht wird; der zweite Raum der Intelligenz (unten, „Das Labor“).
+- **Labor** *(Raumliste des Nutzers)*: ein Raum der Untoten, in dem aus abgetrennten Gliedern ein Monster genäht wird und Tränke entstehen; der zweite Raum der Intelligenz (unten, „Das Labor“).
 - **Handwerkskammer** *(in der Raumtabelle oben)*: baut Komponenten für Türen und Fallen; Eigenschaften Laut, Sperrig, Interessant (Abschnitt 6.9). Türen und Fallen gibt es noch nicht.
 - **Tempel als Raum des Lords** (oben).
 
 #### Das Labor *(geplant, Nutzer, 6.12.2026)*
 
-**Was der Nutzer will:** Das Labor gehört zu den Räumen der Untoten, wie der Friedhof. Seine Arbeiter sammeln Körperteile und nähen sie zu einem Monster zusammen. Dazu bekommt das Labor vielleicht eine zweite Aufgabe: Tränke, oder hier entstehen die Zauber und Fähigkeiten der Kreaturen *(offen, Abschnitt 2.4)*.
+**Was der Nutzer will:** Das Labor gehört zu den Räumen der Untoten, wie der Friedhof. Bestimmte Treffer trennen Glieder ab, „vielleicht Overkill-Angriffe oder Crits“; Arbeiter sammeln die Glieder, und im Labor wird daraus ein Monster gebaut. Leichen nimmt das Labor nicht (der Nutzer: „nicht mit den Leichen“). Die zweite Aufgabe des Labors sind Tränke.
 
 **Wie es nach den Regeln des Spiels laufen kann** *(Vorschlag von Claude)*:
 
-- **Körperteile kommen aus Leichen.** Imps tragen Leichen ins Labor, wie heute auf den Friedhof oder in die Hühnerfarm. Am Tisch zerlegt ein Arbeiter eine Leiche in ihre Teile: Kopf, Rumpf, Arme, Beine. Die Teile liegen sichtbar in Gläsern und auf Regalen, und jedes weiß, von welcher Art es stammt.
-- **Das Monster erbt seine Teile.** Liegen Kopf, Rumpf, zwei Arme und zwei Beine bereit, nähen die Arbeiter sie auf dem Tisch zusammen; halb fertig liegt die Gestalt dort, wo jeder sie sieht. Seine Werte kommen aus den Teilen: Die Arme geben STR, die Beine DEX, der Kopf INT und WIS, der Rumpf das Leben. Ein Trollarm macht es stark, Elfenbeine machen es schnell, Helden-Leichen machen es besser. Kein neuer Kennwert, nur die Attribute der Arten (Abschnitt 6.2).
+- **Die Glieder kommen aus dem Kampf.** Ein tödlicher Treffer, der schneidet und kritisch ist oder weit über null hinausgeht, trennt einen Arm, ein Bein oder den Kopf ab (die Regel steht beim Schaden, Abschnitt 7.6). Das Glied bleibt sichtbar liegen und weiß, von welchem Toten es stammt.
+- **Arbeiter sammeln sie ein.** Imps tragen die Glieder ins Labor wie jede Fracht, so wie das Huhn in die Küche der Taverne; der Spieler kann sie auch mit der Hand hineinwerfen. Im Labor halten sie sich in Gläsern und auf Regalen, draußen verwesen sie wie eine Leiche.
+- **Das Monster erbt seine Teile.** Liegen ein Kopf, zwei Arme und zwei Beine bereit, nähen die Arbeiter des Labors sie zusammen; den Rumpf näht das Labor selbst. Halb fertig liegt die Gestalt auf dem Tisch, wo jeder sie sieht. Die Arme geben STR, die Beine DEX, der Kopf INT und WIS, und das Leben wächst mit der Größe der Arten, von denen die Teile stammen. Ein Trollarm macht es stark, Elfenbeine machen es schnell, Teile von Helden machen es besser. Kein neuer Kennwert, nur die Attribute der Arten (Abschnitt 6.2).
 - **Arbeitsname: Flickwerk.** Gezeichnet wird es aus den Teilen der Arten, aus denen es genäht ist: Der Baukasten der Figuren teilt die Namen der Teile über alle Arten (Abschnitt 11.1), darum passen sie aneinander.
 - **Ein Untoter** (Abschnitt 6.6): keine Furcht, kein Schlaf, kein Lohn, heilt nicht von selbst. Geflickt wird es im Labor, mit neuen Teilen.
-- **Wer dort arbeitet:** Kreaturen mit Verstand. Die Arbeit im Labor braucht und übt INT (Abschnitt 6.4), am besten kann sie der Alchemist (Abschnitt 6.5). Skelette und Zombies arbeiten nicht mit dem Kopf (Abschnitt 6.6), und Warlocks rühren keine Leichen an (Abschnitt 5.3).
+- **Wer dort arbeitet:** Kreaturen mit Verstand. Die Arbeit im Labor braucht und übt INT (Abschnitt 6.4), am besten kann sie der Alchemist (Abschnitt 6.5). Skelette und Zombies arbeiten nicht mit dem Kopf (Abschnitt 6.6), und wer sich vor Leichen ekelt wie der Warlock, ekelt sich auch vor ihren Gliedern (Abschnitt 5.3).
 - **Wie viele:** Die Größe des Labors begrenzt die Zahl, so wie die Größe des Friedhofs den Vampir lockt (Abschnitt 5.4).
-- **Leichen werden knapp:** Eine Leiche kann Futter werden (Hühnerfarm), ein Grab (Friedhof), ein Untoter (verfluchtes Land) oder Teile (Labor). Der Spieler entscheidet mit Schaltern an den Räumen, wie heute mit „Leichen verfüttern“ an der Hühnerfarm.
+- **Leichen bleiben, wo sie heute hingehören:** in der Hühnerfarm, auf dem Friedhof und im verfluchten Land. Wer Glieder will, braucht keine Leichen, sondern Klingen: Nur was schneidet, trennt ab.
 
-**Die zweite Aufgabe** *(offen; Vorschlag von Claude: Tränke und Brandbomben)*:
+**Die zweite Aufgabe: Tränke** *(Nutzer, 6.12.2026, nach dem Vorschlag von Claude)*:
 
-- **Tränke und Brandbomben:** Der Alchemist braut sie im Entwurf schon im Labor und wirft sie im Kampf (Abschnitte 6.5 und 7.8). Ein Trank ist ein Gegenstand wie eine Waffe: im Raum gemacht, von Imps getragen, im Lager verwahrt, von einer Kreatur getrunken. Seine Wirkung ist eine anhaltende Wirkung (`TIMED_EFFECTS`), etwa heilen, stärken oder beschleunigen. Woraus Tränke entstehen, ist noch offen.
-- **Nicht die Zauber und Fähigkeiten:** Die haben schon ihren Ort. Bücher der Bibliothek und Schriftrollen besiegter Helden lehren Fähigkeiten (Abschnitt 6.10), die Klassen bringen Zauber (Abschnitt 6.5). Machte auch das Labor sie, hätte eine Sache zwei Orte. Wer beides will: Ein Trank kann eine Fähigkeit für eine Weile geben, ein Zauber in der Flasche; dauerhaft gelernt wird weiter in der Bibliothek.
+- **Tränke und Brandbomben:** Der Alchemist braut sie im Labor und wirft sie im Kampf (Abschnitte 6.5 und 7.8). Ein Trank ist ein Gegenstand wie eine Waffe: im Raum gemacht, von Imps getragen, im Lager verwahrt, von einer Kreatur getrunken. Seine Wirkung ist eine anhaltende Wirkung (`TIMED_EFFECTS`), etwa heilen, stärken oder beschleunigen. Woraus Tränke entstehen, ist noch offen.
+- **Zauber und Fähigkeiten bleiben, wo sie sind:** Bücher der Bibliothek und Schriftrollen besiegter Helden lehren Fähigkeiten (Abschnitt 6.10), die Klassen bringen Zauber (Abschnitt 6.5). Machte auch das Labor sie, hätte eine Sache zwei Orte. Möglich bleibt ein Trank, der eine Fähigkeit für eine Weile gibt, ein Zauber in der Flasche; dauerhaft gelernt wird in der Bibliothek.
 
 ## 6. Kreaturen
 
@@ -1292,13 +1292,13 @@ Der **Korrumpierte Held** ist keine eigene Art. Ein Held, der im Gefängnis beke
 | Elfenkrieger | `elf` | Elf · Waldläufer | Rasse Elf, Klasse Jäger | 12 | 16 | 13 | 14 | Elfenhain, auch als Wächter der Wurzeln; Champion der Elfen |
 | Zwerg | `dwarf` | Zwerg · Krieger | Rasse Zwerg, lernt Klassen | 15 | 8 | 10 | 13 | Heldenburg mit Schmiede; Zwergenpforte, Hauptstadt |
 | Riese | `giant` | Riese · Krieger | Rasse Riese, lernt Klassen | 23 | 6 | 6 | 8 | Heldenburg, spät; Hauptstadt |
-| Handwerker | `worker` | Mensch · Handwerker | Mensch ohne Klasse, der Arbeiter der Gegner | 5 | 10 | 8 | 8 | baut die Heldenburg |
+| Handwerker | `worker` | Mensch · Handwerker | wird abgelöst: Der Arbeiter der Burg wird der Yulelad (Abschnitt 6.3) | 5 | 10 | 8 | 8 | baut die Heldenburg |
 
 ##### Fabelwesen
 
 | Art | Code | heute | geplant | STR | DEX | INT | WIS | kommt heute ins Spiel |
 |---|---|---|---|---|---|---|---|---|
-| Yule | `yule` | Gnom · Dieb | eigene Art „Yulelad“, kein Gnom mehr: eine Bestie, der Spiegel des Imps (Abschnitt 6.3); eigene Vorlieben (Abschnitt 6.9) | 9 | 20 | 9 | 8 | Heldenburg mit Lager; Zwergenpforte |
+| Yule | `yule` | Gnom · Dieb | eigene Art „Yulelad“, kein Gnom mehr: eine Bestie, der Spiegel des Imps und der Arbeiter der Burg (Abschnitt 6.3); eigene Vorlieben (Abschnitt 6.9) | 9 | 20 | 9 | 8 | Heldenburg mit Lager; Zwergenpforte |
 | Gnom | `gnome` | Gnom · Handwerker | Rasse Gnom, lernt Klassen | 10 | 17 | 15 | 10 | Heldenburg mit Schmiede; Zwergenpforte |
 | Fee | `fairy` | Fee · — | eine Bestie, der Spiegel der Fliege (Abschnitt 6.3) | 6 | 22 | 12 | 9 | Heldenburg mit Bibliothek; Elfenhain |
 | Greif | `griffin` | — | Bestie | 19 | 14 | 4 | 9 | Heldenburg mit drei Arenen und guter Ausrüstung; Camelot, Hauptstadt |
@@ -1362,8 +1362,8 @@ Was sich gegenüber dem Vorschlag vom 26.11. geändert hat, und warum:
 
 **Ohne Rasse** sind die Bestien: Imp, Fliege, Käfer, Höllenhund, Echse, Spinne, Dämonenbrut, Greif, Einhorn, Phönix, Irrlicht, Golem, Yulelad und Fee. Der Drache ist ein Einzelstück. Bestien lernen keine Klasse; sie steigen in Stufen (Abschnitt 6.6).
 
-**Spiegelbestien** *(Nutzer, 6.12.2026)*: Der Yulelad ist der Spiegel des Imps, die Fee der Spiegel der Fliege: dieselbe Rolle, auf der Seite der Guten (die Spiegelkreaturen, Abschnitt 6.5). Wie streng der Spiegel ist, ist offen (Abschnitt 2.4).
-- *Vorschlag von Claude:* dieselben Regeln wie Imp und Fliege, aber jeder behält seine Gabe.
+**Spiegelbestien** *(Nutzer, 6.12.2026)*: Der Yulelad ist der Spiegel des Imps, die Fee der Spiegel der Fliege: dieselbe Rolle, auf der Seite der Guten (die Spiegelkreaturen, Abschnitt 6.5).
+- **Der Spiegel ist locker** (der Nutzer: „relaxed“, nach dem Vorschlag von Claude): dieselben Regeln wie Imp und Fliege, aber jeder behält seine Gabe.
 - Der Yulelad wird der Arbeiter der Burg: Er gräbt, trägt und baut für die Guten, kämpft nur gegen Arbeiter, isst nicht und will keinen Lohn. Er stiehlt weiter Gold. Er löst die Handwerker ab.
 - Die Fee wird die kleine fliegende Bestie der Guten, die früh kommt, und heilt weiter aus der Ferne.
 - **Im Code** sind beide heute noch Helden: der Yule ein Gnom und Dieb, der Gold aus dem Schatz stiehlt, die Fee eine Rasse ohne Klasse.
@@ -1434,7 +1434,7 @@ Die Figuren haben diese vier Regler schon: `klug`, `stark`, `flink` und `wild` i
 | Taverne | DEX | Schlafsaal, Badehaus, Rüstkammer | keinen (erholen, ausrüsten) |
 | Handwerkskammer | DEX | | |
 
-Intelligenz hat die wenigsten Räume. Das Labor aus der Raumliste des Nutzers wird ihr zweiter: Dort wird aus Leichen ein Monster genäht (Abschnitt 5.5).
+Intelligenz hat die wenigsten Räume. Das Labor aus der Raumliste des Nutzers wird ihr zweiter: Dort wird aus abgetrennten Gliedern ein Monster genäht, und es entstehen Tränke (Abschnitt 5.5).
 
 ### 6.5 Klassen
 
@@ -1687,7 +1687,7 @@ Jeder Schritt wird mit dem Computer-Spieler gemessen. Die Spielstärke soll glei
 4. **Zauber:** Sie brauchen das Attribut ihrer Schule, die Plätze kommen nur aus Klassen.
 5. **Untote:** wie vorgeschlagen.
 6. **Bestien:** Stufen heben die Attribute; größere Formen vorerst nur auf dem Papier.
-7. **Labor und Alchemist:** ja, aber später. Seit dem 6.12.2026 ist das Labor ein Raum der Untoten, in dem aus Leichen ein Monster genäht wird (Abschnitt 5.5).
+7. **Labor und Alchemist:** ja, aber später. Seit dem 6.12.2026 ist das Labor ein Raum der Untoten, in dem aus abgetrennten Gliedern ein Monster genäht wird und der Alchemist Tränke braut (Abschnitt 5.5).
 8. **Lich und Dämon** sind Aufstiege, keine Klassen. Die Dämonenbrut steigt als ihre passive Fähigkeit zum Dämon auf, das ist der Hauptweg zu Dämonen.
 9. **Mindestwerte** für Rüstungen, Waffen und Bücher.
 
@@ -1706,7 +1706,7 @@ Offene Fragen gibt es zu den Klassen gerade keine. Die nächsten kommen beim Bau
 
 #### Mit der Seite wechselt der Name
 
-Viele Kreaturen des Guten sind mechanisch dieselben wie die der dunklen Seite; nur Name, Aussehen und Seite unterscheiden sich *(Spiegelkreaturen, aus dem Entwurf des Nutzers)*. Beide Seiten brauchen Arbeiter, Kundschafter, Gelehrte und Schläger. Heute: die Arbeiter (Imp und Handwerker). Entschieden *(Nutzer, 6.12.2026)*: Der Yulelad ist der Spiegel des Imps, die Fee der Spiegel der Fliege (Abschnitt 6.3). Mit dem Klassensystem wird daraus eine Regel: Dieselbe Klasse heißt auf der dunklen Seite anders (Paladin → Dunkler Ritter, Zauberer → Warlock, Priester → Dunkler Priester), und ein korrumpierter Held behält seine Klassen, nur ihr Name wechselt die Seite.
+Viele Kreaturen des Guten sind mechanisch dieselben wie die der dunklen Seite; nur Name, Aussehen und Seite unterscheiden sich *(Spiegelkreaturen, aus dem Entwurf des Nutzers)*. Beide Seiten brauchen Arbeiter, Kundschafter, Gelehrte und Schläger. Heute: die Arbeiter (Imp und Handwerker). Entschieden *(Nutzer, 6.12.2026)*: Der Yulelad ist der Spiegel des Imps, die Fee der Spiegel der Fliege. Für sie gilt der Spiegel locker: dieselbe Rolle und dieselben Regeln, aber jeder behält seine Gabe (Abschnitt 6.3). Mit dem Klassensystem wird daraus eine Regel: Dieselbe Klasse heißt auf der dunklen Seite anders (Paladin → Dunkler Ritter, Zauberer → Warlock, Priester → Dunkler Priester), und ein korrumpierter Held behält seine Klassen, nur ihr Name wechselt die Seite.
 
 ### 6.6 Untote, Bestien, Legendäre und Aufstiege
 
@@ -1745,7 +1745,7 @@ Viele Kreaturen des Guten sind mechanisch dieselben wie die der dunklen Seite; n
   - Ein mächtiger Magier steht als Vampir auf („Der Lich“ unten).
   - Damit werden Leichen wertvoll: Wen man begräbt oder liegen lässt, bestimmt, wer aufsteht.
   - Die Leiche merkt sich dafür, wer sie war. Heute merkt sie sich schon Art und Stufe.
-  - Das Flickwerk aus dem Labor *(geplant, Abschnitt 5.5)* folgt derselben Regel, nur aus vielen Leben statt aus einem: Jedes Teil bringt die Attribute seines Toten mit, die Arme die Stärke des einen, die Beine das Geschick des anderen.
+  - Das Flickwerk aus dem Labor *(geplant, Abschnitt 5.5)* folgt derselben Regel, nur aus vielen Leben statt aus einem: Jedes abgetrennte Glied bringt die Attribute seines Toten mit, die Arme die Stärke des einen, die Beine das Geschick des anderen.
 - **Sie lernen nicht durch Tun.** Ihre Attribute sind starr.
   - Wer keine Klasse mitbringt, etwa eine Bestie, lernt genau eine und danach nichts mehr. Das gilt auch für Untote, die nicht aus einer Leiche kommen (Banshee, Geist): Sie haben die Attribute ihrer Rasse.
   - Sie wachsen nur langsam und gleichmäßig, wie im Entwurf des Nutzers. Was sie wachsen lässt, ist der Tod um sie herum: jeder Tod in ihrer Nähe, jede verzehrte Leiche.
@@ -2445,6 +2445,8 @@ Eine bewusstlose Kreatur ist ein Transportgut wie jedes andere — das System st
 - **Wer vor Erschöpfung umfällt,** schläft nur: keine Narbe, nach 90 Ticks wach (Abschnitt 7.6).
 - **Eine Reserve im Liegen hat nur der Dungeon Lord** *(Nutzer, 6.12.2026)*: Ihn dürfen die Helden auch bewusstlos schlagen, bis seine Reserve aufgebraucht ist (Abschnitt 9.1).
 
+**Geplant** *(Nutzer, 6.12.2026)*: Ein tödlicher Treffer kann ein Glied abtrennen; wer überlebt, behält seine Glieder und bekommt nur die Narbe (Abschnitt 7.6, „Abgetrennte Glieder“).
+
 ### 7.5 Moral und Flucht
 
 **Heute** gilt die Moral aus dem Entwurf des Nutzers. **Geplant** ist, dass jede Kreatur die Lage gegen ihre Schwelle abwägt (Abschnitt 7.8); dann fliehen auch die Helden.
@@ -2494,6 +2496,13 @@ Die **Energie** (`energy`, Schlaf im Dungeon) bleibt als Müdigkeit: Sie trägt 
 **Hieb enthält die Erschöpfung.** Die Hälfte des Hiebschadens geht als **Müdigkeit** an die Ausgeschlafenheit statt an das Leben. Fällt sie vor dem Leben auf 0, schläft die Kreatur ein (bewusstlos, nie tot), nur Lebensverlust tötet. So werden Fäuste, Keulen und Hämmer die bewusste "Kampfsport"-Wahl (ohnmächtig statt tot), und ein Ludus-Kämpfer mit Keule überlebt öfter. Untote, Golems und Geister sind immun gegen die Müdigkeit.
 
 **Zustände und Wirkung**: Jede Art würfelt mit der Chance `Anteil_Art × Schaden ÷ Maximalleben`, vermindert durch die Verteidigung gegen diese Art: Hieb → **Betäubung** (kurz kein Handeln), Schnitt → **Blutung**, Stich → **Verlangsamung**. **Blutung und Brand sind kein Schaden über Zeit, sondern ein Malus-Wurf bei jeder Handlung** (Schritt, Hieb, Fähigkeit: mit der Stärke der Blutung die Chance, 1 Leben zu verlieren); wer ruht, blutet nicht weiter. Stapel bis 3. Untote bluten nicht, Golems sind betäubungsfest.
+
+**Abgetrennte Glieder** *(geplant; der Nutzer, 6.12.2026: „bestimmte Treffer trennen Gliedmaßen ab, vielleicht Overkill-Angriffe oder Crits“; die Einzelheiten nach dem Vorschlag von Claude)*:
+- **Welche Treffer:** nur der tödliche, und nur wenn er schneidet (Schnitt ist sein größter Anteil) und dazu kritisch ist oder weit über null hinausgeht, also der massive Überschussschaden, der heute schon immer tötet (Abschnitt 7.4). Hieb zermalmt, Stich durchbohrt, nur Schnitt trennt ab, so wie Hieb betäubt und Schnitt blutet. Wer Glieder will, gibt seinen Kriegern Klingen und Äxte.
+- **Welches Glied:** gewürfelt, ein Arm, ein Bein oder der Kopf.
+- **Was liegen bleibt:** die Leiche ohne das Glied und daneben das Glied, beide sichtbar. Das Glied weiß, von welcher Art und welchem Toten es stammt. Holt es niemand, verwest es wie eine Leiche.
+- **Lebende verlieren keine Glieder.** Wer überlebt, bekommt eine Narbe (Abschnitt 7.4). Verstümmelte Überlebende bräuchten eigene Regeln für Hände, Waffen und Figuren; vorerst nicht.
+- **Wozu:** Aus den Gliedern näht das Labor sein Monster (Abschnitt 5.5).
 
 **Überlegungen**
 - Abwärtskompatibel: Ohne Profile (Imps, Bosse, Fähigkeiten) gilt "alles Hieb mit Faktor 1", die heutige Rechnung bleibt wirksam, bis die Tabellen gefüllt sind.
@@ -3552,13 +3561,13 @@ Die Vault ist ein Lager **außerhalb einer Kampagne**. Was in der Vault liegt, �
 
 Wichtig für den Entwurf: Die Vault darf nicht zur versteckten Meta-Progression werden. Sie bleibt aktiver Eingriff des Spielers in eine Simulation, nicht ein Konto, das von selbst wächst.
 
-### 9.6 Gebäude, die man in der Welt findet *(Vorschlag)*
+### 9.6 Gebäude, die man in der Welt findet *(geplant)*
 
 Neben den Räumen, die der Spieler selbst baut, soll es **Gebäude geben, die man in der Welt findet** (Nutzer). Die „mythische Zwergenschmelze“ ist dafür vorerst nur ein Platzhalter. Eine Idee des Nutzers für eines davon: überzählige Gegenstände hineinwerfen und etwas Neues herausbekommen.
 
 Was es an Stätten heute schon gibt (Ruinen, Gruften, Schreine als Platzhalter): Abschnitt 3.6 („Der Katalog“).
 
-#### Vorschlag von Claude *(6.12.2026, noch nicht bestätigt)*
+#### Wie sie wirken *(Vorschlag von Claude, vom Nutzer am 6.12.2026 bestätigt: „vorschlag passt“)*
 
 Ein Gebäude in der Welt ist ein **Raum, den der Spieler nicht bauen, nur erobern kann**. Es folgt denselben Regeln wie jeder Raum; neu ist nur, was es anbietet.
 
@@ -3931,8 +3940,8 @@ Aus den ersten Fassungen des Ludus gilt noch:
   - **Waffen, als Nächstes nach den Kreaturen** (vom Nutzer): Zweihandwaffen (beide Hände am Schaft), Bogen spannen (nur die Hände und ein Pfeil bewegen sich, die Sehne nicht), zwei Waffen (die zweite in der linken Hand). **Umgesetzt in 2,5D** (`Rig3D`): Speer, Kriegshammer und Stab halten beide Hände, die zweite tiefer am Schaft (sie folgt der Waffe in Ruhe und im Schlag; einen Schild gibt es dann nicht). Der Bogen zielt vom Körper weg (in Ruhe nach außen, im Profil in Blickrichtung); die Zughand liegt an der Sehne und zieht beim Ausholen zurück, der Pfeil liegt von der Hand durch den Bogen und ist nach dem Schuss weg; die Sehne bleibt, wie sie ist. Zwei Waffen (`weapon2` aus `equipLook`, im Spiel Dieb, Dunkelelf, Goblin mit zwei Klingen): die zweite gespiegelt in der linken Hand, es schlägt die Hand, die das Spiel gerade führt (`handTurn`). Die flachen Figuren (Ork vorn und hinten, Skelett, Mensch in der Werkstatt) halten weiter einhändig. **Waffen als Vektoren aus ihren Teilen** *(Nutzer: „sollen wir die Waffen auch auf SVGs umschalten? die Regeln mit den Teilen waren ja schon ähnlich wie die Regeln, die unsere Kreaturen jetzt haben“)*: jede Waffe wird aus den Teilen der Schmiede gezeichnet (`TOOLGEN.shape`: Kopf, Länge, Schaft, Knauf, Metall; `wparts` aus `equipLook`; eine Waffe ohne Teile mit den typischen Teilen ihrer Familie). Der Kopf wird um seine Pixel nachgezogen (`tracePix`): Klingen und Speere laufen spitz zu (dazu eine Hohlkehle), Äxte, Keulen, Hacken und Kristalle werden an den Ecken gerundet, Hämmer bleiben kantig; Parierstange und Knauf im dunklen Ton des Metalls, der Schaft als Band in Holz, Knochen oder Eisen. Die Pixelform bleibt die Grundlage der Werte (Masse, Balance, Reichweite in `weapons.js`); was die Schmiede baut, sieht man also wie es wirkt. Der Bogen bleibt der gezeichnete (Pfeil und Sehne).
   - **Beine und Füße** (Vorschlag angenommen): dieselbe Form-Achse wie Kopf und Körper (oval und schlank, rund und stämmig, eckig und klotzig), die Dicke wächst mit dem Körper; die Füße als eigenes Gen (Imp: Krallen, Pfoten, Klumpen; Ork: Stiefel, Wickel, Krallen).
 - **Später, auf dem Figurensystem** *(Ideen des Nutzers, noch auszuarbeiten)*:
-  - **Zusammengenähte Kreatur:** eine Kreatur aus den Teilen anderer Kreaturen (Kopf des einen, Körper des anderen, Beine eines dritten). Geht, weil alle Arten dieselben Teilenamen und Drehpunkte haben.
-  - **Abgetrennte Gliedmaßen:** ein tödlicher kritischer Treffer könnte ein Glied abtrennen, das als Teil liegen bleibt (und vielleicht Material für die zusammengenähte Kreatur ist). Details offen.
+  - **Zusammengenähte Kreatur:** eine Kreatur aus den Teilen anderer Kreaturen (Kopf des einen, Körper des anderen, Beine eines dritten). Geht, weil alle Arten dieselben Teilenamen und Drehpunkte haben. *(Seit dem 6.12.2026 geplant: das Flickwerk aus dem Labor, Abschnitt 5.5.)*
+  - **Abgetrennte Gliedmaßen:** ein tödlicher kritischer Treffer könnte ein Glied abtrennen, das als Teil liegen bleibt (und vielleicht Material für die zusammengenähte Kreatur ist). *(Seit dem 6.12.2026 geplant: die Regel in Abschnitt 7.6, die Glieder sind das Material des Labors.)*
   - **Item- und Figuren-Viewer im Spiel:** alle Gegenstände und Kreaturen ansehen, jede Kreatur und jede Waffe oder Rüstung frei zusammenstellen, alle Parameter des Aussehens einstellbar. Zuerst ein Werkzeug zum Debuggen (Kombinationen finden, die schlecht aussehen oder nicht zusammenpassen), später die Vorlage für einen Charakter-Editor, die zusammengenähte Kreatur und mehr. Der SVG-Viewer (`#svgork`) ist der Anfang.
 
 #### SVG-Rig (`svg-rig.js`)
