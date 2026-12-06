@@ -234,9 +234,9 @@ Was im Spiel ist, in einer Zeile je Bereich; die Einzelheiten stehen im genannte
 
 Fragen, die der Nutzer entscheidet. Ohne Antwort gilt der Vorschlag in Klammern.
 
-1. **Tränke:** Gilt der Vorschlag? Im Kern: Die Zutat bestimmt den Trank (Huhn heilt, Eisen härtet, ein Arm macht wütend, ein Bein schnell, ein Kopf gibt den Zauber seines Toten, Erz wird zur Brandbombe), jede Kreatur trägt eine Flasche am Gürtel und trinkt nach ihren Wünschen, Glieder gehen zuerst ans Flickwerk, und nur der Alchemist wirft. (Abschnitt 5.5, „Wie Tränke funktionieren“; *Vorschlag: so, die Zahlen werden beim Bauen gemessen.*)
+Zurzeit keine.
 
-Zuletzt beantwortet (6.12.2026, in zwei Runden): Gefolge und Reserve (die Horde wandert, Abschnitt 3.9), Fee und Yulelad (Bestien, ein lockerer Spiegel von Fliege und Imp, Abschnitt 6.3), das Labor (ein Raum der Untoten, sein Monster aus abgetrennten Gliedern, dazu Tränke, Abschnitt 5.5), das Finale (vorerst nur Herakles, Abschnitt 3.10), die Reserve im bewusstlosen Zustand (nur der Lord, Abschnitt 9.1) und die Gebäude in der Welt (Abschnitt 9.6).
+Zuletzt beantwortet (6.12.2026, in drei Runden): die Tränke (die Zutat bestimmt den Trank, Abschnitt 5.5), Gefolge und Reserve (die Horde wandert, Abschnitt 3.9), Fee und Yulelad (Bestien, ein lockerer Spiegel von Fliege und Imp, Abschnitt 6.3), das Labor (ein Raum der Untoten, sein Monster aus abgetrennten Gliedern, dazu Tränke, Abschnitt 5.5), das Finale (vorerst nur Herakles, Abschnitt 3.10), die Reserve im bewusstlosen Zustand (nur der Lord, Abschnitt 9.1) und die Gebäude in der Welt (Abschnitt 9.6).
 
 ### 2.5 Entschieden
 
@@ -262,7 +262,7 @@ Grundsatzentscheidungen des Nutzers, mit dem heutigen Stand. Was hier steht, gil
 | Gebäude in der Welt | Es soll Gebäude geben, die der Spieler in der Welt findet (die „mythische Zwergenschmelze“ ist ein Platzhalter). Seit dem 6.12.2026: Räume, die man nicht bauen, nur erobern kann, in den Stätten der Level; die legendären Modifikatoren sind die seltensten unter ihnen (Abschnitt 9.6). |
 | Gefolge und Reserve | Die Horde wandert: Die Besten folgen dem Lord, wer zurückbleibt, lebt in seinem Dungeon weiter und zieht nach, wenn das neue Dungeon ihm besser gefällt (6.12.2026, Abschnitt 3.9). |
 | Fee und Yulelad | Beide sind Bestien: Der Yulelad ist der Spiegel des Imps, die Fee der Spiegel der Fliege. Der Spiegel ist locker: dieselbe Rolle und dieselben Regeln, aber jeder behält seine Gabe. Der Yulelad wird der Arbeiter der Burg und löst die Handwerker ab (6.12.2026, Abschnitt 6.3). |
-| Labor | Ein Raum der Untoten: Bestimmte Treffer trennen Glieder ab, Arbeiter sammeln sie, und im Labor wird daraus ein Monster genäht; Leichen nimmt es nicht. Die zweite Aufgabe sind Tränke (6.12.2026, Abschnitt 5.5). |
+| Labor | Ein Raum der Untoten: Bestimmte Treffer trennen Glieder ab, Arbeiter sammeln sie, und im Labor wird daraus ein Monster genäht; Leichen nimmt es nicht. Die zweite Aufgabe sind Tränke: Die Zutat bestimmt den Trank (Huhn, Eisen, Glieder, Erz), jede Kreatur trägt eine Flasche am Gürtel und trinkt nach ihren Wünschen, Glieder gehen zuerst ans Monster, nur der Alchemist wirft (6.12.2026, Abschnitt 5.5). |
 | Finale | Vorerst nur eines: Herakles in der Hauptstadt (6.12.2026, Abschnitt 3.10). |
 | Simulation | Alles folgt konsistenten Regeln. Der Aufheben-Zauber soll auf alles wirken. |
 | Offenheit | Das Projekt soll so offen wie möglich sein: nur selbst Gemachtes oder frei Lizenziertes (Abschnitt 1.2). |
@@ -825,6 +825,7 @@ Der Tempel fragt nicht „was bist du?", sondern „welchen Opferwert hast du?".
 | **Gefängnis** | Bekehrbar? | feindliche Kreaturen |
 | **Friedhof** | Bestattbar? | Leichen |
 | **Schmiede** | Rohstoff? | Eisen |
+| **Labor** *(geplant)* | Essenz? | Huhn, Eisen, Erz, Glieder (Abschnitt 5.5) |
 
 **Der Aufwand wächst additiv statt multiplikativ.** Eine neue Kreatur braucht eine Handvoll Eigenschaftswerte, keine Zeile in jeder Tabelle.
 
@@ -1110,7 +1111,7 @@ Jeder Raum bekommt eine eigene Mechanik, die seine Arbeit charakterisiert.
 | **Bibliothek** | Ostereiersuche — Objekte untersuchen, bis eine Idee kommt |
 | **Schmelze** | Timing — Hitze aufbauen, Luppe schmieden, bevor sie erkaltet |
 | **Schmiede** | Produktion nach Sollbestand |
-| **Rüstkammer** | Lager nur für Ausrüstung, je Kachel nach Art filterbar |
+| **Rüstkammer** | Lager nur für Ausrüstung, je Raum nach Art filterbar |
 | *weitere* | *noch zu entwerfen* |
 
 #### Forschung im Detail
@@ -1180,9 +1181,9 @@ Jeder Bibliothekar führt eine eigene Liste untersuchter Dinge. Ein Objekt bleib
 - **Tränke und Brandbomben:** Der Alchemist braut sie im Labor und wirft sie im Kampf (Abschnitte 6.5 und 7.8). Ein Trank ist ein Gegenstand wie eine Waffe: im Raum gemacht, von Imps getragen, verwahrt, von einer Kreatur getrunken. Seine Wirkung ist eine anhaltende Wirkung (`TIMED_EFFECTS`), etwa heilen, stärken oder beschleunigen. Wie das im Einzelnen gehen kann, steht unten („Wie Tränke funktionieren“).
 - **Zauber und Fähigkeiten bleiben, wo sie sind:** Bücher der Bibliothek und Schriftrollen besiegter Helden lehren Fähigkeiten (Abschnitt 6.10), die Klassen bringen Zauber (Abschnitt 6.5). Machte auch das Labor sie, hätte eine Sache zwei Orte. Ein Trank kann eine Fähigkeit nur einmal geben, als Zauber in der Flasche (unten); dauerhaft gelernt wird in der Bibliothek.
 
-**Wie Tränke funktionieren** *(Vorschlag von Claude, 6.12.2026, auf die Frage des Nutzers „wie sollen tränke funktionieren, was schlägst du vor?“; offen, Abschnitt 2.4)*:
+**Wie Tränke funktionieren** *(geplant; Vorschlag von Claude auf die Frage des Nutzers „wie sollen tränke funktionieren, was schlägst du vor?“, vom Nutzer am 6.12.2026 bestätigt: „ja passt“)*:
 
-- **Eine Flasche, die einmal wirkt.** Das Labor braut sie, Imps tragen sie in die Rüstkammer (eine Kachel lässt sich auf Tränke stellen, wie heute auf eine Art Ausrüstung) oder ins Lager, und eine Kreatur holt sie sich, wie sie sich Ausrüstung holt. Getragen wird sie am **Gürtel**: ein vierter Platz neben Rüstung, rechter und linker Hand, für genau eine Flasche. Man sieht sie dort hängen, in der Farbe ihres Tranks, und der Inspektor nennt sie. Die Hand des Spielers gibt einer Kreatur eine Flasche, indem sie sie auf ihr fallen lässt, wie eine Waffe (Abschnitt 4.7).
+- **Eine Flasche, die einmal wirkt.** Das Labor braut sie, Imps tragen sie in die Rüstkammer (eine Rüstkammer lässt sich auch auf Tränke stellen, wie heute auf Waffen, Rüstungen und Schilde) oder ins Lager, und eine Kreatur holt sie sich, wie sie sich Ausrüstung holt. Getragen wird sie am **Gürtel**: ein vierter Platz neben Rüstung, rechter und linker Hand, für genau eine Flasche. Man sieht sie dort hängen, in der Farbe ihres Tranks, und der Inspektor nennt sie. Die Hand des Spielers gibt einer Kreatur eine Flasche, indem sie sie auf ihr fallen lässt, wie eine Waffe (Abschnitt 4.7).
 - **Wer trinkt:** wer Hände hat und lebt, also die Horde, die Helden und der Lord. Bestien haben keine Hände und keinen Gürtel, Imps tragen Flaschen nur, wie Ausrüstung. Untote trinken nicht: Was im Labor geflickt wird, heilt kein Trank (Abschnitt 6.6).
 - **Trinken ist eine Handlung, die man sieht.** Eine Hand nimmt die Flasche vom Gürtel und führt sie zum Mund (Hände führen, Abschnitt 1.3). Das dauert so lange wie ein Schlag, und so lange schlägt die Kreatur nicht. Die leere Flasche fällt zu Boden und zerspringt.
 - **Wann getrunken wird, sagen die Wünsche** (Abschnitt 8.5): Die Flasche am Gürtel bietet ihrem Träger eine Tat an, so wie ein Raum eine Arbeit anbietet, und jeder Trank nennt, worauf er antwortet (Tabelle unten). Der Heiltrank antwortet auf die Wunden; das Bedürfnis gibt es schon, es regt sich ab 90 % Leben und ist ab der Hälfte voll. Im Kampf trinkt, wer sonst fliehen würde, zuerst (Abschnitt 7.8), und der Kopf (INT) trinkt früher als der Muskel. Eingestellt wird das mit Zahlen in `TUNING`, nicht mit neuen Zweigen. Wer besessen ist, trinkt mit einer Taste der Aktionsleiste (Abschnitt 11.5), auf demselben Weg.
@@ -2548,7 +2549,7 @@ Die **Energie** (`energy`, Schlaf im Dungeon) bleibt als Müdigkeit: Sie trägt 
 
 *(Entschieden mit dem Nutzer; im Spiel, auch die Schmiede: `smithParts`.)*
 
-- **Drei Plätze:** Rüstung, rechte Hand, linke Hand. Waffe in die rechte, Schild in die linke Hand, Rüstung an den Körper. Eine **Zweihandwaffe** (Kriegshammer, Bögen, schwere Stäbe) belegt beide Hände. Ein Streitkolben ist die einhändige Alternative für Kämpfer mit Schild. Pro Platz zählt das beste Stück; alles andere ist Gepäck. Imps behalten ihr altes Trageverhalten.
+- **Drei Plätze:** Rüstung, rechte Hand, linke Hand. Waffe in die rechte, Schild in die linke Hand, Rüstung an den Körper. Eine **Zweihandwaffe** (Kriegshammer, Bögen, schwere Stäbe) belegt beide Hände. Ein Streitkolben ist die einhändige Alternative für Kämpfer mit Schild. Pro Platz zählt das beste Stück; alles andere ist Gepäck. Imps behalten ihr altes Trageverhalten. *(Geplant: ein vierter Platz, der Gürtel, für eine Flasche, Abschnitt 5.5.)*
 - **Prozedural:** Eine Waffe besteht aus **Kopf, Schaft und Knauf**, jeder Teil ist gewürfelt (`partsOf` in `game/05-items.js`, Formen in `sprites.js`). Pro Waffenart gibt es feste Rezepte mit zufälligen Teilen: ein Hammer bleibt ein Hammer, aber keiner sieht gleich aus. Der Kopf gibt Stärke, der Schaft und seine Länge das Tempo, der Knauf gleicht aus. Das Material folgt der Güteklasse (krude Bronze, normal Eisen, fein und episch Stahl). Bei Rüstungen würfelt der Helm seine Form (schlicht, Kamm, Hörner); Rüstungsteile mit eigenen Werten kommen später.
 - **Rassen haben Vorlieben:** Jede Art mag bestimmte Waffenkategorien und Gewichte (`WEAPON_AFFINITY`, `GEAR_PREFS`). Ein Ork nimmt schwere Nahkampfwaffen, ein Goblin leichte und Fernkampf, ein Troll Hämmer, ein Dunkelelf Bögen, ein Priester Stäbe. Was eine Art nicht mag, hebt sie nicht auf. Die Horde bringt eine einfache Startwaffe mit.
 - **Beute:** Stirbt eine Kreatur, hat jedes getragene Stück eine Chance, auf den Boden zu fallen (krude 60 %, normal 50 %, fein 35 %, episch 20 %). Der Rest ist verloren. Bewusstlose behalten ihre Ausrüstung. Gefallene Stücke tragen Imps ein oder Kreaturen heben sie auf.
