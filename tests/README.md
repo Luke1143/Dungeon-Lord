@@ -11,7 +11,8 @@ NODE_PATH=$(npm root -g) node tests/shots.js arena,ludus   # only some pictures 
 
 | Test | What it checks |
 |---|---|
-| `load-order.js` | the scripts of `index.html` load one after another: no code that runs while a file loads calls a function of a later file (no browser, it parses the scripts) |
+| `load-order.js` | the scripts of `index.html` load one after another: no code that runs while a file loads calls a function of a later file (no browser, it parses the scripts); every file's version stamp is current (`tools/stamp.js`) |
+| `start.js` | the start as on GitHub Pages: the game over http with its files cached ten minutes; the main menu comes up, every file is asked for with its version stamp, a reload after a deploy runs the changed file (not the cached old one), and a start that fails shows its message and the reason instead of a blank page |
 | `smoke.js` | menu, a campaign level (400 ticks, 2D and 3D, the imps as SVG figures front and back, the legacy pixel sprites), an arena match in 3D with fog, a Ludus bout to the end, no missing translations (`I18N_MISSES`) |
 | `workshop.js` | the figure workshop's items (`item-workshop.js`, `potion-look.js`): the page opens beside the creatures', weapons of every family and quality, their parts chosen by hand as a smith chooses them and back to the seed's, shields, armour with every helmet form, every wearer, every potion in every pixel height (its light calm while the wearer stands, flickering while it runs, stirred by a jolt), every prop; opened during a level it changes nothing of the game |
 | `work.js` | forge station, smelter (bellows, anvil) and digging at work; their effects (sparks, embers, chips) are emitted |

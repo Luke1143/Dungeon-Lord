@@ -3,7 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <title>Dungeon Lord — Prototyp</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=96e75957">
+<script>
+  // a start that fails (a file missing, or one that does not fit the others) says so and why, instead of leaving the page blank
+  (function(){ const errs=[];
+    window.addEventListener('error',e=>{ const t=e.target, src=t&&t!==window&&(t.src||t.href); errs.push(src?'nicht geladen: '+src:(e.message||'?')); },true);
+    window.addEventListener('unhandledrejection',e=>errs.push(String((e.reason&&e.reason.message)||e.reason)));
+    window.addEventListener('load',()=>setTimeout(()=>{ if([...document.querySelectorAll('.screen')].some(s=>!s.hidden)) return;
+      const box=document.createElement('div'); box.id='startFailed'; box.style.cssText='max-width:560px;margin:80px auto;padding:0 16px;color:#cfc3a8;font:16px/1.5 sans-serif';
+      [['b','Das Spiel konnte nicht starten.'],['p','Meist hilft es, die Seite ohne Zwischenspeicher neu zu laden: Strg+Umschalt+R (am Mac Cmd+Umschalt+R).']].forEach(([tag,text])=>{ const el=document.createElement(tag); el.textContent=text; box.appendChild(el); });
+      if(errs.length){ const p=document.createElement('p'), label=document.createElement('span'), code=document.createElement('code'); label.textContent='Fehler: '; code.textContent=errs[0]; p.append(label,code); box.appendChild(p); }
+      document.body.appendChild(box); },1500)); })();
+</script>
 </head>
 <body>
   <div id="menuScreen" class="screen" hidden>
@@ -197,83 +208,83 @@
   </div>
   </div>
 
-<script src="dmath.js"></script>
-<script src="i18n.js"></script>
-<script src="lang-en.js"></script>
-<script src="lang-en-ludus.js"></script>
-<script src="sprites.js"></script>
-<script src="sprite-kit.js"></script>
-<script src="fx.js"></script>
-<script src="anim.js"></script>
-<script src="audio.js"></script>
-<script src="overworld.js"></script>
-<script src="places.js"></script>
-<script src="objectives.js"></script>
-<script src="artifacts.js"></script>
-<script src="bosses.js"></script>
-<script src="weapons.js"></script>
-<script src="gifts.js"></script>
-<script src="creatures.js"></script>
-<script src="terrain.js"></script>
-<script src="keep.js"></script>
-<script src="postfx.js"></script>
-<script src="view3d.js"></script>
-<script src="game/01-core.js"></script>
-<script src="game/02-species.js"></script>
-<script src="game/03-combat.js"></script>
-<script src="game/04-mood.js"></script>
-<script src="game/05-items.js"></script>
-<script src="game/06-stamina-xp.js"></script>
-<script src="game/07-interact.js"></script>
-<script src="game/08-creature-make.js"></script>
-<script src="game/09-worldgen.js"></script>
-<script src="game/10-map.js"></script>
-<script src="game/11-workshops.js"></script>
-<script src="game/12-movement.js"></script>
-<script src="game/13-creature-ai.js"></script>
-<script src="game/13b-desires.js"></script>
-<script src="game/14-leisure.js"></script>
-<script src="game/15-horde.js"></script>
-<script src="game/16-prison-rooms.js"></script>
-<script src="game/17-imps.js"></script>
-<script src="game/18-render2d.js"></script>
-<script src="game/19-hud.js"></script>
-<script src="game/20-war.js"></script>
-<script src="game/21-loop.js"></script>
-<script src="game/22-saveload.js"></script>
-<script src="game/23-inspect.js"></script>
-<script src="game/24-possession.js"></script>
-<script src="game/25-input.js"></script>
-<script src="game/26-debug.js"></script>
-<script src="game/27-frame.js"></script>
-<script src="game/28-overworld-ui.js"></script>
-<script src="game/29-campaign.js"></script>
-<script src="game/30-view.js"></script>
-<script src="budget.js"></script>
-<script src="icons.js"></script>
-<script src="ui-panel.js"></script>
-<script src="spells.js"></script>
-<script src="arena-stages.js"></script>
-<script src="arena.js"></script>
-<script src="dungeon-gen.js"></script>
-<script src="ludus-hub.js"></script>
-<script src="ludus.js"></script>
-<script src="ludus-world.js"></script>
-<script src="ludus-events.js"></script>
-<script src="ludus-ghosts.js"></script>
-<script src="ludus-legacy.js"></script>
-<script src="ludus-tour.js"></script>
-<script src="ludus-life.js"></script>
-<script src="ludus-teams.js"></script>
-<script src="ludus-mood.js"></script>
-<script src="options.js"></script>
-<script src="figure-lab.js"></script>
-<script src="svg-rig.js"></script>
-<script src="svg-figures.js"></script>
-<script src="potion-look.js"></script>
-<script src="item-workshop.js"></script>
-<script src="hand.js"></script>
-<script src="agent.js"></script>
+<script src="dmath.js?v=6e178bda"></script>
+<script src="i18n.js?v=17160a0e"></script>
+<script src="lang-en.js?v=359ececd"></script>
+<script src="lang-en-ludus.js?v=14f4a6ca"></script>
+<script src="sprites.js?v=e9b11cbb"></script>
+<script src="sprite-kit.js?v=a58c132a"></script>
+<script src="fx.js?v=fe998ac1"></script>
+<script src="anim.js?v=534c0f80"></script>
+<script src="audio.js?v=86d50db0"></script>
+<script src="overworld.js?v=0d73f89b"></script>
+<script src="places.js?v=a4757af4"></script>
+<script src="objectives.js?v=afd21d32"></script>
+<script src="artifacts.js?v=a1fa767b"></script>
+<script src="bosses.js?v=3223fec1"></script>
+<script src="weapons.js?v=9e3ca542"></script>
+<script src="gifts.js?v=2dd07736"></script>
+<script src="creatures.js?v=7447faac"></script>
+<script src="terrain.js?v=4d1f2ea2"></script>
+<script src="keep.js?v=d1883f74"></script>
+<script src="postfx.js?v=40108063"></script>
+<script src="view3d.js?v=c440810c"></script>
+<script src="game/01-core.js?v=0349245d"></script>
+<script src="game/02-species.js?v=c9ef5980"></script>
+<script src="game/03-combat.js?v=998bde4d"></script>
+<script src="game/04-mood.js?v=b1b19ba0"></script>
+<script src="game/05-items.js?v=e3386b8b"></script>
+<script src="game/06-stamina-xp.js?v=ddbe6cf7"></script>
+<script src="game/07-interact.js?v=02c1e89d"></script>
+<script src="game/08-creature-make.js?v=8be4c8cc"></script>
+<script src="game/09-worldgen.js?v=59384119"></script>
+<script src="game/10-map.js?v=a12b49a6"></script>
+<script src="game/11-workshops.js?v=95cd52b3"></script>
+<script src="game/12-movement.js?v=01a00464"></script>
+<script src="game/13-creature-ai.js?v=65e4e607"></script>
+<script src="game/13b-desires.js?v=33cc9c7c"></script>
+<script src="game/14-leisure.js?v=08cff2e9"></script>
+<script src="game/15-horde.js?v=a7172eee"></script>
+<script src="game/16-prison-rooms.js?v=2fb54b91"></script>
+<script src="game/17-imps.js?v=17e75f77"></script>
+<script src="game/18-render2d.js?v=5900ae3f"></script>
+<script src="game/19-hud.js?v=ca3a7739"></script>
+<script src="game/20-war.js?v=c2cfe603"></script>
+<script src="game/21-loop.js?v=0f8458a6"></script>
+<script src="game/22-saveload.js?v=4633764d"></script>
+<script src="game/23-inspect.js?v=46281d84"></script>
+<script src="game/24-possession.js?v=db1f521f"></script>
+<script src="game/25-input.js?v=ad79d3a0"></script>
+<script src="game/26-debug.js?v=0a5b0ede"></script>
+<script src="game/27-frame.js?v=fe19fa3a"></script>
+<script src="game/28-overworld-ui.js?v=d189a8b9"></script>
+<script src="game/29-campaign.js?v=9a09a3a2"></script>
+<script src="game/30-view.js?v=8d25a81f"></script>
+<script src="budget.js?v=2ef54c6e"></script>
+<script src="icons.js?v=e20e299b"></script>
+<script src="ui-panel.js?v=6e5f4642"></script>
+<script src="spells.js?v=060b74d6"></script>
+<script src="arena-stages.js?v=9a190a5e"></script>
+<script src="arena.js?v=9f4fd8e7"></script>
+<script src="dungeon-gen.js?v=b6a25766"></script>
+<script src="ludus-hub.js?v=3a4da469"></script>
+<script src="ludus.js?v=840798f7"></script>
+<script src="ludus-world.js?v=ee1c6320"></script>
+<script src="ludus-events.js?v=f0209ff4"></script>
+<script src="ludus-ghosts.js?v=18fd9c46"></script>
+<script src="ludus-legacy.js?v=321f67ee"></script>
+<script src="ludus-tour.js?v=5c97a3b0"></script>
+<script src="ludus-life.js?v=883ce708"></script>
+<script src="ludus-teams.js?v=7942aef0"></script>
+<script src="ludus-mood.js?v=03de9127"></script>
+<script src="options.js?v=3dda30a4"></script>
+<script src="figure-lab.js?v=b59fd841"></script>
+<script src="svg-rig.js?v=195089e4"></script>
+<script src="svg-figures.js?v=ab3f11f7"></script>
+<script src="potion-look.js?v=01b5758a"></script>
+<script src="item-workshop.js?v=b7289ac7"></script>
+<script src="hand.js?v=872edefc"></script>
+<script src="agent.js?v=63ab149b"></script>
 <script>
   (function(){ const sel=document.getElementById('langSelect'); sel.value=LANG; sel.addEventListener('change',()=>setLanguage(sel.value)); i18nTranslateStatic(); })();
 </script>

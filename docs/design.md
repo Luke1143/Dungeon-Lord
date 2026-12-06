@@ -221,6 +221,10 @@ Was im Spiel ist, in einer Zeile je Bereich; die Einzelheiten stehen im genannte
 - **2.3g Die frühe Phase in Spalte 1:** Imps, Gold und das erste Heer gegen die ersten Helden; dazu die Frage, warum das größte eigene Heer seit dem Heimatgürtel kleiner ist.
 - **2.3d Neu messen** und das Ergebnis in Abschnitt 12.2 eintragen.
 
+**Darstellung** *(der Nutzer am 6.12.2026: „ja, alles sollte überall gleich aussehen“ und „rüstungsteile benutzen in den icons noch sprites, bitte notieren das das umgestellt werden soll, icons sollen aussehen wie das objekt tatsächlich in der spielwelt.“)*:
+
+- **Icons wie der Gegenstand in der Spielwelt:** Das Bild eines Gegenstands (Inventar, Werkstatt, Meldungen) zeichnet derselbe Code, der ihn an der Figur zeichnet. Die Rüstung sieht dann aus, wie die Figur sie trägt; heute ist sie ein eigenes Pixelbild (`ARMOR_ICON_ROWS` in `ui-panel.js`). Der Schild erscheint von vorn, aus Holz mit Rand und Buckel; heute ist er ein Pixelbild aus Metall (`SHIELDGEN`). Die Waffe wird als Vektor gezeichnet wie in der Hand; heute sind es ihre Pixel. Die Farben sind überall dieselben; heute sind die Pixelbilder heller als die Figuren. Auch Gegenstände am Boden, in den Regalen und in der Hand einer Kreatur ohne Figur zeigen dann ihr eigenes Bild, nicht das des ersten Gegenstands mit demselben Emoji.
+
 **Danach** *(Vorschlag von Claude, in dieser Reihenfolge)*:
 
 1. **Die Rollen** (Schritt 2 des Kampf-Ökosystems): Frontkämpfer halten die Linie, Wächter bleiben bei den Imps und an der Gefahrengrenze (Abschnitte 7.9 und 7.8).
@@ -4579,6 +4583,8 @@ Die Tabelle `LUDUS_POWER` und der Abzug für starke Arten sind weg: Starke Arten
 
 Das Spiel läuft im Browser ohne Bauschritt. `index.html` enthält die Seite und lädt die Skripte der Reihe nach. Das Level-Spiel steht in `game/` (nummerierte Dateien, im Dezember 2026 aus dem alten Inline-Skript geteilt). Die Dateien teilen sich ihre Namen: Eine Funktion ist erst bekannt, wenn ihre Datei geladen ist (`tests/load-order.js` prüft es). Die anderen Teile (Ludus, Arena, 3D-Ansicht, Figuren …) sind die `.js`-Dateien oben im Projekt; `style.css` ist das Aussehen der Seite. Module (`import`/`export`) statt geteilter Namen sind Roadmap Stufe 4.
 
+**Versionsstempel (Dezember 2026).** Jede Datei, die `index.html` lädt (die Skripte und `style.css`), trägt in ihrer Adresse den Anfang des Hashs ihres Inhalts (`game/01-core.js?v=1a2b3c4d`). Anlass: Gleich nach einem Push zeigte die Seite auf GitHub Pages (`luke1143.github.io/Dungeon-Lord/`) kein Hauptmenü. Der Browser behält die Dateien eine Weile (GitHub Pages: zehn Minuten); beim Neuladen kam die neue `index.html`, aber ältere Skripte aus dem Zwischenspeicher, und alte und neue Dateien passten nicht zusammen. Mit dem Stempel hat eine geänderte Datei eine neue Adresse und wird neu geholt; eine unveränderte darf im Zwischenspeicher bleiben. `node tools/stamp.js` schreibt die Stempel (`tests/run.sh` tut es zuerst), `tests/load-order.js` meldet veraltete, `tests/start.js` spielt den Start über http wie auf GitHub Pages durch. Scheitert der Start trotzdem, zeigt die Seite statt einer leeren Fläche „Das Spiel konnte nicht starten“, den Rat, ohne Zwischenspeicher neu zu laden, und den ersten Fehler.
+
 ### 13.2 Regeln für den Code
 
 *(Aus dem Code-Review, Dezember 2026; dieselben Regeln stehen kurz in `CLAUDE.md`.)*
@@ -4592,7 +4598,7 @@ Das Spiel läuft im Browser ohne Bauschritt. `index.html` enthält die Seite und
 - **Verhalten** wird über die Wünsche eingestellt, mit Zahlen, nicht mit neuen Verzweigungen (`decide`, `TUNING`; Abschnitt 8.5, messen mit `tools/tune.js`).
 - **Umbauten:** Eine Änderung, die das Spiel nicht ändern soll: vorher `node tools/golden.js record`, danach `node tools/golden.js compare` (Bit für Bit gleich).
 - **Entwicklermodus:** Mit `?dev` in der Adresse (jeder Test benutzt es) hält ein Fehler das Spiel an, statt übergangen zu werden.
-- **Tests:** `tests/run.sh` nach jeder Änderung am Spielcode; neue Prüfungen kommen nach `tests/`, nicht in Wegwerf-Skripte.
+- **Tests:** `tests/run.sh` nach jeder Änderung am Spielcode (es schreibt zuerst die Versionsstempel in `index.html`, Abschnitt 13.1); neue Prüfungen kommen nach `tests/`, nicht in Wegwerf-Skripte.
 - **Kommentare** und Bezeichner auf Englisch; deutsche Kommentare werden beim Anfassen übersetzt.
 
 #### Umsetzungshinweise aus dem ersten Entwurf

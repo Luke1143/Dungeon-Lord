@@ -4,7 +4,7 @@
 // a name nobody declares (a typo, a leftover), a local that is never used, and the usual slips of eslint:recommended.
 const fs=require('fs'), path=require('path'), espree=require('espree'), js=require('@eslint/js'), globals=require('globals');
 const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
-const scripts=[...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>m[1]).filter(f=>!f.startsWith('lib/'));
+const scripts=[...html.matchAll(/<script src="([^"?]+)(?:\?v=[0-9a-f]*)?"><\/script>/g)].map(m=>m[1]).filter(f=>!f.startsWith('lib/'));       // (without the version stamp, see tools/stamp.js)
 const shared={};
 for(const f of scripts){
   const ast=espree.parse(fs.readFileSync(path.join(__dirname,f),'utf8'),{ ecmaVersion:'latest', sourceType:'script' });

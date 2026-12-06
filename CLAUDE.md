@@ -21,6 +21,7 @@ Browser game. `index.html` holds the page and loads the scripts in order; the le
 - Where a tile's `room` is set, call `roomsChanged()` (rooms are cached, `computeRooms`/`roomAt`).
 - `?dev` in the address (every test uses it): an error stops the game instead of being played past.
 - New creatures through `createCreature` (game/08), how a kind thinks in `BRAINS` (game/13), what a tile offers and does in `RECIPES` (game/07), lasting effects in `TIMED_EFFECTS` (game/13). The simulation never reads what the drawing sets (ESLint checks).
+- `index.html` loads every file with a version stamp (`?v=` and the start of its hash; `node tools/stamp.js`, which `tests/run.sh` runs first), so a browser never runs old and new files together (GitHub Pages caches them for ten minutes). New files get theirs the same way.
 - A change that should not change the game (a refactor): `node tools/golden.js record` before, `compare` after.
 - Never sort with a random comparator (`sort(()=>rand()-0.5)`): use `shuffle()` (ESLint checks).
 - The simulation and the making of worlds and levels compute with `DMath` (`dmath.js`), not `Math.pow`/`exp`/`log`/`hypot`/`sin`/`cos`/... or `**`: each engine approximates those its own way, and a seed must play the same game in every browser (ESLint checks; `tests/headless.js` compares Node with Chromium).

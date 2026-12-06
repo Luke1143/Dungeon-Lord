@@ -7,7 +7,7 @@ const fs=require('fs'), path=require('path'); const { finish }=require('./lib');
 const espree=require('espree');
 const ROOT=path.resolve(__dirname,'..');
 const html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
-const files=[...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>m[1]).filter(f=>!f.startsWith('lib/'));
+const files=[...html.matchAll(/<script src="([^"?]+)(?:\?v=[0-9a-f]*)?"><\/script>/g)].map(m=>m[1]).filter(f=>!f.startsWith('lib/'));       // (without the version stamp)
 const asts=files.map(f=>espree.parse(fs.readFileSync(path.join(ROOT,f),'utf8'),{ ecmaVersion:'latest', sourceType:'script', loc:true }));
 const declIn=new Map(); asts.forEach((a,i)=>a.body.forEach(s=>{ if((s.type==='FunctionDeclaration'||s.type==='ClassDeclaration')&&!declIn.has(s.id.name)) declIn.set(s.id.name,i); }));
 const ITER=new Set(['forEach','map','filter','reduce','some','every','find','findIndex','sort','flatMap']);
@@ -37,4 +37,6 @@ asts.forEach((a,i)=>{
 });
 hits.forEach(h=>console.log('  '+h));
 console.log('  '+files.length+' scripts');
-finish('load order of the scripts',[],hits.length?hits.length+' call(s) into a later script while loading':'');
+// every file the page loads carries its version stamp, so a browser never runs old and new files together (tools/stamp.js; tests/run.sh writes them)
+const stale=require('../tools/stamp.js').stale(html); stale.forEach(f=>console.log('  index.html: the version stamp of '+f+' is out of date (node tools/stamp.js)'));
+finish('load order of the scripts',[],[hits.length?hits.length+' call(s) into a later script while loading':'',stale.length?stale.length+' stale version stamp(s)':''].filter(Boolean).join(', '));

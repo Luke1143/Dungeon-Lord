@@ -626,7 +626,7 @@ const compiled=new Map();       // file -> { mtime, script }: a script is compil
 function readPage(){
   const html=fs.readFileSync(path.join(GAME,'index.html'),'utf8');
   const scripts=[];
-  for(const m of html.matchAll(/<script(?:\s+src="([^"]+)")?\s*>([\s\S]*?)<\/script>/g)){
+  for(const m of html.matchAll(/<script(?:\s+src="([^"?]+)(?:\?v=[0-9a-f]*)?")?\s*>([\s\S]*?)<\/script>/g)){       // (a file's address without its version stamp, see tools/stamp.js)
     if(m[1]){
       const file=path.join(GAME,m[1]), mtime=fs.statSync(file).mtimeMs, have=compiled.get(file);
       if(have && have.mtime===mtime){ scripts.push(have.script); continue; }
