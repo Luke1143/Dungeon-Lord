@@ -68,7 +68,7 @@ Dieses Dokument beschreibt das ganze Spiel: was es sein soll, wie es heute gebau
   - 5.2 Die Räume
   - 5.3 Forschung und Minispiele
   - 5.4 Die Räume im Einzelnen
-  - 5.5 Offen: Labor, Handwerkskammer, Tempel
+  - 5.5 Geplante Räume: Labor, Handwerkskammer, Tempel
 - **6. Kreaturen**
   - 6.1 Die Begriffe
   - 6.2 Die Arten im Spiel
@@ -226,21 +226,18 @@ Was im Spiel ist, in einer Zeile je Bereich; die Einzelheiten stehen im genannte
 1. **Die Rollen** (Schritt 2 des Kampf-Ökosystems): Frontkämpfer halten die Linie, Wächter bleiben bei den Imps und an der Gefahrengrenze (Abschnitte 7.9 und 7.8).
 2. **Die Klassen ins Spiel**, in den Schritten von Abschnitt 6.5. Dazu gehört der Warlock: heute noch eine eigene Art, künftig eine Klasse (Abschnitt 6.2).
 3. **Die Attribute** STR, DEX, INT und WIS und die Abwägung „Lage gegen Schwelle“ statt der festen Moralgrenze (Abschnitte 6.4 und 7.8).
-4. **Gefolge und Reserve**, sobald der Nutzer entschieden hat (Abschnitt 3.9).
+4. **Gefolge und Reserve** *(entschieden am 6.12.2026: die Horde wandert)*: erst das Gefolge, dann die Reserve, in den Schritten von Abschnitt 3.9.
 5. **Die starken Orte** mit dem Fortschritt des Lords neu messen (Abschnitt 12.1).
 
 ### 2.4 Offene Fragen
 
 Fragen, die der Nutzer entscheidet. Ohne Antwort gilt der Vorschlag in Klammern.
 
-1. **Gefolge und Reserve:** Welcher der zwei Wege? (Abschnitt 3.9; *Vorschlag: Die Horde wandert, beide Wege in einem.*)
-2. **Fee und Yulelad:** Rasse mit Klassen oder Bestie? (Abschnitt 6.3.)
-3. **Das Labor:** der zweite Raum der Intelligenz, noch ohne Einzelheiten (Abschnitt 5.5).
-4. **Das Finale:** immer Herakles, oder je nach Welt ein anderer Herr? (Abschnitt 3.10; *Vorschlag: Für jetzt reicht einer.*)
-5. **Lebenspool der Bewusstlosen:** Gilt eine eigene Reserve im bewusstlosen Zustand nur für den Lord oder für alle Kreaturen? (Abschnitte 9.1 und 7.4; *Vorschlag: für alle, damit die Regel überall gleich ist.*)
-6. **Gebäude in der Welt:** Was findet man, und was tun sie? (Abschnitt 9.6.)
+1. **Yulelad und Fee als Spiegel:** Wie streng ist der Spiegel? Wird der Yulelad der Arbeiter der Burg, so wie der Imp der Arbeiter des Dungeons ist, und was wird dann aus den Handwerkern? (Abschnitt 6.3; *Vorschlag: dieselbe Rolle und dieselben Regeln wie Imp und Fliege, aber jeder behält seine eigene Gabe: der Yulelad das Stehlen, die Fee das Heilen. Der Yulelad löst die Handwerker als Arbeiter der Burg ab.*)
+2. **Die zweite Aufgabe des Labors:** Tränke, oder Zauber und Fähigkeiten? (Abschnitt 5.5; *Vorschlag: Tränke und Brandbomben. Zauber und Fähigkeiten bleiben bei Bibliothek und Klassen.*)
+3. **Gebäude in der Welt:** Gilt der Vorschlag in Abschnitt 9.6? (*Vorschlag: Räume, die man nicht bauen, nur erobern kann, in den Stätten der Level; die legendären Modifikatoren sind die seltensten unter ihnen.*)
 
-Seit dem letzten Stand beantwortet: die Fertigkeitspunkte im Dungeon (die Fertigkeiten, Abschnitt 9.2), das Finale als ein Level mit dem Boss in der Hauptstadt, Biome und Bosse (die vier Reiche, Abschnitt 3.5), das Bekehren (das Gefängnis, Abschnitt 5.4) und die Figurengröße (die SVG-Figuren, Abschnitt 11.1).
+Seit dem letzten Stand beantwortet (6.12.2026): Gefolge und Reserve (die Horde wandert, Abschnitt 3.9), Fee und Yulelad (Bestien, Abschnitt 6.3), das Labor (ein Raum der Untoten, Abschnitt 5.5), das Finale (vorerst nur Herakles, Abschnitt 3.10) und die Reserve im bewusstlosen Zustand (nur der Lord, Abschnitt 9.1).
 
 ### 2.5 Entschieden
 
@@ -256,14 +253,18 @@ Grundsatzentscheidungen des Nutzers, mit dem heutigen Stand. Was hier steht, gil
 | Artefakte | Sind Perks, wie Überraschungstüten, meist mit Preis. Fundorte: Belohnung für Nebenziele und versteckt auf der Karte. |
 | Seltenheit | gewöhnlich, ungewöhnlich, selten, episch, legendär; etwa ein Dutzend Artefakte sind legendär. |
 | Vault | Ein Siegel der Stase bringt ein gewähltes Objekt in Stase; keine Obergrenze, die Seltenheit begrenzt. Beim Start einer neuen Welt wählt der Spieler, was er mitnimmt: Ausrüstung geht an den Lord, Kreaturen erscheinen am Eingang. Die Vault ist eine einfache Liste, nach Typ sortiert. |
-| Tod des Lords | Im Kampf besiegt, wird er in den Thronsaal teleportiert und liegt bewusstlos; dann zählt seine Reserve. Ist sie aufgebraucht, ist der Lauf vorbei. |
+| Tod des Lords | Im Kampf besiegt, wird er in den Thronsaal teleportiert und liegt bewusstlos; dann zählt seine Reserve. Ist sie aufgebraucht, ist der Lauf vorbei. Die Reserve hat nur der Lord; für alle anderen gilt „bewusstlos statt tot“ (6.12.2026, Abschnitt 9.1). |
 | Lord steuern | Setzt den Zauber Besessenheit voraus, wie bei jeder Kreatur. Der Lord ist von Haus aus etwas stärker als eine Kreatur gleicher Stufe. |
 | Skalierung | Manche Dinge wachsen ohne Obergrenze; ein Lauf soll bis Neues Spiel+ 900 und weiter möglich sein. Gegner wachsen langsam in den Werten und schneller in der Vielfalt, Fertigkeitspunkte wirken relativ („+X % je Punkt“), Verteidigung hat keinen Deckel (Schaden × K ÷ (K + Rüstung)). |
 | Levellänge | Ohne Zeitlimit; mit allen Nebenzielen etwa 20 bis 40 Minuten, stark verschieden je Ort. Manche Orte haben Zeitdruck als Nebenziel (zum Beispiel Atlantis: gewinne, bevor das Dungeon überflutet). |
 | Level-Erzeugung | Vollständig prozedural, mit wiederkehrenden Elementen, die der Ortstyp bestimmt (Elfenwald: Wurzeln, Zwergenzivilisation: Zwergenbauwerke). |
 | Bosse | Je Biom und Welt verschieden: Karikaturen mythischer Helden (Artus, Beowulf, Herakles), später Götter aus Mythen; eskalierend. |
 | Gefallene Helden | Können bekehrt oder korrumpiert statt nur besiegt werden. |
-| Gebäude in der Welt | Es soll Gebäude geben, die der Spieler in der Welt findet (die „mythische Zwergenschmelze“ ist ein Platzhalter). |
+| Gebäude in der Welt | Es soll Gebäude geben, die der Spieler in der Welt findet (die „mythische Zwergenschmelze“ ist ein Platzhalter). Wie sie wirken: der Vorschlag in Abschnitt 9.6. |
+| Gefolge und Reserve | Die Horde wandert: Die Besten folgen dem Lord, wer zurückbleibt, lebt in seinem Dungeon weiter und zieht nach, wenn das neue Dungeon ihm besser gefällt (6.12.2026, Abschnitt 3.9). |
+| Fee und Yulelad | Beide sind Bestien: Der Yulelad ist der Spiegel des Imps, die Fee der Spiegel der Fliege (6.12.2026, Abschnitt 6.3). |
+| Labor | Ein Raum der Untoten: Seine Arbeiter sammeln Körperteile aus Leichen und nähen sie zu einem Monster zusammen; dazu vielleicht eine zweite Aufgabe (6.12.2026, Abschnitt 5.5). |
+| Finale | Vorerst nur eines: Herakles in der Hauptstadt (6.12.2026, Abschnitt 3.10). |
 | Simulation | Alles folgt konsistenten Regeln. Der Aufheben-Zauber soll auf alles wirken. |
 | Offenheit | Das Projekt soll so offen wie möglich sein: nur selbst Gemachtes oder frei Lizenziertes (Abschnitt 1.2). |
 | Sprache im Code | Code, Syntax und Kommentare einheitlich auf Englisch. |
@@ -537,8 +538,8 @@ Was es gibt und wie es wirkt: Kapitel 9 (Artefakte, Fertigkeitspunkte, Perks).
 
 **Drei Wege ins Level:**
 - **Gelockt:** Ein Köder holt wilde Kreaturen aus der Region, in der das Level spielt *(im Spiel)*.
-- **Gefolgt:** Die besten Imps und Kreaturen gehen mit dem Lord ins nächste Level *(Vorschlag)*.
-- **Nachgezogen:** Kreaturen früherer Level kommen von selbst, wenn das neue Dungeon ihnen gefällt *(offen, die Reserve unten)*.
+- **Gefolgt:** Die besten Imps und Kreaturen gehen mit dem Lord ins nächste Level *(geplant)*.
+- **Nachgezogen:** Kreaturen früherer Level kommen von selbst, wenn das neue Dungeon ihnen gefällt *(geplant: die Horde wandert, unten)*.
 
 **Ein Tor für alle:** Eine Kreatur kommt nur in ein Dungeon, das ihren Köder bietet, und nur, solange dort Platz ist (die Obergrenzen der Köder). Darum kommt nie eine Menge an, die verhungert oder rebelliert. Die einzige Ausnahme ist das Gefolge, und das ist klein.
 
@@ -607,7 +608,7 @@ Was es gibt und wie es wirkt: Kapitel 9 (Artefakte, Fertigkeitspunkte, Perks).
 
 **Im Code:** `FAUNA`, `rollFauna`, `wildHas` und `wildTake` (`game/15-horde.js`). Die Wildnis jeder Region steht in `campaign.fauna` (beim ersten Bedarf aus einem eigenen Strom `Seed|fauna|Region` gewürfelt, dann gespeichert), im Level in `state.war.fauna`, was der Spieler geholt hat in `campaign.lured`. Alle Köder ziehen daraus: die Köder-Tabelle `LURES` und die vier Sonderwege für Fliegen, Höllenhunde, Käfer und Warlocks (der Warlock zieht aus den Dunkelelfen). Die Sonderwege sind noch eigene Funktionen; besser würden sie Zeilen von `LURES` *(offen)*. Außerhalb der Kampagne (Sandkasten, Tests) gibt es keine Wildnis.
 
-#### Das Gefolge *(Vorschlag; der Nutzer: „unsicher, erst einmal so, darauf aufbauen und testen“)*
+#### Das Gefolge *(geplant; der Nutzer: „unsicher, erst einmal so, darauf aufbauen und testen“, und am 6.12.2026 mit der Horde, die wandert, bestätigt)*
 
 - Nach einem gewonnenen Level gehen die **besten Imps und Kreaturen** mit dem Lord ins nächste Level.
   - Sie stehen beim Start am Thron, satt und ausbezahlt.
@@ -629,9 +630,11 @@ Was es gibt und wie es wirkt: Kapitel 9 (Artefakte, Fertigkeitspunkte, Perks).
   - Das hilft genau dort, wo der Lauf heute wackelt: in der frühen Phase gegen die ersten Helden.
 - **Spezialisierung** *(Idee des Nutzers)*: Das Gefolge könnte ein Wert der Spezialisierung sein: Untote, Bestien oder Horde. Am Gipfel jeder Spezialisierung könnte eine legendäre Einheit stehen (der Lich bei den Untoten, der Drache bei den Bestien; für die Horde offen). Das passt zu „ein Lich je Dungeon“ (Abschnitt 6.6, „Der Lich: der Traum jedes Zauberers“).
 
-#### Die Reserve *(offen: zwei Wege, dazu ein Vorschlag)*
+#### Die Reserve *(entschieden am 6.12.2026: die Horde wandert, unten)*
 
 **Was der Nutzer will** (5.12.2026): Wer nicht folgt, bleibt zurück und lebt im Dungeon, das der Spieler gebaut hat. Vielleicht greifen die Guten diese Regionen an, um sie zurückzuerobern. Vielleicht wandern Kreaturen von selbst in Dungeons, die ihnen besser gefallen: Die böse Horde ist nicht diszipliniert. Veteranen kommen nicht einfach von selbst; sie ziehen nach, wenn alle Wilden ihrer Art in der Region geködert sind und mindestens zwei weitere Bedingungen gelten. Eine riesige Reserve darf kein automatischer Sieg sein.
+
+Zur Wahl standen zwei Wege; der Nutzer hat den Vorschlag gewählt, der beide verbindet.
 
 **Weg A, die lebende Reserve:**
 - Wer nicht folgt, bleibt im Dungeon seiner eroberten Region und lebt dort.
@@ -645,7 +648,7 @@ Was es gibt und wie es wirkt: Kapitel 9 (Artefakte, Fertigkeitspunkte, Perks).
 - Die Entdeckung, dass Kreaturen aus früheren Leveln wieder zur Hilfe kommen, könnte das Schöne daran sein.
 - Ein Spieler kann sagen: „Ich gehe nur auf Orks.“ Er rollt langsam an, weil die Horde nach und nach eintrifft, wenn sein Dungeon für sie attraktiver wird.
 
-#### Vorschlag: Die Horde wandert (A und B in einem)
+#### Die Horde wandert (A und B in einem) *(geplant; Vorschlag von Claude, vom Nutzer am 6.12.2026 gewählt: „ja, stimme zu“)*
 
 Die Reserve ist kein Lager, aus dem der Spieler schöpft. Sie ist eine Bevölkerung, die lebt und wandert.
 
@@ -671,8 +674,7 @@ Die Reserve ist kein Lager, aus dem der Spieler schöpft. Sie ist eine Bevölker
   - Eine große Reserve ist verteilt, wandert ab und muss verteidigt werden.
 - **Bauen in Schritten:**
   - Weg B ist der Kern davon: Wer nicht folgt, wird ein wandernder Veteran.
-  - Vorschlag von Claude: mit B anfangen und A darauf aufbauen: das lebende Dungeon, die Laune ohne Lord, die Angriffe auf besetzte Regionen.
-  - Schritt 1 (die Wildnis) braucht keine der beiden Entscheidungen.
+  - Mit B anfangen und A darauf aufbauen: das lebende Dungeon, die Laune ohne Lord, die Angriffe auf besetzte Regionen.
 
 **Verworfen: der Ruf** *(Nutzer, 5.12.2026)*: ein Zauber, der Veteranen und Wilde aus eroberten Regionen ins Level holt. „Das ist mir zu einfach, weil es ein ‚Ich bekomme Macht‘-Knopf ist, der andere Spielmechaniken trivialisiert, ohne Spielspaß.“ An seine Stelle tritt das Nachziehen.
 
@@ -690,7 +692,7 @@ Jeder Schritt wird mit dem Computer-Spieler gemessen.
 
 - **Das Finale: Herakles in der Hauptstadt.** Eine große ummauerte Halle mit einem Tor, in der Mitte Herakles, vier Paladine als Wächter und am Altar gegenüber das Löwenfell. Zwei Wege wie bei den Pforten: direkt (ihn besiegen) oder listig (das Fell nehmen, dann ihn korrumpieren). Solange das Fell hängt, erleidet er nur ein Viertel des Schadens. Bei halbem Leben tobt er (schneller, ruft Paladin, Ritter, Bogenschütze).
 - **Neues Spiel+:** Der Sieg in der Hauptstadt beginnt eine neue Welt aus dem Seed des Laufs. Behalten werden Fertigkeiten, Artefakte, der Fluch, die Verbündeten, die Welt-Uhr (die Runden zählen weiter) und die Fertigkeitspunkte (+3). Die Heldenmacht wächst je Neues Spiel+ um ein Viertel, der Dungeon Lord startet drei Stufen höher. Niederlage bleibt Permadeath. Ohne Obergrenze (Abschnitt 9.7).
-- **Offen:** Ist das Finale immer Herakles, oder je nach Welt ein anderer Herr? *(Vorschlag: Für jetzt reicht einer.)*
+- **Ein Finale, vorerst** *(Nutzer, 6.12.2026: „vorerst einer“)*: Das Finale ist immer Herakles. Andere Herren je Welt können später dazukommen.
 
 ## 4. Das Level
 
@@ -1153,11 +1155,30 @@ Jeder Bibliothekar führt eine eigene Liste untersuchter Dinge. Ein Objekt bleib
 
 **Bibliothek, Schmelze, Schmiede, Rüstkammer:** Abschnitt 5.3 und Abschnitt 7.7.
 
-### 5.5 Offen: Labor, Handwerkskammer, Tempel
+### 5.5 Geplante Räume: Labor, Handwerkskammer, Tempel
 
-- **Labor** *(Raumliste des Nutzers)*: steht ohne Angaben in der Liste. Der zweite Raum der Intelligenz, mit dem Alchemisten (Tränke, Brandbomben); die Einzelheiten arbeiten Nutzer und Claude später zusammen aus (Abschnitt 6.5).
+- **Labor** *(Raumliste des Nutzers)*: ein Raum der Untoten, in dem aus Leichen ein Monster genäht wird; der zweite Raum der Intelligenz (unten, „Das Labor“).
 - **Handwerkskammer** *(in der Raumtabelle oben)*: baut Komponenten für Türen und Fallen; Eigenschaften Laut, Sperrig, Interessant (Abschnitt 6.9). Türen und Fallen gibt es noch nicht.
 - **Tempel als Raum des Lords** (oben).
+
+#### Das Labor *(geplant, Nutzer, 6.12.2026)*
+
+**Was der Nutzer will:** Das Labor gehört zu den Räumen der Untoten, wie der Friedhof. Seine Arbeiter sammeln Körperteile und nähen sie zu einem Monster zusammen. Dazu bekommt das Labor vielleicht eine zweite Aufgabe: Tränke, oder hier entstehen die Zauber und Fähigkeiten der Kreaturen *(offen, Abschnitt 2.4)*.
+
+**Wie es nach den Regeln des Spiels laufen kann** *(Vorschlag von Claude)*:
+
+- **Körperteile kommen aus Leichen.** Imps tragen Leichen ins Labor, wie heute auf den Friedhof oder in die Hühnerfarm. Am Tisch zerlegt ein Arbeiter eine Leiche in ihre Teile: Kopf, Rumpf, Arme, Beine. Die Teile liegen sichtbar in Gläsern und auf Regalen, und jedes weiß, von welcher Art es stammt.
+- **Das Monster erbt seine Teile.** Liegen Kopf, Rumpf, zwei Arme und zwei Beine bereit, nähen die Arbeiter sie auf dem Tisch zusammen; halb fertig liegt die Gestalt dort, wo jeder sie sieht. Seine Werte kommen aus den Teilen: Die Arme geben STR, die Beine DEX, der Kopf INT und WIS, der Rumpf das Leben. Ein Trollarm macht es stark, Elfenbeine machen es schnell, Helden-Leichen machen es besser. Kein neuer Kennwert, nur die Attribute der Arten (Abschnitt 6.2).
+- **Arbeitsname: Flickwerk.** Gezeichnet wird es aus den Teilen der Arten, aus denen es genäht ist: Der Baukasten der Figuren teilt die Namen der Teile über alle Arten (Abschnitt 11.1), darum passen sie aneinander.
+- **Ein Untoter** (Abschnitt 6.6): keine Furcht, kein Schlaf, kein Lohn, heilt nicht von selbst. Geflickt wird es im Labor, mit neuen Teilen.
+- **Wer dort arbeitet:** Kreaturen mit Verstand. Die Arbeit im Labor braucht und übt INT (Abschnitt 6.4), am besten kann sie der Alchemist (Abschnitt 6.5). Skelette und Zombies arbeiten nicht mit dem Kopf (Abschnitt 6.6), und Warlocks rühren keine Leichen an (Abschnitt 5.3).
+- **Wie viele:** Die Größe des Labors begrenzt die Zahl, so wie die Größe des Friedhofs den Vampir lockt (Abschnitt 5.4).
+- **Leichen werden knapp:** Eine Leiche kann Futter werden (Hühnerfarm), ein Grab (Friedhof), ein Untoter (verfluchtes Land) oder Teile (Labor). Der Spieler entscheidet mit Schaltern an den Räumen, wie heute mit „Leichen verfüttern“ an der Hühnerfarm.
+
+**Die zweite Aufgabe** *(offen; Vorschlag von Claude: Tränke und Brandbomben)*:
+
+- **Tränke und Brandbomben:** Der Alchemist braut sie im Entwurf schon im Labor und wirft sie im Kampf (Abschnitte 6.5 und 7.8). Ein Trank ist ein Gegenstand wie eine Waffe: im Raum gemacht, von Imps getragen, im Lager verwahrt, von einer Kreatur getrunken. Seine Wirkung ist eine anhaltende Wirkung (`TIMED_EFFECTS`), etwa heilen, stärken oder beschleunigen. Woraus Tränke entstehen, ist noch offen.
+- **Nicht die Zauber und Fähigkeiten:** Die haben schon ihren Ort. Bücher der Bibliothek und Schriftrollen besiegter Helden lehren Fähigkeiten (Abschnitt 6.10), die Klassen bringen Zauber (Abschnitt 6.5). Machte auch das Labor sie, hätte eine Sache zwei Orte. Wer beides will: Ein Trank kann eine Fähigkeit für eine Weile geben, ein Zauber in der Flasche; dauerhaft gelernt wird weiter in der Bibliothek.
 
 ## 6. Kreaturen
 
@@ -1168,7 +1189,7 @@ Dieses Kapitel ist die Referenz für alle Kreaturen *(angelegt am 5.12.2026, dam
 | Begriff | heißt | heute | geplant |
 |---|---|---|---|
 | **Art** | jede Sorte Kreatur, die das Spiel kennt: Ork, Ritter, Höllenhund, Zwergenkönig | 52 Arten (Code: `SPECIES`, die Art einer Kreatur ist `c.kind`). Eine Art bringt alles mit: Körper, Kampfwerte, Fähigkeiten, Verhalten. Manche Arten sind eigentlich Rasse und Klasse in einem: Der Ritter ist ein Mensch, der Waffenmeister wurde. | Das Wort bleibt. Bei Horde und Helden setzt sich die Art aus Rasse und Klasse zusammen. |
-| **Rasse** | was eine Kreatur von Geburt ist: Körper, Natur, angeborene Fähigkeiten, ihre Attribute zu Beginn | nur eine Beschriftung im Inspektor („Rasse Mensch“), aus der Art abgeleitet (`RACES`, `RACE_CLASS`). Sie wirkt nicht. | 22 Rassen (Abschnitt 6.3). Ältere Texte sagen „Spezies“; gemeint ist dasselbe. |
+| **Rasse** | was eine Kreatur von Geburt ist: Körper, Natur, angeborene Fähigkeiten, ihre Attribute zu Beginn | nur eine Beschriftung im Inspektor („Rasse Mensch“), aus der Art abgeleitet (`RACES`, `RACE_CLASS`). Sie wirkt nicht. | 21 Rassen (Abschnitt 6.3). Ältere Texte sagen „Spezies“; gemeint ist dasselbe. |
 | **Klasse** | was eine Kreatur gelernt hat | nur eine Beschriftung im Inspektor („Klasse Ritter“), aus der Art abgeleitet (`CLASSES`). Sie wirkt nicht, und die Namen sind die alten (Abschnitt 6.5). | Vier Grundklassen, acht Spezialisierungen, acht Endgame-Klassen (Abschnitt 6.5). Eine Klasse hebt die Attribute, bringt Zauber und gibt die Rolle im Kampf. |
 | **Attribute** | STR, DEX, INT, WIS: Muskel, Gewandtheit, Kopf, Erfahrung | gibt es noch nicht | 10 ist ein gewöhnlicher Mensch, 7 Punkte mehr sind doppelt so viel. Sie formen Aussehen, Arbeit, Kampf und Verhalten. Die Attribute je Art stehen in Abschnitt 6.2. |
 | **Kampfwerte** | Leben, Stärke, Verteidigung, Geschick, Tempo; dazu Glück und Ausdauer | das, womit das Spiel heute rechnet (Abschnitt 6.8) | Sie bleiben, werden aber aus Rasse, Attributen, Klassen und Ausrüstung berechnet. |
@@ -1277,9 +1298,9 @@ Der **Korrumpierte Held** ist keine eigene Art. Ein Held, der im Gefängnis beke
 
 | Art | Code | heute | geplant | STR | DEX | INT | WIS | kommt heute ins Spiel |
 |---|---|---|---|---|---|---|---|---|
-| Yule | `yule` | Gnom · Dieb | eigene Art „Yulelad“ mit eigenen Vorlieben, kein Gnom mehr (Abschnitt 6.9); offen: Rasse mit Klassen oder Bestie | 9 | 20 | 9 | 8 | Heldenburg mit Lager; Zwergenpforte |
+| Yule | `yule` | Gnom · Dieb | eigene Art „Yulelad“, kein Gnom mehr: eine Bestie, der Spiegel des Imps (Abschnitt 6.3); eigene Vorlieben (Abschnitt 6.9) | 9 | 20 | 9 | 8 | Heldenburg mit Lager; Zwergenpforte |
 | Gnom | `gnome` | Gnom · Handwerker | Rasse Gnom, lernt Klassen | 10 | 17 | 15 | 10 | Heldenburg mit Schmiede; Zwergenpforte |
-| Fee | `fairy` | Fee · — | Rasse Fee (offen: oder Bestie) | 6 | 22 | 12 | 9 | Heldenburg mit Bibliothek; Elfenhain |
+| Fee | `fairy` | Fee · — | eine Bestie, der Spiegel der Fliege (Abschnitt 6.3) | 6 | 22 | 12 | 9 | Heldenburg mit Bibliothek; Elfenhain |
 | Greif | `griffin` | — | Bestie | 19 | 14 | 4 | 9 | Heldenburg mit drei Arenen und guter Ausrüstung; Camelot, Hauptstadt |
 | Einhorn | `unicorn` | — | Bestie | 18 | 18 | 9 | 16 | Heldenburg mit zwei Bibliotheken, starke Helden; Elfenhain |
 | Golem | `golem` | Golem · — | Bestie (ein Gebilde) | 21 | 5 | 2 | 10 | Heldenburg mit drei Schmieden und guter Ausrüstung; Zwergenpforte |
@@ -1323,24 +1344,29 @@ Die Bosse der vier Pforten. Im Entwurf des Nutzers heißen sie „Lord des Lande
 
 Mensch, Ork, Goblin, Troll, Elf, Dunkelelf, Zwerg, Riese, Vampir, Skelett, Lich, Ghul, Zombie, Dämon, Succubus, Werwolf, Banshee, Geist, Dryade, Engel, Fee, Gnom, Golem.
 
-**Geplant** (Vorschlag vom 26.11.2026 in Abschnitt 6.5, hier auf den Stand gebracht) sind es 22 Rassen:
+**Geplant** (Vorschlag vom 26.11.2026 in Abschnitt 6.5, hier auf den Stand gebracht) sind es 21 Rassen:
 
 | Gruppe | Rassen |
 |---|---|
 | Horde und Legion | Mensch, Ork, Goblin, Troll, Dunkelelf, Elf, Zwerg, Riese, Gnom |
 | Dämonen | Dämon, Succubus |
 | Untote | Skelett, Ghul, Zombie, Vampir, Werwolf, Banshee, Geist, Lich |
-| Himmlische und Fabelwesen | Engel, Dryade, Fee |
+| Himmlische und Fabelwesen | Engel, Dryade |
 
 Was sich gegenüber dem Vorschlag vom 26.11. geändert hat, und warum:
 - **Gnom statt „Wichtel“:** Gemeint ist dasselbe kleine Volk. Das Spiel nennt es seit dem Gnom „Gnom“.
 - **Der Yule ist kein Gnom mehr:** In der Liste des Nutzers ist er der **Yulelad**, mit eigenen Vorlieben (Abschnitt 6.9). Im Code ist er noch ein Gnom.
+- **Fee und Yulelad sind Bestien** *(Nutzer, 6.12.2026)*: Die Fee ist keine Rasse mehr (unten, „Spiegelbestien“).
 - **Lich:** eine Rasse, die ein Magier durch den Aufstieg bekommt (Abschnitt 6.6), so wie die Dämonenbrut die Rasse des Dämons bekommt.
 - **Golem:** keine Rasse, sondern eine Bestie, ein Gebilde. Im Code steht er noch unter `RACES`.
 
-**Ohne Rasse** sind die Bestien: Imp, Fliege, Käfer, Höllenhund, Echse, Spinne, Dämonenbrut, Greif, Einhorn, Phönix, Irrlicht und Golem. Der Drache ist ein Einzelstück. Bestien lernen keine Klasse; sie steigen in Stufen (Abschnitt 6.6).
+**Ohne Rasse** sind die Bestien: Imp, Fliege, Käfer, Höllenhund, Echse, Spinne, Dämonenbrut, Greif, Einhorn, Phönix, Irrlicht, Golem, Yulelad und Fee. Der Drache ist ein Einzelstück. Bestien lernen keine Klasse; sie steigen in Stufen (Abschnitt 6.6).
 
-**Offen:** Fee und Yulelad, Rasse mit Klassen oder Bestie.
+**Spiegelbestien** *(Nutzer, 6.12.2026)*: Der Yulelad ist der Spiegel des Imps, die Fee der Spiegel der Fliege: dieselbe Rolle, auf der Seite der Guten (die Spiegelkreaturen, Abschnitt 6.5). Wie streng der Spiegel ist, ist offen (Abschnitt 2.4).
+- *Vorschlag von Claude:* dieselben Regeln wie Imp und Fliege, aber jeder behält seine Gabe.
+- Der Yulelad wird der Arbeiter der Burg: Er gräbt, trägt und baut für die Guten, kämpft nur gegen Arbeiter, isst nicht und will keinen Lohn. Er stiehlt weiter Gold. Er löst die Handwerker ab.
+- Die Fee wird die kleine fliegende Bestie der Guten, die früh kommt, und heilt weiter aus der Ferne.
+- **Im Code** sind beide heute noch Helden: der Yule ein Gnom und Dieb, der Gold aus dem Schatz stiehlt, die Fee eine Rasse ohne Klasse.
 
 **Die Attribute einer Rasse zu Beginn** sind vorerst die ihrer Art (Abschnitt 6.2). Wo die Art heute schon eine Klasse enthält (Zwerg, Elfenkrieger, Engel), wird die Klasse beim Bauen abgezogen. Der Mensch beginnt mit 10 in allem.
 
@@ -1408,7 +1434,7 @@ Die Figuren haben diese vier Regler schon: `klug`, `stark`, `flink` und `wild` i
 | Taverne | DEX | Schlafsaal, Badehaus, Rüstkammer | keinen (erholen, ausrüsten) |
 | Handwerkskammer | DEX | | |
 
-Intelligenz hat die wenigsten Räume. Das Labor aus der Raumliste des Nutzers wird ihr zweiter; die Einzelheiten arbeiten Nutzer und Claude später zusammen aus (Abschnitt 5.5).
+Intelligenz hat die wenigsten Räume. Das Labor aus der Raumliste des Nutzers wird ihr zweiter: Dort wird aus Leichen ein Monster genäht (Abschnitt 5.5).
 
 ### 6.5 Klassen
 
@@ -1651,7 +1677,7 @@ Jeder Schritt wird mit dem Computer-Spieler gemessen. Die Spielstärke soll glei
 5. **Stufe 3:** die acht Endgame-Klassen.
 6. **Untote, Bestien und Legendäre;** die Aufstiege (Dämonenbrut, Lich).
 7. **Die Helden als Voreinstellungen.**
-8. **Später, mit dem Nutzer zusammen:** das Labor und der Alchemist.
+8. **Später:** das Labor (Abschnitt 5.5) und der Alchemist.
 
 #### Entschieden am 5.12.2026 (erste Runde)
 
@@ -1661,7 +1687,7 @@ Jeder Schritt wird mit dem Computer-Spieler gemessen. Die Spielstärke soll glei
 4. **Zauber:** Sie brauchen das Attribut ihrer Schule, die Plätze kommen nur aus Klassen.
 5. **Untote:** wie vorgeschlagen.
 6. **Bestien:** Stufen heben die Attribute; größere Formen vorerst nur auf dem Papier.
-7. **Labor und Alchemist:** ja, aber später; die Einzelheiten arbeiten Nutzer und Claude zusammen aus.
+7. **Labor und Alchemist:** ja, aber später. Seit dem 6.12.2026 ist das Labor ein Raum der Untoten, in dem aus Leichen ein Monster genäht wird (Abschnitt 5.5).
 8. **Lich und Dämon** sind Aufstiege, keine Klassen. Die Dämonenbrut steigt als ihre passive Fähigkeit zum Dämon auf, das ist der Hauptweg zu Dämonen.
 9. **Mindestwerte** für Rüstungen, Waffen und Bücher.
 
@@ -1680,7 +1706,7 @@ Offene Fragen gibt es zu den Klassen gerade keine. Die nächsten kommen beim Bau
 
 #### Mit der Seite wechselt der Name
 
-Viele Kreaturen des Guten sind mechanisch dieselben wie die der dunklen Seite; nur Name, Aussehen und Seite unterscheiden sich *(Spiegelkreaturen, aus dem Entwurf des Nutzers)*. Beide Seiten brauchen Arbeiter, Kundschafter, Gelehrte und Schläger. Heute: die Arbeiter (Imp und Handwerker). Mit dem Klassensystem wird daraus eine Regel: Dieselbe Klasse heißt auf der dunklen Seite anders (Paladin → Dunkler Ritter, Zauberer → Warlock, Priester → Dunkler Priester), und ein korrumpierter Held behält seine Klassen, nur ihr Name wechselt die Seite.
+Viele Kreaturen des Guten sind mechanisch dieselben wie die der dunklen Seite; nur Name, Aussehen und Seite unterscheiden sich *(Spiegelkreaturen, aus dem Entwurf des Nutzers)*. Beide Seiten brauchen Arbeiter, Kundschafter, Gelehrte und Schläger. Heute: die Arbeiter (Imp und Handwerker). Entschieden *(Nutzer, 6.12.2026)*: Der Yulelad ist der Spiegel des Imps, die Fee der Spiegel der Fliege (Abschnitt 6.3). Mit dem Klassensystem wird daraus eine Regel: Dieselbe Klasse heißt auf der dunklen Seite anders (Paladin → Dunkler Ritter, Zauberer → Warlock, Priester → Dunkler Priester), und ein korrumpierter Held behält seine Klassen, nur ihr Name wechselt die Seite.
 
 ### 6.6 Untote, Bestien, Legendäre und Aufstiege
 
@@ -1719,6 +1745,7 @@ Viele Kreaturen des Guten sind mechanisch dieselben wie die der dunklen Seite; n
   - Ein mächtiger Magier steht als Vampir auf („Der Lich“ unten).
   - Damit werden Leichen wertvoll: Wen man begräbt oder liegen lässt, bestimmt, wer aufsteht.
   - Die Leiche merkt sich dafür, wer sie war. Heute merkt sie sich schon Art und Stufe.
+  - Das Flickwerk aus dem Labor *(geplant, Abschnitt 5.5)* folgt derselben Regel, nur aus vielen Leben statt aus einem: Jedes Teil bringt die Attribute seines Toten mit, die Arme die Stärke des einen, die Beine das Geschick des anderen.
 - **Sie lernen nicht durch Tun.** Ihre Attribute sind starr.
   - Wer keine Klasse mitbringt, etwa eine Bestie, lernt genau eine und danach nichts mehr. Das gilt auch für Untote, die nicht aus einer Leiche kommen (Banshee, Geist): Sie haben die Attribute ihrer Rasse.
   - Sie wachsen nur langsam und gleichmäßig, wie im Entwurf des Nutzers. Was sie wachsen lässt, ist der Tod um sie herum: jeder Tod in ihrer Nähe, jede verzehrte Leiche.
@@ -1919,7 +1946,7 @@ Vorher behoben: (1) Monster bekamen in der Arena immer ihre grobe Startausrüstu
 Die Liste des Nutzers zählt auf der dunklen Seite Arten, auf der guten Seite **Rassen**. Wer heute mehrere Arten ist, teilt sich darum eine Zeile:
 - **Mensch:** Ritter, Paladin, Barbar, Dieb, Bogenschütze, Zauberer, Mönch und Handwerker, dazu Artus und Herakles.
 - **Elf:** Elfenkrieger und Oberon. **Zwerg:** Zwerg und Zwergenkönig. **Engel:** Engel und Schutzengel.
-- **Yulelad:** der Yule von heute. Er ist kein Gnom mehr, sondern hat eigene Vorlieben (offen: Rasse mit Klassen oder Bestie, Abschnitt 6.3).
+- **Yulelad:** der Yule von heute. Er ist kein Gnom mehr, sondern eine Bestie mit eigenen Vorlieben, der Spiegel des Imps (Abschnitt 6.3).
 - **Korrumpierter Held:** ein Held, der im Gefängnis bekehrt wurde (im Code `corrupted`), gleich welcher Rasse. Er steht in der Liste auf der dunklen Seite, mit eigenen Vorlieben. Ab Stufe 5 heißt er Gefallener Held.
 
 Ohne eigene Zeile:
@@ -2404,13 +2431,19 @@ Eine bewusstlose Kreatur ist ein Transportgut wie jedes andere — das System st
 
 | Wessen Kreatur | Ziel |
 |---|---|
-| Eigene | Schlafsaal, zum Erholen |
+| Eigene | Schlafsaal, zum Erholen: Dort wacht sie schneller auf |
 | Feindliche | Gefängnis, zur Bekehrung |
-| Beliebige | Tempel, als Opfer |
+| Feindliche | Tempel, als Opfer: Der Spieler legt sie mit der Hand auf den Altar (Abschnitt 4.5) |
 
 **Darstellung:** Die Figur liegt am Boden.
 
 **Gemessen** (Anteil bewusstlos statt tot): normaler Kampf 53 %, **Arena 91 %**, Weltportal 35 %. **Massiver Überschussschaden tötet immer**, auch in der Arena.
+
+**Im Spiel** *(`knockOutOrKill`, `faintCreature`, `tickUnconscious` in `game/03-combat.js`)*:
+- **Bewusstlos oder tot:** Ging der letzte Treffer mehr als die halbe Maximalgesundheit unter null, stirbt die Kreatur. Sonst ist die Chance auf Bewusstlosigkeit 15 %, dazu ihr Glück (Glück ÷ 100 × 1,2) und bis zu 25 % für knapp Besiegte; in der Arena 40 % mehr, am Weltportal 20 % weniger.
+- **Wer bewusstlos liegt,** bekommt eine Narbe, wird von niemandem mehr angegriffen (auch nicht von Flächenangriffen) und blutet nicht weiter. Nach 180 Ticks steht er mit einem Viertel seines Lebens auf; ins Bett getragen schon 72 Ticks nach der Ankunft.
+- **Wer vor Erschöpfung umfällt,** schläft nur: keine Narbe, nach 90 Ticks wach (Abschnitt 7.6).
+- **Eine Reserve im Liegen hat nur der Dungeon Lord** *(Nutzer, 6.12.2026)*: Ihn dürfen die Helden auch bewusstlos schlagen, bis seine Reserve aufgebraucht ist (Abschnitt 9.1).
 
 ### 7.5 Moral und Flucht
 
@@ -3427,7 +3460,7 @@ Wird der Dungeon Lord im Kampf **besiegt**, ist er nicht gleich tot: Er wird **i
 
 Der bewusstlose Lord ist verwundbar, denn der Thronsaal ist das Ziel der Helden.
 
-*Hinweis:* Für Kreaturen gilt „Massiver Überschussschaden tötet immer“ (Abschnitt 7.4). Für den Lord gilt stattdessen der eigene Lebenspool. Ob das für alle Kreaturen gelten soll, ist offen.
+**Nur der Lord** *(Nutzer, 6.12.2026)*: Den eigenen Lebenspool im bewusstlosen Zustand hat nur er. Für alle anderen Kreaturen bleibt es bei „bewusstlos statt tot“ (Abschnitt 7.4): Massiver Überschussschaden tötet immer, und wer bewusstlos liegt, wird nicht weiter geschlagen.
 
 **Im Spiel** *(`faintLord`, `game/03-combat.js`)*: Fällt der Lord auf 0, wird er in den Thronsaal teleportiert und liegt dort bewusstlos. Treffer gehen dann von seiner Reserve ab (`state.war.lordPool`; zu Beginn sein Höchstleben mal die Fertigkeit „Lebensreserve“). Ist die Reserve leer, ist der Lauf verloren. Nach 240 Ticks (`LORD_FAINT_TICKS`) steht er mit halbem Leben wieder auf. Die Zeile „Dungeon Lord“ der Anzeige zeigt sein Leben oder „bewusstlos · Reserve“. Ein besessener Lord wird beim Umfallen freigegeben.
 
@@ -3519,11 +3552,37 @@ Die Vault ist ein Lager **außerhalb einer Kampagne**. Was in der Vault liegt, �
 
 Wichtig für den Entwurf: Die Vault darf nicht zur versteckten Meta-Progression werden. Sie bleibt aktiver Eingriff des Spielers in eine Simulation, nicht ein Konto, das von selbst wächst.
 
-### 9.6 Gebäude, die man in der Welt findet *(offen)*
+### 9.6 Gebäude, die man in der Welt findet *(Vorschlag)*
 
-Neben den Räumen, die der Spieler selbst baut, soll es **Gebäude geben, die man in der Welt findet**. Die „mythische Zwergenschmelze“ ist dafür vorerst nur ein Platzhalter. Welche Gebäude es gibt und was sie tun, ist noch offen. Eine mögliche Idee für eines davon: überzählige Gegenstände hineinwerfen und etwas Neues herausbekommen.
+Neben den Räumen, die der Spieler selbst baut, soll es **Gebäude geben, die man in der Welt findet** (Nutzer). Die „mythische Zwergenschmelze“ ist dafür vorerst nur ein Platzhalter. Eine Idee des Nutzers für eines davon: überzählige Gegenstände hineinwerfen und etwas Neues herausbekommen.
 
 Was es an Stätten heute schon gibt (Ruinen, Gruften, Schreine als Platzhalter): Abschnitt 3.6 („Der Katalog“).
+
+#### Vorschlag von Claude *(6.12.2026, noch nicht bestätigt)*
+
+Ein Gebäude in der Welt ist ein **Raum, den der Spieler nicht bauen, nur erobern kann**. Es folgt denselben Regeln wie jeder Raum; neu ist nur, was es anbietet.
+
+- **Wo es steht:** in einer Stätte eines Levels (Abschnitt 3.6), einer verborgenen Kammer im Fels, weit weg von Thron und Portal, gefunden wie eine Höhle und meist bewacht. Höchstens eines je Level. Auf der Weltkarte steht es nur als Gerücht („man erzählt sich von einer kalten Esse im Berg“), wie die legendären Modifikatoren.
+- **Wie man es bekommt:** Sind die Wächter besiegt, erobern die Imps es wie jeden feindlichen Raum. Dann gehört es zum Dungeon.
+- **Wie man es benutzt:** über ein Rezept am Gebäude (`RECIPES`), ohne Menü. Kreaturen arbeiten dort wie in jedem Raum, oder der Spieler lässt mit dem Aufheben-Zauber etwas hineinfallen, wie beim Siegel der Stase und beim Altar. Was hineingeht und was herauskommt, liegt sichtbar da.
+- **Was bleibt:** Das Gebäude bleibt im Level. Was es macht, geht mit dem Lauf weiter: ein Stück Ausrüstung, ein Artefakt, eine Kreatur, ein Zauber des Lords. *(Später, mit der Horde, die wandert: Solange der Spieler die Region hält, bleibt das Gebäude seins, Abschnitt 3.9.)*
+- **Eine Zeile je Gebäude:** Name, Aussehen, Wächter, Rezept und wie oft es wirkt. Ein neues Gebäude ist eine neue Zeile.
+- **Die legendären Modifikatoren sind Gebäude dieser Art** (Abschnitt 3.6): Esse der Urväter, Herz des Turms, Seelenspiegel, Quelle der Jugend, Thron des ersten Herrschers, Grab eines gefallenen Gottes. Sie sind die seltensten.
+
+**Die ersten Gebäude** (Namen vorläufig):
+
+| Gebäude | Was es tut | Wie oft |
+|---|---|---|
+| **Zwergenschmelze** (der Platzhalter des Nutzers) | Drei überzählige Stücke gleicher Güte hinein, ein Stück der nächsten Güte heraus (krude, gewöhnlich, meisterlich, episch) | beliebig oft |
+| **Mondquelle** (aus den Ideen des Nutzers, Abschnitt 3.6) | heilt, wer daraus trinkt; vergiftet schwächt sie die Helden | immer |
+| **Verlassene Bibliothek** | voller Schriftrollen; darin ein Necronomicon, mit dem ein Magier zum Lich wird (Abschnitt 6.6) | einmal |
+| **Seelenspiegel** (legendär) | verdoppelt einmal eine Kreatur samt Stufe und Ausrüstung | einmal |
+
+**Warum so:**
+- Es braucht kein neues System: Räume, Erobern, Rezepte, die Hand und Artefakte gibt es schon. Ein Gebäude ist eine Zeile.
+- Die Stätten, heute Platzhalter, bekommen einen Zweck, und es lohnt sich, weit zu graben.
+- Kreaturen und Spieler benutzen es auf demselben Weg, besessen oder nicht.
+- Es gilt nur im Lauf und schaltet nichts dauerhaft frei (keine Meta-Progression, Kapitel 9).
 
 ### 9.7 Unendliche Skalierung
 
