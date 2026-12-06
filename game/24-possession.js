@@ -4,13 +4,25 @@
 // Der Spieler steuert eine Kreatur direkt. Er benutzt exakt dieselben Mittel
 // as the AI: movement is interact, work is interact.
 let fpPose=null;
+// what the possessed body holds, as pieces (chosen as equipLook chooses): its weapon, a second one in the off hand, its shield
+function heldGear(c){
+  const h={}; wornItems(c).forEach(inst=>{ const d=instDef(inst); if(!d) return;
+    if(d.type==='weapon'&&h.weapon&&!h.weapon2&&isDualWeapon(d)) h.weapon2=inst; else if(d.type==='weapon'&&!h.weapon) h.weapon=inst; else if(d.type==='shield'&&!h.shield) h.shield=inst; });
+  return h;
+}
+// the pictures in the hand: each piece as the figures draw it (user, December 2026: "alles sollte überall gleich aussehen"; itemPicture, ui-panel.js), as big as
+// the legacy pixels were (a weapon as long as its pixel sprite, k a pixel; a shield as tall); the legacy pixels where there is no picture
+const FP_PX=128, FP_SHIELD_H={ tower:0.7, kite:0.56, buckler:0.42 };
+const fpWeapon=inst=>{ const cv=inst&&typeof itemPicture==='function'?itemPicture(inst,FP_PX,true):null; if(!cv||!cv._grip) return null;
+  const L=gearLookOf(inst), wp=L&&TOOLGEN.weapon(L.sprite,L.parts); let y0=99, y1=-99; if(wp) wp.px.forEach(([,y])=>{ y0=Math.min(y0,y); y1=Math.max(y1,y); });
+  return { cv, cells:y1>=y0?y1-y0+1:16 }; };
 // the viewmodel: what the possessed body holds (weapon, otherwise a fist), drawn big at the lower right and swung by the same poses as in the world
 function drawFpHand(c){
   const cv=document.getElementById('fpHand'), host=document.getElementById('viewport');
   const W=host.clientWidth, H=host.clientHeight;
   if(cv.width!==W||cv.height!==H){ cv.width=W; cv.height=H; }
   const g=cv.getContext('2d'); g.clearRect(0,0,W,H);
-  const eqf=equipLook(c), wR=toolCanvas(eqf&&eqf.weapon), wL=eqf&&eqf.weapon2?toolCanvas(eqf.weapon2):null;
+  const eqf=equipLook(c), held=heldGear(c), wR=fpWeapon(held.weapon)||toolCanvas(eqf&&eqf.weapon), wL=eqf&&eqf.weapon2?(fpWeapon(held.weapon2)||toolCanvas(eqf.weapon2)):null;
   const idle=Object.assign(poseOf('tap',0),{ anim:{ verb:'idle' }, p:0 }), pose=fpPose||idle;
   const moving=keysDown['w']||keysDown['a']||keysDown['s']||keysDown['d'];
   const bob=fpPose?0:(moving?Math.sin(Date.now()/130)*0.02:Math.sin(Date.now()/600)*0.006);
@@ -19,7 +31,8 @@ function drawFpHand(c){
     if(!cvs) return;
     g.save(); g.imageSmoothingEnabled=false;
     g.translate(x+(mirror?-1:1)*ps.ox*H*0.7, H*(1.02+bob)-ps.oy*H*0.6); if(mirror) g.scale(-1,1); g.rotate(ps.angle);
-    if(ps.held) g.drawImage(cvs, -TOOL_S/2*k, -(TOOL_S-1)*k, TOOL_S*k, TOOL_S*k);
+    if(ps.held&&cvs.cv){ const s=cvs.cells*k/cvs.cv._tall; g.imageSmoothingEnabled=true; g.drawImage(cvs.cv, -cvs.cv._grip[0]*s, -cvs.cv._grip[1]*s, cvs.cv.width*s, cvs.cv.height*s); g.imageSmoothingEnabled=false; }       // (the grip in the hand)
+    else if(ps.held) g.drawImage(cvs, -TOOL_S/2*k, -(TOOL_S-1)*k, TOOL_S*k, TOOL_S*k);
     const al=(ps===pose&&fpPose)?slashAlpha(ps):0;
     if(al>0.02){ g.globalAlpha=al*0.55; const sk=k*1.05; g.drawImage(slashCanvas(ps.anim.tint), -TOOL_S/2*sk, -(TOOL_S-1)*sk, TOOL_S*sk, TOOL_S*sk); }
     g.restore();
@@ -27,8 +40,9 @@ function drawFpHand(c){
   drawHand(wR, W*0.74, leftStrikes?idle:pose, false);
   if(wL) drawHand(wL, W*0.26, leftStrikes?pose:idle, true);
   // the left hand: the shield, seen from the front, tilted a little towards the middle
-  const eq=equipLook(c), sc=eq&&eq.shield?shieldCanvas(eq.shield,eq.mat):null;
-  if(sc){ const ks=H/15; g.save(); g.imageSmoothingEnabled=false; g.translate(W*0.2, H*(0.95+bob*0.6)); g.rotate(0.1); g.drawImage(sc, -sc.width/2*ks, -sc.height*ks, sc.width*ks, sc.height*ks); g.restore(); }
+  const sp=held.shield&&typeof itemPicture==='function'?itemPicture(held.shield,FP_PX):null, sc=!sp&&eqf&&eqf.shield?shieldCanvas(eqf.shield,eqf.smat):null;
+  if(sp){ const sz=H*(FP_SHIELD_H[(instDef(held.shield)||{}).family]||0.56); g.save(); g.imageSmoothingEnabled=true; g.translate(W*0.2, H*(0.95+bob*0.6)); g.rotate(0.1); g.drawImage(sp, -sz/2, -sz, sz, sz); g.restore(); }
+  else if(sc){ const ks=H/15; g.save(); g.imageSmoothingEnabled=false; g.translate(W*0.2, H*(0.95+bob*0.6)); g.rotate(0.1); g.drawImage(sc, -sc.width/2*ks, -sc.height*ks, sc.width*ks, sc.height*ks); g.restore(); }
 }
 function fpActive(){ return !!possessed && view3dOn && View3D.ready; }
 // the cardinal direction a yaw angle points to (the game moves on tiles)

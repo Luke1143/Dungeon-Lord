@@ -17,19 +17,16 @@ const SLOT_OFFSETS=[
 const SLOT_TILE_SCALE=0.72, SLOT_TILE_SPREAD=1.0;
 const SLOT_HELD_SCALE=0.55, SLOT_HELD_SPREAD=0.78;
 
-// Zeichnet bis zu drei Symbole in die Sichtplaetze einer Kachel
+// Draws up to three things into the places of a tile: an emoji, or a piece of gear (an item instance), which shows its own picture (drawItem)
 function drawSlots(icons, x, y, held){
   const scale  = held ? SLOT_HELD_SCALE  : SLOT_TILE_SCALE;
   const spread = held ? SLOT_HELD_SPREAD : SLOT_TILE_SPREAD;
   icons.slice(0,3).forEach((ic,i)=>{
     if(!ic) return;
-    const o=SLOT_OFFSETS[i];
-    if(PROP_OF[ic] && drawProp(PROP_OF[ic], x, y, { scale:scale*1.15, offsetX:o.x*TILE*spread, offsetY:o.y*TILE*spread })) return;
-    drawEmojiFx(ic, x, y, {
-      scale,
-      offsetX:o.x*TILE*spread,
-      offsetY:o.y*TILE*spread
-    });
+    const o=SLOT_OFFSETS[i], at={ scale, offsetX:o.x*TILE*spread, offsetY:o.y*TILE*spread };
+    if(typeof ic==='object'){ if(drawItem(ic, x, y, Object.assign({ held }, at))) return; const d=instDef(ic); ic=d?d.icon:'❔'; }
+    if(PROP_OF[ic] && drawProp(PROP_OF[ic], x, y, { scale:scale*1.15, offsetX:at.offsetX, offsetY:at.offsetY })) return;
+    drawEmojiFx(ic, x, y, at);
   });
 }
 
@@ -49,7 +46,7 @@ function heldSlotIcons(c, skipGear){
     const d=instDef(inst);
     if(!d) return;
     const idx = d.type==='weapon' ? 0 : d.type==='shield' ? 1 : d.type==='armor' ? 2 : -1;
-    if(idx>=0 && !slots[idx]) slots[idx]=d.icon;
+    if(idx>=0 && !slots[idx]) slots[idx]=inst;       // (the piece itself: drawn as its own picture, drawSlots)
   });
   // Cargo takes free places in turn. Imps show gold and ore only in the sack on the sprite (no second picture).
   const cargo=[], sack=c.kind==='imp';
@@ -205,20 +202,26 @@ function spriteCanvas(key,t,facingRight,moving,extra){
 }
 // What a humanoid wears, as sprite rules: material and tier follow the armour weight and quality, weapons and shields map to one shared sprite each.
 const WEAPON_SPRITE={ dagger:'dolch', spear:'speer', sword:'schwert', axe:'axt', hammer:'hammer', mace:'keule', javelin:'speer', bow:'bogen', crossbow:'bogen', wandFire:'stab', wandBolt:'stab', wandIce:'stab' };
+// How one piece of gear looks, the same at a figure, in its picture and on the floor (user, December 2026: "alles sollte überall gleich aussehen"): a weapon its
+// sprite, parts and metal; a shield its form and the metal of its make; armour its weight, its material (a fine piece one better, a crude one worse) and its
+// helm's style, rolled per piece (0 plain, 1 crested, 2 horned). null for what is no gear.
+const HELM_STYLES=['plain','crest','horns'];
+function gearLookOf(inst){
+  const d=instDef(inst); if(!d) return null;
+  if(d.type==='weapon'){ const p=partsOf(inst); return { type:'weapon', sprite:WEAPON_SPRITE[d.family], parts:p?{ head:p.head, len:p.len, shaft:p.shaft, pommel:p.pommel, mat:p.mat }:undefined, mat:p?p.mat:TOOLGEN.matOfTier(d.tier) }; }
+  if(d.type==='shield') return { type:'shield', family:d.family, mat:TOOLGEN.matOfTier(d.tier) };
+  if(d.type==='armor'){ const w=d.family==='heavyArmor'?3:(d.family==='mediumArmor'?2:1), step=d.tier==='epic'?2:(d.tier==='fine'?1:(d.tier==='crude'?-1:0)), hstyle=Math.floor(seededRng(instSeed(inst))()*3);
+    return { type:'armor', weight:w, mat:['leder','bronze','eisen','stahl'][Math.max(0,Math.min(3,w-1+step))], hstyle, helmStyle:HELM_STYLES[hstyle] }; }
+  return null;
+}
 function equipLook(c){
   const e={}; let any=false;
   wornItems(c).forEach(inst=>{
-    const d=instDef(inst); if(!d) return;
-    if(d.type==='weapon' && e.weapon && !e.weapon2 && isDualWeapon(d)){ e.weapon2=WEAPON_SPRITE[d.family]; const p=partsOf(inst); if(p) e.wparts2={ head:p.head, len:p.len, shaft:p.shaft, pommel:p.pommel, mat:p.mat }; any=true; }
-    else if(d.type==='weapon' && !e.weapon){ e.weapon=WEAPON_SPRITE[d.family]; const p=partsOf(inst); if(p){ e.wparts={ head:p.head, len:p.len, shaft:p.shaft, pommel:p.pommel, mat:p.mat }; e.wmat=p.mat; } else e.wmat=TOOLGEN.matOfTier(d.tier); any=any||!!e.weapon; }
-    else if(d.type==='shield' && !e.shield){ e.shield=d.family; any=true; }
-    else if(d.type==='armor' && !e.chest){
-      const w=d.family==='heavyArmor'?3:(d.family==='mediumArmor'?2:1), step=d.tier==='epic'?2:(d.tier==='fine'?1:(d.tier==='crude'?-1:0));
-      e.chest=w; e.helm=w; e.legs=w>=3?2:1;
-      e.hstyle=Math.floor(seededRng(instSeed(inst))()*3);      // procedural armour: the helm's style is rolled per piece (plain, crested, horned)
-      e.mat=['leder','bronze','eisen','stahl'][Math.max(0,Math.min(3,w-1+step))];   // fine pieces are one material better, crude ones one worse
-      any=true;
-    }
+    const d=instDef(inst), L=gearLookOf(inst); if(!d||!L) return;
+    if(d.type==='weapon' && e.weapon && !e.weapon2 && isDualWeapon(d)){ e.weapon2=L.sprite; if(L.parts) e.wparts2=L.parts; any=true; }
+    else if(d.type==='weapon' && !e.weapon){ e.weapon=L.sprite; if(L.parts) e.wparts=L.parts; e.wmat=L.mat; any=any||!!e.weapon; }
+    else if(d.type==='shield' && !e.shield){ e.shield=L.family; e.smat=L.mat; any=true; }
+    else if(d.type==='armor' && !e.chest){ e.chest=L.weight; e.helm=L.weight; e.legs=L.weight>=3?2:1; e.hstyle=L.hstyle; e.mat=L.mat; any=true; }
   });
   if(!e.mat) e.mat='eisen';
   return any?e:null;
@@ -744,7 +747,7 @@ function draw2d(){
       if(!list.length){
         drawEmojiFx(empty, s.x, s.y, { alpha:0.25, scale:0.9 });
       } else {
-        drawSlots(list.slice(0,SHELF_CAPACITY).map(inst=>{ const d=instDef(inst); return d?d.icon:'❔'; }), s.x, s.y, false);
+        drawSlots(list.slice(0,SHELF_CAPACITY), s.x, s.y, false);       // each piece as its own picture
       }
     });
   });
@@ -864,7 +867,7 @@ function draw2d(){
     let icon='🪙';
     if(it.kind==='book') icon='📕';
     else if(it.kind==='chicken') icon='🐔';
-    else if(it.kind==='equipment'){ const d=itemDef(it.itemId); icon=d?d.icon:'❔'; }
+    else if(it.kind==='equipment'){ if(drawItem(looseInst(it), it.x, it.y)) return; const d=itemDef(it.itemId); icon=d?d.icon:'❔'; }       // a piece of gear: its own picture
     drawEmoji(icon, it.x, it.y, false);
   });
 
@@ -918,6 +921,19 @@ function drawProp(key,x,y,o){
   if(capture){ capture.push({ kind:'prop', key, canvas:cv, x, y, ox:op.offsetX, oy:op.offsetY, scale:op.scale||1, face:FACING_PROPS.has(key)?propFacing(x,y):undefined }); return true; }
   const size=TILE*(op.scale||1), sx=(x-camX)*TILE+TILE/2-size/2+(op.offsetX||0), sy=(y-camY)*TILE+TILE/2-size/2+(op.offsetY||0);
   ctx.save(); ctx.imageSmoothingEnabled=!!cv._svg; ctx.drawImage(cv,sx,sy,size,size); ctx.restore();
+  return true;
+}
+// a piece of gear in the world (user, December 2026: "icons sollen aussehen wie das objekt tatsächlich in der spielwelt"): its own picture, the one of the
+// inventory, drawn by the figures' code (itemPicture, ui-panel.js), as big as an emoji of that scale; on the floor and on a shelf it stands there like a
+// prop, carried (o.held) it floats beside its carrier like the emoji did. false where it has no picture (the caller draws its emoji)
+const ITEM_WORLD_PX=64;       // (as fine as a figure: a sprite of 48 to 64 pixels to a tile)
+function drawItem(inst,x,y,o){
+  if(fogHidden(x,y)) return true;
+  const cv=typeof itemPicture==='function'?itemPicture(inst,ITEM_WORLD_PX):null; if(!cv) return false;
+  const op=o||{}, sc=op.scale||1;
+  if(capture){ capture.push(op.held?{ kind:'emoji', canvas:cv, x, y, ox:op.offsetX, oy:op.offsetY, scale:sc }:{ kind:'prop', key:'item', canvas:cv, x, y, ox:op.offsetX, oy:op.offsetY, scale:sc*0.8 }); return true; }       // (a prop is drawn 0.78 of a tile big, an emoji 0.62)
+  const size=TILE*0.525*sc, sx=(x-camX)*TILE+TILE/2-size/2+(op.offsetX||0), sy=(y-camY)*TILE+TILE/2+1-size/2+(op.offsetY||0);       // (an emoji's picture: 1.05 of its font of 16 pixels to the tile's 32)
+  ctx.save(); ctx.imageSmoothingEnabled=true; ctx.drawImage(cv,sx,sy,size,size); ctx.restore();
   return true;
 }
 // a corpse: the fallen creature lying where it fell (its figure, svg-figures.js); the old skull and bones when it has none

@@ -1223,6 +1223,8 @@ const SvgRig=(()=>{
       shadow:[[ell(0,f2(0.6*u),f2(5*u),f2(1.4*u)),'shadowC',0]], scar:null, helmet:gear.helmet||[], coif:gear.coif||null, chest:gear.chest||[], pauldron:gear.pauldron||[], pauldronAt:gear.pauldronAt||[0,0], cloth:gear.cloth||[], clothBack:gear.clothBack||null, belt:gear.belt||[], buckle:gear.buckle||[] });
     return S;
   }
+  // a shield of the game (G.shieldMat, from its make): the wood and the metal of its own, the same whoever carries it (the keys of Rig3D's ITEM_SHIELD)
+  function shieldPal(pal,G){ if(!G.shieldMat) return; const M=REAL_MATS[G.shieldMat]||REAL_MATS.eisen; pal.shieldMetal=M[0]; pal.shieldMetalDark=M[1]; pal.shieldWood=HUMAN_BASE.wood; }
   function build(spec){
     const kind=kindOf(spec&&spec.kind), K=HUMANOIDS[kind], own=spec&&spec.genes; spec=Object.assign({},defaults(kind),spec||{}); spec.kind=kind;
     if(!stylesOf(kind).includes(spec.style)) spec.style=stylesOf(kind)[0];
@@ -1232,6 +1234,7 @@ const SvgRig=(()=>{
     if(sideV) S=sideSkeleton(S,K,G);
     const pal=Object.assign({ shadowC:'rgba(0,0,0,0.35)' },palOf(K,genes)); SKIN_KEYS.forEach(k=>{ pal[k]=hueShift(pal[k],spec.hue); });
     const M=(K.mats||MATERIALS)[G.mat]; if(M){ pal.iron=M[0]; pal.ironDark=M[1]; }       // the armour's material (the game's: leather, bronze, iron, steel)
+    shieldPal(pal,G);
     const armoured=!!G.pauldrons; pal.hand=armoured?pal.iron:pal.skin; pal.handLine=armoured?pal.ironDark:pal.dark;       // the hands: skin, or armour with the shoulder plates
     const P=(id,pivot,shapes,kids)=>({ id, pivot, shapes:shapes||[], kids:(kids||[]).filter(Boolean) });
     const mirrorShapes=sh=>sideV?sh:sh.map(([d,f,w,st])=>[mirror(d),f,w,st]);
@@ -1463,6 +1466,7 @@ const SvgRig=(()=>{
     const S=(K.real?realShapes:humanoidShapes)(kind,genes,t,false,G);
     const pal=Object.assign({ shadowC:'rgba(0,0,0,0.35)' },palOf(K,genes)); SKIN_KEYS.forEach(k=>{ pal[k]=hueShift(pal[k],spec.hue); });
     const M=(K.mats||MATERIALS)[G.mat]; if(M){ pal.iron=M[0]; pal.ironDark=M[1]; }
+    shieldPal(pal,G);
     pal.hand=G.pauldrons?pal.iron:pal.skin; pal.handLine=G.pauldrons?pal.ironDark:pal.dark;
     return { K, G, genes, t, S, A:S.A, pal, spec, H:S.H, weapons:WEAPONS, grip:GRIP };
   }
@@ -1884,6 +1888,21 @@ const Rig3D=(()=>{
       F.items.push({ d:`M${a[0].toFixed(2)} ${a[1].toFixed(2)} L${b[0].toFixed(2)} ${b[1].toFixed(2)}`, dep:dep+0.0005, fill:null, sw:0.16*k, stroke:M[1] }); }
   }
   // ---- the fantasy skeleton in space, from the body plan of the 2D rig (the human's measures) ----
+  // the shield: a plate of wood with its thickness (the metal round its edge, seen from the side), in front a boss of metal or a skull painted on it (o.emblem:
+  // a kind's own shield), behind the straps the hand holds; c its middle, n where its face looks, r its size; the colours by their keys (o.wood, o.metal,
+  // o.metalDark). A shield of the game (G.shieldMat) has its own: the wood and the metal of its make, the same on every figure and in its picture (item)
+  const SHIELD_UNIT={ tower:[[-0.8,-1.4],[0.8,-1.4],[0.8,1.3],[-0.8,1.3]], kite:[[-1,-1.1],[1,-1.1],[0.9,0.3],[0,1.45],[-0.9,0.3]], buckler:Array.from({ length:20 },(_,i)=>{ const a=i/20*Math.PI*2; return [Math.cos(a),Math.sin(a)]; }) };
+  const SHIELD_R={ tower:0.62, kite:0.58, buckler:0.45 }, ITEM_SHIELD={ wood:'shieldWood', metal:'shieldMetal', metalDark:'shieldMetalDark' };       // (its size: a part of the shoulders' breadth)
+  function shield3d(F,fam,c,n,r,u,o){
+    const unit=SHIELD_UNIT[fam]||SHIELD_UNIT.buckler, t1=norm(cross([0,1,0],n)), t2=[0,1,0], at=off=>unit.map(([x,y])=>add(add(c,mulv(n,off)),add(mulv(t1,x*r),mulv(t2,y*r))));
+    const front=F.faces(n)>0, d0=F.P(c)[2], fa=at(0).map(F.P), ba=at(-0.9*u).map(F.P);
+    F.put(hull(fa.concat(ba)),d0-0.02,o.metalDark,{ sw:0.9 });       // the rim: what lies between the two faces (its thickness, seen from the side)
+    F.put(front?fa:ba,d0,o.wood,{ shade:true, sw:0.9 });       // the face that is turned to us
+    if(front&&o.emblem&&fam!=='buckler'){ const ec=add(c,mulv(t2,-0.35*r)); F.patch(add(ec,mulv(n,0.05)),n,0.3*r,0.32*r,'bone',{ bias:0.03 }); [-1,1].forEach(e=>F.patch(add(add(ec,mulv(t1,e*0.13*r)),mulv(n,0.1)),n,0.09*r,0.1*r,'socket',{ bias:0.04 })); }
+    else if(front) F.patch(add(c,mulv(n,0.1)),n,0.3*r,0.3*r,o.metal,{ bias:0.03 });
+    else if(unit.length<=6) [-0.3,0.2].forEach(yy=>F.line([add(add(c,mulv(t2,yy*r)),add(mulv(t1,-0.8*r),mulv(n,-0.95*u))),add(add(c,mulv(t2,yy*r)),add(mulv(t1,0.8*r),mulv(n,-0.95*u)))],0.6*u,'leather',d0+0.06));       // from behind: the straps
+  }
+  const tagFrom=(F,i0,tag)=>{ for(let i=i0;i<F.items.length;i++) F.items[i].tag=tag; };       // (what was drawn since i0 belongs to one thing: the armour's picture alone, item)
   function skeleton(F,pl,st){
     const A=pl.A, { topY, hipY, bodyH, u, h, top, aw, wSh, wHip }=A, L=A.legs, hd=h*0.82, K=pl.K, G=pl.G;
     const w=st.phase||0, walkK=st.walking?1:0, roar=st.roar>0?Math.min(1,st.roar*3,(1.2-st.roar)*6):0, sw=st.swing||0, bob=-1.1*Math.abs(Math.sin(w))*walkK;
@@ -1980,6 +1999,7 @@ const Rig3D=(()=>{
       if(roar) Hd=add(Hd,[0,-6*roar,0]);
       const aK=flesh?(K.armK||1):1, L1=10.6*u*aK, L2=9.8*u*aK, dv=sub(Hd,Sh), d=Math.min(L1+L2-1e-3,Math.max(Math.abs(L1-L2)+1e-3,len(dv))), uu=norm(dv), pole=norm([s*0.4,0,-1]), v=norm(sub(pole,mulv(uu,dot(pole,uu))));
       const a=Math.acos(Math.max(-1,Math.min(1,(L1*L1+d*d-L2*L2)/(2*L1*d)))), E=add(Sh,add(mulv(uu,L1*Math.cos(a)),mulv(v,L1*Math.sin(a)))), Wr=add(E,mulv(norm(sub(Hd,E)),L2));
+      const arm0=F.items.length;
       if(G.pauldrons){ const k=flesh?1.45*(K.armWK||1):1; F.tube(Sh,E,1.15*u*k,1.0*u*k,1.0*u*k,'iron'); F.ball(E,1.15*u*k,'iron',{ bias:0.1 }); F.tube(E,Wr,1.0*u*k,0.9*u*k,1.05*u*k,'iron'); }       // the arm in iron: the upper and the lower arm's plates, the elbow's cop
       else if(flesh){ const aw3=pl.S.armW||[1.8*u,1.3*u,0.9*u], r0=aw3[0]*1.2, r1=aw3[1]*1.25, r2=aw3[2]*1.15; if(!cv.chest) F.ball(add(Sh,[s*0.2*u,0.4*u,0]),r0*0.84*(K.sleeves?1.1:1),K.sleeves?'tunic':'skin');       // the arm of flesh from the body plan's arm widths: the shoulder's muscle, the upper arm, the elbow, the forearm
         const sl=K.sleeves?'tunic':'skin', sk2=K.sleeves?(K.lower==='robe'?1.3:1.1):1;       // in sleeves (the robe's wider at the wrist)
@@ -1990,6 +2010,7 @@ const Rig3D=(()=>{
       // the fist: a knuckled ball, three folded fingers towards the body
       const fr=(pl.S.hr||2.3)*0.9, fc=Wr; F.ball(fc,fr*0.75,'hand',{ bias:0.1 }); [-0.6,0,0.6].forEach(k=>F.tube(add(fc,[0,k*fr*0.55,0.5*fr]),add(fc,[-s*0.8*fr,k*fr*0.55,0.7*fr]),0.25*fr,0.25*fr,0.25*fr,'hand',{ bias:0.15 }));
       if(K.claws&&!G.pauldrons) [-0.6,0,0.6].forEach(k=>{ const b=add(fc,[-s*0.8*fr,k*fr*0.55,0.75*fr]); F.tube(b,add(b,[-s*0.3*fr,0.9*fr,0.5*fr]),0.18*fr,0.12*fr,0.02*fr,'bone',{ bias:0.2 }); });       // claws
+      if(G.pauldrons) tagFrom(F,arm0,'armour');       // (the arms in iron and the gauntlets are the plate's)
       hands[side]={ at:fc, Sh, E };
       if(side==='R'&&G.weapon&&G.weapon!=='none'&&pl.weapons[G.weapon]){ const q=F.P(fc), swR=strikeHand==='R'&&!BOW?sw:0, base=(-(Math.sin((st.t||0)*1.3)*3)-roar*48-swR*(swR>0?40:55))*Math.PI/180;
         const out=Math.max(-1,Math.min(1,(q[0]-F.P([0,topY,0])[0])/(wSh*0.8))), lean=(swR||roar?0.4:1)*(W2?8:16)*out*Math.PI/180;       // at rest the weapon leans out, away from the head (user: the axe hid the ork's face)
@@ -1999,7 +2020,7 @@ const Rig3D=(()=>{
     if(K.crown&&!G.helmet) crown3d(F,{ X, Yh, Z, h, hc, sk });
     if(K.halo){ const q=[]; for(let i=0;i<=24;i++){ const a=i/24*Math.PI*2; q.push([hc[0]+Math.sin(a)*X(0.9),Yh(-0.22),hc[2]-0.05*h+Math.cos(a)*X(0.9)]); } F.line(q,0.07*h,'gold',sk+0.3); }       // the angel's halo over the head
     if(K.horns3d&&!G.helmet) horns3d(F,{ K, X, Yh, Z, h, hc });
-    armour(F,{ A, K, G, u, h, Y0, by, sk, X, Yh, Z, hc, wC, zS, zF, legs, hands, roar });
+    const ar0=F.items.length; armour(F,{ A, K, G, u, h, Y0, by, sk, X, Yh, Z, hc, wC, zS, zF, legs, hands, roar }); tagFrom(F,ar0,'armour');
     // the weapon (flat at the right hand; its edge turns with the figure), the shield (a plate with its thickness on the left arm)
     if(wR){ if(vR) vecWeapon(F,vR.wp,vR.fam,wR.q,wR.ang,PIX,wR.flip,wR.q[2]+0.05,vR.mat); else flatShapes(F,pl.weapons[G.weapon],wR.q,pl.grip[G.weapon]||[24,-16],wR.ang,wk,wR.flip,wR.q[2]+0.05);       // facing left the weapon is drawn the other way round
       if(BOW&&sw>=0){ const f=wR.flip?-1:1, c=Math.cos(wR.ang), sn=Math.sin(wR.ang), n=F.P(hands.L.at), L=26*wk, dx=c*f, dy=sn*f, tip=[n[0]+dx*L,n[1]+dy*L];       // the arrow: from the drawing hand through the bow (gone once loosed)
@@ -2008,15 +2029,7 @@ const Rig3D=(()=>{
     if(dual){ const q=F.P(hands.L.at), swL=strikeHand==='L'?sw:0, base=(-(Math.sin((st.t||0)*1.3+1)*3)-roar*48-swL*(swL>0?40:55))*Math.PI/180, out=Math.max(-1,Math.min(1,(q[0]-F.P([0,topY,0])[0])/(wSh*0.8)));
       const a2=(facesLeft?base:-base)+(swL||roar?0.4:1)*16*out*Math.PI/180;
       if(vL) vecWeapon(F,vL.wp,vL.fam,q,a2,PIX,!facesLeft,q[2]+0.05,vL.mat); else flatShapes(F,pl.weapons[G.weapon2],q,pl.grip[G.weapon2]||[24,-16],a2,wk,!facesLeft,q[2]+0.05); }       // the second weapon in the off hand, mirrored
-    if(G.shield&&!W2&&!BOW&&!dual){ const hL=hands.L, n=norm([0.75,0,0.66]), t1=norm(cross([0,1,0],n)), t2=[0,1,0], r=wSh*(G.shield==='tower'?0.62:(G.shield==='kite'?0.58:0.45))*(K.shieldK||1), c=add(hL.at,mulv(n,0.9*u));
-      const unit=G.shield==='tower'?[[-0.8,-1.4],[0.8,-1.4],[0.8,1.3],[-0.8,1.3]]:(G.shield==='kite'?[[-1,-1.1],[1,-1.1],[0.9,0.3],[0,1.45],[-0.9,0.3]]:Array.from({ length:20 },(_,i)=>{ const a=i/20*Math.PI*2; return [Math.cos(a),Math.sin(a)]; }));
-      const at=(off)=>unit.map(([x,y])=>add(add(c,mulv(n,off)),add(mulv(t1,x*r),mulv(t2,y*r))));
-      const front=F.faces(n)>0, d0=F.P(c)[2], fa=at(0).map(F.P), ba=at(-0.9*u).map(F.P);
-      F.put(hull(fa.concat(ba)),d0-0.02,'ironDark',{ sw:0.9 });       // the rim: what lies between the two faces (its thickness, seen from the side)
-      F.put(front?fa:ba,d0,'wood',{ shade:true, sw:0.9 });       // the face that is turned to us
-      if(front&&K.emblem&&G.shield!=='buckler'){ const ec=add(c,mulv(t2,-0.35*r)); F.patch(add(ec,mulv(n,0.05)),n,0.3*r,0.32*r,'bone',{ bias:0.03 }); [-1,1].forEach(e=>F.patch(add(add(ec,mulv(t1,e*0.13*r)),mulv(n,0.1)),n,0.09*r,0.1*r,'socket',{ bias:0.04 })); }
-      else if(front) F.patch(add(c,mulv(n,0.1)),n,0.3*r,0.3*r,'iron',{ bias:0.03 });
-      else if(unit.length<=6) [-0.3,0.2].forEach(yy=>F.line([add(add(c,mulv(t2,yy*r)),add(mulv(t1,-0.8*r),mulv(n,-0.95*u))),add(add(c,mulv(t2,yy*r)),add(mulv(t1,0.8*r),mulv(n,-0.95*u)))],0.6*u,'leather',d0+0.06)); }       // from behind: the straps
+    if(G.shield&&!W2&&!BOW&&!dual){ const n=norm([0.75,0,0.66]); shield3d(F,G.shield,add(hands.L.at,mulv(n,0.9*u)),n,wSh*(SHIELD_R[G.shield]||SHIELD_R.buckler)*(K.shieldK||1),u,G.shieldMat?ITEM_SHIELD:{ wood:'wood', metal:'iron', metalDark:'ironDark', emblem:K.emblem }); }       // (a shield of the game in its own colours, whoever carries it)
     // the shadow on the floor
      F.items.push({ d:path(Array.from({ length:20 },(_,i)=>{ const a=i/20*Math.PI*2; const k=K.hover?0.6:1, p=F.P([Math.cos(a)*6*u*k,0,Math.sin(a)*5*u*k]); return [p[0],p[1]]; })), dep:-1e9, fill:'shadowC', sw:0 });       // (smaller under a floating one)
   }
@@ -2082,9 +2095,9 @@ const Rig3D=(()=>{
      F.items.push({ d:path(Array.from({ length:20 },(_,i)=>{ const a=i/20*Math.PI*2, p=F.P([Math.cos(a)*B.shadow[0]*(B.hover?0.6:1),0,(B.shadow[2]||0)+Math.sin(a)*B.shadow[1]*(B.hover?0.6:1)]); return [p[0],p[1]]; })), dep:-1e9, fill:'shadowC', sw:0 });
   }
   // the canvas: everything sorted by depth, k pixels to a unit, the feet at (ox, oy)
-  function canvas(g,pl,st,yaw,pitch,k,ox,oy){
-    const F=frame(yaw,pitch); if(pl.B) beast(F,pl,st); else skeleton(F,pl,st);
-    const items=F.items.slice().sort((a,b)=>a.dep-b.dep), pal=pl.pal;
+  // what a frame holds, drawn back to front in a palette: k the scale, ox, oy where the origin lies
+  function paint(g,items,pal,k,ox,oy){
+    items=items.slice().sort((a,b)=>a.dep-b.dep);
     g.save(); g.setTransform(k,0,0,k,ox,oy); g.lineJoin='round'; g.lineCap='round';
     items.forEach(it=>{ const p=new Path2D(it.d);
       if(it.band){ g.strokeStyle=pal.line; g.lineWidth=it.bw+1.5; g.stroke(p); g.strokeStyle=pal[it.band]||it.band; g.lineWidth=it.bw; g.stroke(p); return; }
@@ -2093,7 +2106,62 @@ const Rig3D=(()=>{
       if(it.sw){ g.strokeStyle=pal[it.stroke]||(it.stroke&&it.stroke[0]==='#'?it.stroke:pal.line); g.lineWidth=it.sw; g.stroke(p); } });       // (a stroke a palette's key or a colour of its own)
     g.restore();
   }
-  return { canvas, frame, skeleton:(F,pl,st)=>pl.B?beast(F,pl,st):skeleton(F,pl,st) };       // (a beast or a body of the humanoid plan)
+  function canvas(g,pl,st,yaw,pitch,k,ox,oy){
+    const F=frame(yaw,pitch); if(pl.B) beast(F,pl,st); else skeleton(F,pl,st);
+    paint(g,F.items,pl.pal,k,ox,oy);
+  }
+  // ---- one of the game's items alone (user, December 2026: "icons sollen aussehen wie das objekt tatsächlich in der spielwelt"): its picture in the inventory,
+  // the workshop and on the floor, drawn by the code that draws it at a figure. A weapon (spec.sprite, spec.parts, spec.mat) lies at a slant as in the hand
+  // (o.upright: its head straight up, as the first person holds it), a shield (spec.family, spec.mat) shows its face, a little turned so its edge shows, a
+  // piece of armour (spec.weight 1..3, spec.mat, spec.helmStyle) stands as a man wears it, the man left out. Like a figure it is drawn at half its size in
+  // whole pixels and grown smoothly (EPX); a small one in whole pixels. A weapon's picture says where its grip lies (_grip, in its pixels) and how tall
+  // what is drawn is (_tall).
+  const itemPlans=new Map();
+  function itemFrame(spec,upright){
+    const man=key=>{ let pl=itemPlans.get(key); if(!pl){ pl=SvgRig.plan({ kind:'human', gear:JSON.parse(key) }); itemPlans.set(key,pl); } return pl; };
+    if(spec.type==='weapon'){
+      const F=frame(0,0), pl=man('{}'), rot=upright?0:Math.PI/4;       // (the grip at the frame's origin)
+      if(spec.sprite==='bogen'){ flatShapes(F,pl.weapons.bow,[0,0],pl.grip.bow||[24,-16],rot,1,false,0); return { items:F.items, pal:pl.pal }; }       // (a bow as the figures draw it: flat)
+      const wp=weaponVec(spec.sprite,spec.parts); if(!wp) return null;
+      vecWeapon(F,wp,spec.sprite,[0,0],rot,4,false,0,(spec.parts&&spec.parts.mat)||spec.mat||'eisen');       // (the head up and to the right, or straight up)
+      return { items:F.items, pal:pl.pal };
+    }
+    if(spec.type==='shield'){
+      const pl=man(JSON.stringify({ shield:spec.family, shieldMat:spec.mat||'eisen' })), F=frame(0,0.18), n=norm([0.38,0,1]);
+      shield3d(F,spec.family,[0,0,0],n,10*(SHIELD_R[spec.family]||SHIELD_R.buckler),1,ITEM_SHIELD); return { items:F.items, pal:pl.pal };
+    }
+    if(spec.type==='armor'){
+      const w=spec.weight||1, pl=man(JSON.stringify({ helmet:true, chest:true, pauldrons:w>=3, mat:spec.mat||'eisen', helmStyle:spec.helmStyle||'plain', hands:true, arms:true, cloth:false, weapon:'none' }));
+      const F=frame(-0.3,0.2); skeleton(F,pl,{ phase:0.4, walking:false, t:0.3, swing:0, roar:0, hand:'R' });
+      return { items:F.items.filter(it=>it.tag==='armour'&&it.fill!=='skin'), pal:pl.pal };       // (the face in the mail hood's opening is the man's)
+    }
+    return null;
+  }
+  // EPX: a corner takes the colour of two equal neighbours (twice as big, the edges crisp)
+  function epx2(src){
+    const w=src.width, h=src.height, a=src.getContext('2d').getImageData(0,0,w,h).data, c=document.createElement('canvas'); c.width=w*2; c.height=h*2;
+    const g=c.getContext('2d'), out=g.createImageData(w*2,h*2), o=out.data;
+    const px=(x,y)=>{ x=Math.max(0,Math.min(w-1,x)); y=Math.max(0,Math.min(h-1,y)); const i=(y*w+x)*4; return (a[i]<<24|a[i+1]<<16|a[i+2]<<8|a[i+3])>>>0; };
+    const put=(x,y,v)=>{ const i=(y*w*2+x)*4; o[i]=v>>>24; o[i+1]=(v>>>16)&255; o[i+2]=(v>>>8)&255; o[i+3]=v&255; };
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const P=px(x,y), A=px(x,y-1), B=px(x+1,y), C=px(x-1,y), D=px(x,y+1);
+      put(2*x,2*y,(C===A&&C!==D&&A!==B)?A:P); put(2*x+1,2*y,(A===B&&A!==C&&B!==D)?B:P); put(2*x,2*y+1,(D===C&&D!==B&&C!==A)?C:P); put(2*x+1,2*y+1,(B===D&&B!==A&&D!==C)?D:P); }
+    g.putImageData(out,0,0); return c;
+  }
+  function item(spec,px,o){
+    const got=spec&&itemFrame(spec,!!(o&&o.upright)); if(!got||!got.items.length) return null;
+    let x0=1e9, y0=1e9, x1=-1e9, y1=-1e9, wide=0;
+    got.items.forEach(it=>{ for(const m of it.d.matchAll(/(-?\d+(?:\.\d+)?)[ ,](-?\d+(?:\.\d+)?)/g)){ const x=+m[1], y=+m[2]; x0=Math.min(x0,x); x1=Math.max(x1,x); y0=Math.min(y0,y); y1=Math.max(y1,y); }
+      wide=Math.max(wide,it.band?it.bw+1.5:(it.sw||0)); });
+    const pad=wide/2, w=x1-x0+2*pad, h=y1-y0+2*pad, half=px>=24, N=half?Math.floor(px/2):px, k=(N-1)/Math.max(w,h), ox=(N-w*k)/2-(x0-pad)*k, oy=(N-h*k)/2-(y0-pad)*k;
+    const small=document.createElement('canvas'); small.width=small.height=N; const g=small.getContext('2d');
+    paint(g,got.items,got.pal,k,ox,oy);
+    const im=g.getImageData(0,0,N,N), d=im.data; for(let i=3;i<d.length;i+=4) d[i]=d[i]>110?255:0; g.putImageData(im,0,0);       // a pixel sprite has no half pixels
+    let cv=small, m=1, off=0;
+    if(half){ cv=document.createElement('canvas'); cv.width=cv.height=px; m=2; off=Math.floor((px-2*N)/2); cv.getContext('2d').drawImage(epx2(small),off,off); }
+    if(spec.type==='weapon'){ cv._grip=[off+ox*m,off+oy*m]; cv._tall=h*k*m; }
+    return cv;
+  }
+  return { canvas, frame, item, epx2, skeleton:(F,pl,st)=>pl.B?beast(F,pl,st):skeleton(F,pl,st) };       // (a beast or a body of the humanoid plan)
 })();
 
 // ---- the viewer: a stage (a strip of dungeon floor under a torch), the controls, and the ork as sprites from 16 to 128 pixels ----

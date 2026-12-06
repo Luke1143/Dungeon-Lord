@@ -180,15 +180,16 @@ function emojiIconCanvas(ch,scale){
   else if(e) cv=shapesCanvas(e,sc);
   return EMOJI_ICON_CACHE[ck]=cv;
 }
-// the first piece of gear (weapon, armour, shield) that wears this emoji and has a picture; undefined while the game is not loaded yet
+// the piece of gear (weapon, armour, shield) that wears this emoji and has a picture, the plain one of its family first (the family's sign in a text: the
+// piece itself, in its own make, where it is shown alone: the inventory, the world, the hand); undefined while the game is not loaded yet
 let EMOJI_ITEMS=null;
 function emojiItemOf(k){
-  if(typeof ITEMS==='undefined'||typeof itemIconCanvas!=='function') return undefined;
-  if(!EMOJI_ITEMS){ EMOJI_ITEMS={}; Object.keys(ITEMS).forEach(id=>{ const d=ITEMS[id], e=d&&d.icon&&emojiKey(d.icon); if(e&&!(e in EMOJI_ITEMS)&&['weapon','armor','shield'].includes(d.type)){ let ok=false; try{ ok=!!itemIconCanvas(id,14); }catch(err){ /* no picture: the emoji stays */ } if(ok) EMOJI_ITEMS[e]=id; } }); }
+  if(typeof ITEMS==='undefined'||typeof itemArtReady!=='function'||!itemArtReady()) return undefined;       // (the pictures come from the figures' code, ui-panel.js)
+  if(!EMOJI_ITEMS){ EMOJI_ITEMS={}; Object.keys(ITEMS).sort((a,b)=>(ITEMS[b].tier==='plain')-(ITEMS[a].tier==='plain')).forEach(id=>{ const d=ITEMS[id], e=d&&d.icon&&emojiKey(d.icon); if(e&&!(e in EMOJI_ITEMS)&&['weapon','armor','shield'].includes(d.type)){ let ok=false; try{ ok=!!itemIconCanvas(id,14); }catch(err){ /* no picture: the emoji stays */ } if(ok) EMOJI_ITEMS[e]=id; } }); }
   return EMOJI_ITEMS[k]||null;
 }
 const EMOJI_URL={};
-const emojiIconURL=(ch,scale)=>{ const k=emojiKey(ch)+'|'+scale; if(EMOJI_URL[k]===undefined){ const c=emojiIconCanvas(ch,scale); EMOJI_URL[k]=c?c.toDataURL():''; } return EMOJI_URL[k]; };
+const emojiIconURL=(ch,scale)=>{ const k=emojiKey(ch)+'|'+scale; if(EMOJI_URL[k]===undefined){ const c=emojiIconCanvas(ch,scale); if(!c&&emojiItemOf('')===undefined) return ''; EMOJI_URL[k]=c?c.toDataURL():''; } return EMOJI_URL[k]; };       // (a piece of gear's picture is not known before the figures' code is there: not kept)
 // a canvas that draws one emoji alone draws its picture, as big as the font, placed like the text would be
 (function patchEmojiCanvas(){
   const C=CanvasRenderingContext2D.prototype, fill=C.fillText;
@@ -210,7 +211,8 @@ const emojiIconURL=(ch,scale)=>{ const k=emojiKey(ch)+'|'+scale; if(EMOJI_URL[k]
 })();
 // the page: emojis in text are swapped for pictures (whole pixels: 14 px, or 28 px in big text)
 let EMOJI_DOM_RE=null;
-const emojiDomRe=()=>EMOJI_DOM_RE||(EMOJI_DOM_RE=new RegExp('('+Object.keys(EMOJI_SHAPES).concat(Object.keys((emojiItemOf('')!==undefined&&EMOJI_ITEMS)||{})).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')\uFE0F?','gu'));
+const emojiDomRe=()=>{ if(EMOJI_DOM_RE) return EMOJI_DOM_RE; const gear=emojiItemOf('')!==undefined;       // (without the gear's emojis while their pictures are not known yet: not kept)
+  const re=new RegExp('('+Object.keys(EMOJI_SHAPES).concat(Object.keys((gear&&EMOJI_ITEMS)||{})).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')\uFE0F?','gu'); if(gear) EMOJI_DOM_RE=re; return re; };
 const EMOJI_SKIP=new Set(['SCRIPT','STYLE','OPTION','SELECT','TEXTAREA','TITLE','CANVAS']);
 function emojiDomSwap(root){
   const nodes=[];

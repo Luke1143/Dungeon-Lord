@@ -68,6 +68,7 @@ function heldGhostPicture(){
     return { sprite:spriteCanvas(key, Math.floor(Date.now()/200), heldGhost.face, false, z.humanoid?equipLook(o):undefined), scale:creatureScale(o) };
   }
   if(h.kind==='corpse'&&o&&typeof SvgFigures!=='undefined'){ const cc=SvgFigures.corpseCanvas(o); if(cc) return { sprite:cc, scale:creatureScale(o) }; }
+  if(h.kind==='equipment'&&o&&o.itemId&&typeof itemPicture==='function'){ const item=itemPicture(looseInst(o),64); if(item) return { item }; }       // a piece of gear: its own picture
   const icon=h.kind==='corpse'?'💀':(h.kind==='book'?'📖':(h.kind==='chicken'?'🐔':(h.kind==='gold'?'💰':((o&&o.itemId&&ITEMS[o.itemId]&&ITEMS[o.itemId].icon)||'🎁'))));
   return { icon };
 }
@@ -85,6 +86,7 @@ function updateHeldGhost(dt){
   const bob=Math.sin(Date.now()/260)*3, c=cv.getContext('2d'); c.clearRect(0,0,96,96); c.imageSmoothingEnabled=false;
   c.save(); c.translate(48,10); c.rotate(g.tilt); c.translate(-48,-10);          // hangs from the top, like held by the scruff
   if(pic.sprite){ const s=Math.round(70*Math.min(1,pic.scale||1)*0.85), k=spriteK(pic.sprite); c.drawImage(pic.sprite,(96-s*k)/2,10+bob-s*(k-1),s*k,s*k); }
+  else if(pic.item){ c.imageSmoothingEnabled=true; c.drawImage(pic.item,20,24+bob,56,56); }       // (as big as the emoji was)
   else { c.font='44px serif'; c.textAlign='center'; c.fillText(pic.icon,48,62+bob); }
   c.restore();
   cv.style.transform=`translate(${Math.round(g.x+14)}px,${Math.round(g.y+10)}px)`;

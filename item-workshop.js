@@ -1,7 +1,7 @@
 // The figure workshop's objects (docs/design.md, "Die Figuren-Werkstatt"): every object as the game makes and draws it, with controls like the
 // creatures' (the user, December 2026: "generell sollte die werkstatt mächtig sein und alle objekte darstellen können"; weapons and armour "so wie
 // sie im spiel vorkommen, mit reglern wie bei den kreaturen"; and the potions). It draws through the game's own code: the item table and the parts of
-// a weapon (game/05-items.js, TOOLGEN and SHIELDGEN in sprites.js), the picture of the inventory (itemIconCanvas, ui-panel.js), a creature in its
+// a weapon (game/05-items.js, TOOLGEN in sprites.js), the picture of a piece as the figures draw it (itemPicture, ui-panel.js; Rig3D.item), a creature in its
 // gear as the level draws it (equipLook, SvgFigures.canvasFor), the props (spriteCanvas) and the potions (potion-look.js). Nothing here changes a game.
 // A kind of object is one row of TYPES (its name, its controls); a new kind of object is a new row there and its pictures below.
 const ItemWorkshop=(()=>{
@@ -65,8 +65,7 @@ const ItemWorkshop=(()=>{
     const instOf=k=>{ const o=st[k], inst={ id:o.fam+'_'+o.tier, q:o.q, s:o.s }; if(k==='weapon'&&o.pp) inst.pp=Object.assign({},o.pp); return inst; };
     const wName=()=>WEAPON_SPRITE[st.weapon.fam], wInfo=()=>TOOLGEN.parts(wName());
     const lenName=(info,len)=>len>=info.lens?'extremlang':['kurz','mittel','lang'][Math.min(2,Math.round(len*2/Math.max(1,info.lens-1)))];
-    const armorLook=inst=>(typeof equipLook==='function'?equipLook({ kind:'ork', inventory:[inst] }):null)||{ chest:1, mat:'leder', hstyle:0 };
-    const helmOf=inst=>armorLook(inst).hstyle||0;
+    const helmOf=inst=>(typeof gearLookOf==='function'&&gearLookOf(inst)||{}).hstyle||0;
     // a part chosen by hand: the weapon keeps the other parts it had (rolled or chosen), the choice goes into its pp like a smith's (smithParts)
     const choosePart=(key,v)=>{ const p=partsOf(instOf('weapon')); if(!p) return;
       const pp=Object.assign({ head:p.head, len:p.len, shaft:p.shaft, pommel:p.pommel },st.weapon.pp&&st.weapon.pp.mat?{ mat:st.weapon.pp.mat }:{});
@@ -182,16 +181,6 @@ const ItemWorkshop=(()=>{
     const backdrop=(g,W,H)=>{ const dark=st.dark; g.fillStyle=dark?'#07060a':'#1c1511'; g.fillRect(0,0,W,H);
       const fl=g.createLinearGradient(0,H*0.72,0,H); fl.addColorStop(0,dark?'#120e10':'#3a2c22'); fl.addColorStop(1,dark?'#08070a':'#241a14'); g.fillStyle=fl; g.fillRect(0,H*0.72,W,H*0.28);
       if(!dark){ const l=g.createRadialGradient(W/2,H*0.25,0,W/2,H*0.25,W*0.6); l.addColorStop(0,'rgba(255,154,64,0.18)'); l.addColorStop(1,'rgba(255,154,64,0)'); g.fillStyle=l; g.fillRect(0,0,W,H); } };
-    // the pixels of a piece of gear (the same the game builds its icon from): [x,y,colour] from 0,0
-    function gearCells(inst){
-      const d=instDef(inst); if(!d) return null; let cells=[];
-      if(d.type==='weapon'){ const p=partsOf(inst), wp=TOOLGEN.weapon(WEAPON_SPRITE[d.family],p?{ head:p.head, len:p.len, shaft:p.shaft, pommel:p.pommel, mat:p.mat }:undefined); if(!wp) return null; cells=wp.px.map(q=>q.slice()); }
-      else if(d.type==='shield'){ const pal=SHIELDGEN.palette(TOOLGEN.matOfTier(d.tier)); SHIELDGEN.rows[d.family].forEach((row,y)=>[...row].forEach((c,x)=>{ if(c!=='.') cells.push([x,y,pal[c]||'#888']); })); }
-      else if(d.type==='armor'&&typeof ARMOR_ICON_ROWS!=='undefined'){ const e=armorLook(inst), pal=ARMOR_ICON_PAL[e.mat]; ARMOR_ICON_ROWS[e.chest].forEach((row,y)=>[...row].forEach((c,x)=>{ if(c!=='.') cells.push([x,y,pal[c]||'#888']); })); }
-      if(!cells.length) return null;
-      const x0=Math.min(...cells.map(c=>c[0])), y0=Math.min(...cells.map(c=>c[1])); cells.forEach(c=>{ c[0]-=x0; c[1]-=y0; });
-      return { cells, w:Math.max(...cells.map(c=>c[0]))+1, h:Math.max(...cells.map(c=>c[1]))+1 };
-    }
     // what the last frame drew (for tests/workshop.js): the object's pixels in the big pane, the wearer's height in its sprite, the carried bottle's
     const drawn={ big:0, fig:0, bottle:0 }, opaque=new WeakMap();
     const opaqueOf=cv=>{ let n=opaque.get(cv); if(n===undefined){ const a=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data; n=0; for(let i=3;i<a.length;i+=4) if(a[i]>0) n++; opaque.set(cv,n); } return n; };
@@ -206,9 +195,9 @@ const ItemWorkshop=(()=>{
       if(st.type==='prop'){ if(typeof spriteCanvas!=='function') return; const sv=(st.prop.key==='chicken'||st.prop.key==='chick')&&typeof SvgFigures!=='undefined'&&SvgFigures.propCanvas?SvgFigures.propCanvas(st.prop.key,3,now):null;
         const src=sv||spriteCanvas('prop_'+st.prop.key,Math.floor(now/280),false,false), k=Math.max(1,Math.floor(Math.min(W*0.7/src.width,H*0.7/src.height)));
         g.drawImage(src,Math.round(W/2-src.width*k/2),Math.round(H*0.82-src.height*k),src.width*k,src.height*k); drawn.big=opaqueOf(src); return; }
-      const G=gearCells(instOf(st.type)); if(!G) return;
-      const k=Math.max(1,Math.floor(Math.min(W*0.8/G.w,H*0.8/G.h))), ox=Math.round((W-G.w*k)/2), oy=Math.round((H-G.h*k)/2);
-      G.cells.forEach(([x,y,c])=>{ g.fillStyle=c; g.fillRect(ox+x*k,oy+y*k,k,k); }); drawn.big=G.cells.length;
+      const pic=typeof itemPicture==='function'?itemPicture(instOf(st.type),64):null; if(!pic) return;       // a piece of gear: its picture as the game shows it, in whole pixels
+      const k=Math.max(1,Math.floor(Math.min(W*0.8/pic.width,H*0.8/pic.height)));
+      g.drawImage(pic,Math.round((W-pic.width*k)/2),Math.round((H-pic.height*k)/2),pic.width*k,pic.height*k); drawn.big=opaqueOf(pic);
     }
     // the wearer: the level's own picture of this creature in this gear (SvgFigures.canvasFor), walking on its stage; a carried potion at its belt,
     // its light on the figure and the floor
