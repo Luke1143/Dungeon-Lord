@@ -205,7 +205,7 @@ const WEAPON_SPRITE={ dagger:'dolch', spear:'speer', sword:'schwert', axe:'axt',
 // How one piece of gear looks, the same at a figure, in its picture and on the floor (user, December 2026: "alles sollte überall gleich aussehen"): a weapon its
 // sprite, parts and metal, and its forms in the make of whoever forged it (gear-forms.js; docs/design.md, "Formen und Machart"); a shield its family, the
 // metal of its quality and its forms in its maker's make (outline, boss, rim, cover, painting, sign); armour its weight, its material (a fine piece one better, a crude one worse)
-// and its helm's style, rolled per piece (0 plain, 1 crested, 2 horned). null for what is no gear.
+// and its forms in its maker's make (helm, body, shoulders, arms, fittings; hstyle: the helm as the old pixel sprites know it, 0 plain, 1 crested, 2 horned). null for what is no gear.
 const HELM_STYLES=['plain','crest','horns'];
 function gearLookOf(inst){
   const d=instDef(inst); if(!d) return null;
@@ -213,8 +213,9 @@ function gearLookOf(inst){
     return { type:'weapon', sprite, parts:p?{ head:p.head, len:p.len, shaft:p.shaft, pommel:p.pommel, mat:p.mat }:undefined, mat:p?p.mat:TOOLGEN.matOfTier(d.tier), forms:forms||undefined }; }
   if(d.type==='shield'){ const forms=typeof GearForms!=='undefined'?GearForms.roll(d.family,instSeed(inst),inst.mk,null,inst.pf):null;
     return { type:'shield', family:d.family, mat:TOOLGEN.matOfTier(d.tier), forms:forms||undefined }; }
-  if(d.type==='armor'){ const w=d.family==='heavyArmor'?3:(d.family==='mediumArmor'?2:1), step=d.tier==='epic'?2:(d.tier==='fine'?1:(d.tier==='crude'?-1:0)), hstyle=Math.floor(seededRng(instSeed(inst))()*3);
-    return { type:'armor', weight:w, mat:['leder','bronze','eisen','stahl'][Math.max(0,Math.min(3,w-1+step))], hstyle, helmStyle:HELM_STYLES[hstyle] }; }
+  if(d.type==='armor'){ const w=d.family==='heavyArmor'?3:(d.family==='mediumArmor'?2:1), step=d.tier==='epic'?2:(d.tier==='fine'?1:(d.tier==='crude'?-1:0));
+    const forms=typeof GearForms!=='undefined'?GearForms.roll(d.family,instSeed(inst),inst.mk,null,inst.pf):null, hstyle=forms?({ kamm:1, hoerner:2 }[forms.helm]||0):Math.floor(seededRng(instSeed(inst))()*3);
+    return { type:'armor', family:d.family, weight:w, mat:['leder','bronze','eisen','stahl'][Math.max(0,Math.min(3,w-1+step))], hstyle, helmStyle:forms?GearForms.HELM_STYLE[forms.helm]:HELM_STYLES[hstyle], forms:forms||undefined }; }
   return null;
 }
 function equipLook(c){
@@ -224,7 +225,7 @@ function equipLook(c){
     if(d.type==='weapon' && e.weapon && !e.weapon2 && isDualWeapon(d)){ e.weapon2=L.sprite; if(L.parts) e.wparts2=L.parts; if(L.forms) e.wforms2=L.forms; any=true; }
     else if(d.type==='weapon' && !e.weapon){ e.weapon=L.sprite; if(L.parts) e.wparts=L.parts; if(L.forms) e.wforms=L.forms; e.wmat=L.mat; any=any||!!e.weapon; }
     else if(d.type==='shield' && !e.shield){ e.shield=L.family; e.smat=L.mat; if(L.forms) e.sforms=L.forms; any=true; }
-    else if(d.type==='armor' && !e.chest){ e.chest=L.weight; e.helm=L.weight; e.legs=L.weight>=3?2:1; e.hstyle=L.hstyle; e.mat=L.mat; any=true; }
+    else if(d.type==='armor' && !e.chest){ e.chest=L.weight; e.helm=L.weight; e.legs=L.weight>=3?2:1; e.hstyle=L.hstyle; e.helmStyle=L.helmStyle; e.mat=L.mat; if(L.forms) e.aforms=L.forms; any=true; }
   });
   if(!e.mat) e.mat='eisen';
   return any?e:null;

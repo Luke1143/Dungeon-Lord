@@ -1,7 +1,7 @@
 // The figure workshop's items (item-workshop.js, potion-look.js; docs/design.md, "Die Figuren-Werkstatt"): its page opens beside the creatures' from the
 // main menu; every kind of object draws, through the game's own code: weapons of every family and quality (parts chosen by hand go into the piece as a
 // smith's choice, partsOf gives them back; "as rolled" and a new seed return to the seed's; a make and forms chosen by hand are the piece's, and
-// "as rolled" takes them back), shields (their make and forms the same way), armour with every helmet form (found in the piece's seed), every potion in every pixel height, every
+// "as rolled" takes them back), shields and armour (their make and forms the same way, every form of an armour's slots), every potion in every pixel height, every
 // prop; a carried potion's light flickers while its wearer moves, a jolt stirs it at once, and it calms when the wearer stands; opened during a
 // level it changes nothing of the game (its random stream, its ticks); no missing translation.
 // Usage: NODE_PATH=$(npm root -g) node tests/workshop.js
@@ -25,7 +25,7 @@ const { open, finish }=require('./lib');
     const type=t=>q(`.itemw-types [data-type="${t}"]`).click();
     const act=(a,of)=>{ const b=q(`[data-act="${a}"]`+(of?`[data-of="${of}"]`:'')); if(b) b.click(); else out.push('no button '+a); };
     const icons=()=>[...q('#iwIcons').querySelectorAll('canvas')].filter(c=>c.width>0&&c.height>0).length;
-    const inst=k=>({ id:st[k].fam+'_'+st[k].tier, q:st[k].q, s:st[k].s });
+    const inst=k=>Object.assign({ id:st[k].fam+'_'+st[k].tier, q:st[k].q, s:st[k].s },st[k].mk?{ mk:st[k].mk }:{},st[k].pf?{ pf:st[k].pf }:{});
     // weapons: every family and quality; the wearer holds it
     type('weapon'); await frames(2);
     for(const fam of Object.keys(WEAPON_FAMILIES)){ choose('iw_weapon_fam',fam);
@@ -72,13 +72,18 @@ const { open, finish }=require('./lib');
       if(!(W.drawn.big>0)) out.push('the shield of chosen forms drew nothing'); }
     act('rolled','shield'); await frames(1);
     if(st.shield.pf) out.push('"as rolled" kept the shield\'s chosen forms');
-    // armour: every kind and every helmet form, the form found in the piece's seed
+    // armour: every kind with every form of each of its slots chosen by hand (into pf, gear-forms.js), on the wearer as in the game, and back to the rolled ones
     type('armor'); await frames(1);
-    for(const fam of Object.keys(ARMOR_FAMILIES)){ choose('iw_armor_fam',fam);
-      for(let h=0;h<3;h++){ choose('iw_armor_helm',h); await frames(2);
+    for(const fam of Object.keys(ARMOR_FAMILIES)){ choose('iw_armor_fam',fam); await frames(1);
+      if(!(W.drawn.big>0)) out.push('armour '+fam+' drew nothing'); if(!(W.drawn.fig>0)) out.push('armour '+fam+': no wearer drawn'); if(icons()<5) out.push('armour '+fam+': not every icon size');
+      for(const slot of GearForms.SLOTS[fam]) for(const [id] of GearForms.OPTS[slot]){ choose('iw_armor_f_'+slot,id); await frames(1);       // (by hand even those its kind never rolls)
         const look=equipLook({ kind:'ork', inventory:[inst('armor')] });
-        if((look&&look.hstyle||0)!==h) out.push('armour '+fam+': helmet form '+h+' not found in a seed (got '+(look&&look.hstyle)+')');
-        if(!(W.drawn.big>0)) out.push('armour '+fam+' drew nothing'); if(!(W.drawn.fig>0)) out.push('armour '+fam+': no wearer drawn'); } }
+        if(!look||!look.aforms||look.aforms[slot]!==id) out.push('armour '+fam+': '+slot+' '+id+' chosen, the wearer has '+(look&&look.aforms&&look.aforms[slot]));
+        if(!(W.drawn.fig>0)) out.push('armour '+fam+' with '+slot+' '+id+': no wearer drawn'); }
+      act('rolled','armor'); await frames(1); if(st.armor.pf) out.push('"as rolled" kept the armour\'s chosen forms'); }
+    choose('iw_armor_mk','dwarf'); choose('iw_armor_f_helm','maske'); await frames(1);
+    { const f=gearLookOf(inst('armor')).forms; if(st.armor.mk!=='dwarf'||!f||f.style!=='dwarf'||f.helm!=='maske') out.push('the chosen make and helm are not the armour\'s: '+JSON.stringify(f)); }
+    act('rolled','armor'); await frames(1);
     // the wearers: every kind that wears gear
     const wearers=[...q('#iw_wearer').options].map(o=>o.value);
     if(wearers.length<3) out.push('only '+wearers.length+' wearers to choose');

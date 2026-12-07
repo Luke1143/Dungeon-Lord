@@ -1224,18 +1224,32 @@ const SvgRig=(()=>{
     return S;
   }
   // a shield of the game (G.shieldMat, from its make): the wood and the metal of its own, the same whoever carries it (the keys of Rig3D's ITEM_SHIELD)
+  // an armour the figure wears (an item of the game, with its forms) wins over the plate an outfit always has on (the knight's): the figure shows what it
+  // wears; without one the outfit's plate stays
+  const wornArmour=g=>g&&g.aforms?{ helmet:g.helmet, chest:g.chest, pauldrons:g.pauldrons, mat:g.mat, helmStyle:g.helmStyle, aforms:g.aforms }:null;
+  const mixHex=(a,b,k)=>{ const p=h=>{ const n=parseInt(String(h).slice(1),16); return [n>>16&255,n>>8&255,n&255]; }; if(!/^#[0-9a-f]{6}$/i.test(a)||!/^#[0-9a-f]{6}$/i.test(b)) return b;
+    const A=p(a), B=p(b); return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*k).toString(16).padStart(2,'0')).join(''); };
+  // what an armour puts on the shoulders and the arms: its forms (gear-forms.js), or without them the plate's (the pauldrons' switch: plate on the arms)
+  const shouldersOf=G=>G.aforms?G.aforms.shoulder:(G.pauldrons?'dorn':'keine'), armsOf=G=>G.aforms?G.aforms.arms:(G.pauldrons?'platte':'bloss');
+  // an armour's forms (gear-forms.js): the fittings' metal (without one the armour's dark, as before), the rivets, its leather, the cloth of a gambeson or a
+  // brigantine, fur, the wings of a helm; and the hands: gauntlets in the armour's metal, gloves in leather, or bare
+  function armourPal(pal,G){
+    const c=G.aforms&&typeof GearForms!=='undefined'?GearForms.armourColours(G.aforms):null;
+    pal.aTrim=(c&&c.trim)||pal.ironDark; pal.aRivet=(c&&c.trim)||'#8e9096'; pal.aLeather=c?c.leather:pal.leather; pal.aCloth=c?c.cloth:pal.cloth; pal.aClothDark=c?c.clothDark:pal.ironDark;
+    pal.aFur=c?c.fur:'#5e4a36'; pal.aFurDark='#2a2018'; pal.aWing=(c&&c.trim)||'#d8d4cc'; pal.aMask=(c&&c.trim)||mixHex(pal.iron,'#e8e4dc',0.35); pal.aRow=mixHex(pal.iron,pal.ironDark,0.6); if(!pal.void) pal.void='#0a0808';       // (void: a visor's slit, a mask's eyes, for the kinds without their own dark)
+    const AR=armsOf(G), metal=AR==='platte'||AR==='armschienen'; pal.hand=metal?pal.iron:(AR==='handschuhe'||AR==='kette'?pal.aLeather:pal.skin); pal.handLine=metal?pal.ironDark:pal.dark;
+  }
   function shieldPal(pal,G){ if(!G.shieldMat) return; const M=REAL_MATS[G.shieldMat]||REAL_MATS.eisen; pal.shieldMetal=M[0]; pal.shieldMetalDark=M[1]; pal.shieldWood=HUMAN_BASE.wood; }
   function build(spec){
     const kind=kindOf(spec&&spec.kind), K=HUMANOIDS[kind], own=spec&&spec.genes; spec=Object.assign({},defaults(kind),spec||{}); spec.kind=kind;
     if(!stylesOf(kind).includes(spec.style)) spec.style=stylesOf(kind)[0];
-    const genes=genesOf({ kind, style:spec.style, genes:own }), t=Object.assign({},defaults(kind).traits,spec.traits), G=Object.assign({},defaults(kind).gear,spec.gear,K.wear), back=spec.view==='back';
+    const genes=genesOf({ kind, style:spec.style, genes:own }), t=Object.assign({},defaults(kind).traits,spec.traits), G=Object.assign({},defaults(kind).gear,spec.gear,K.wear,wornArmour(spec.gear)), back=spec.view==='back';
     const sideV=(spec.view==='left'||spec.view==='right')&&!!K.side;       // the side view (a test: the fantasy skeleton); without it a kind is seen from the front
     let S=(K.real?realShapes:humanoidShapes)(kind,genes,t,back,G);
     if(sideV) S=sideSkeleton(S,K,G);
     const pal=Object.assign({ shadowC:'rgba(0,0,0,0.35)' },palOf(K,genes)); SKIN_KEYS.forEach(k=>{ pal[k]=hueShift(pal[k],spec.hue); });
     const M=(K.mats||MATERIALS)[G.mat]; if(M){ pal.iron=M[0]; pal.ironDark=M[1]; }       // the armour's material (the game's: leather, bronze, iron, steel)
-    shieldPal(pal,G);
-    const armoured=!!G.pauldrons; pal.hand=armoured?pal.iron:pal.skin; pal.handLine=armoured?pal.ironDark:pal.dark;       // the hands: skin, or armour with the shoulder plates
+    shieldPal(pal,G); armourPal(pal,G);       // (the hands: skin, or the armour's gauntlets or gloves)
     const P=(id,pivot,shapes,kids)=>({ id, pivot, shapes:shapes||[], kids:(kids||[]).filter(Boolean) });
     const mirrorShapes=sh=>sideV?sh:sh.map(([d,f,w,st])=>[mirror(d),f,w,st]);
     const shiftX=(sh,dx)=>sh.map(([d,f,w,st])=>[d.replace(/^M(-?[\d.]+)/,(m0,x)=>'M'+(parseFloat(x)+dx).toFixed(2)),f,w,st]);       // ellipses moved over keep their shape
@@ -1461,16 +1475,15 @@ const SvgRig=(()=>{
       const pal=Object.assign({ shadowC:'rgba(0,0,0,0.35)' },BEAST_BASE,B.base,sk); return { B, K:{ rig3d:true, only3d:true, beast:true }, G:{}, genes:g, t:spec.traits||{}, pal, spec, H:82, weapons:WEAPONS, grip:GRIP }; }
     const kind=kindOf(spec&&spec.kind), K=kitOf(kind,spec&&spec.outfit), own=spec&&spec.genes; spec=Object.assign({},defaults(kind),spec||{}); spec.kind=kind;       // (K: its race in what it wears)
     if(!stylesOf(kind).includes(spec.style)) spec.style=stylesOf(kind)[0];
-    const genes=genesOf({ kind, style:spec.style, genes:own }), t=Object.assign({},defaults(kind).traits,spec.traits), G=Object.assign({},defaults(kind).gear,spec.gear,K.wear);       // (wear: plate a kind or an outfit always has on, the knight's)
+    const genes=genesOf({ kind, style:spec.style, genes:own }), t=Object.assign({},defaults(kind).traits,spec.traits), G=Object.assign({},defaults(kind).gear,spec.gear,K.wear,wornArmour(spec.gear));       // (wear: plate a kind or an outfit always has on, the knight's)
     if(K.lower==='robe') G.cloth=false;       // (no loincloth over a robe)
     const S=(K.real?realShapes:humanoidShapes)(kind,genes,t,false,G);
     const pal=Object.assign({ shadowC:'rgba(0,0,0,0.35)' },palOf(K,genes)); SKIN_KEYS.forEach(k=>{ pal[k]=hueShift(pal[k],spec.hue); });
     const M=(K.mats||MATERIALS)[G.mat]; if(M){ pal.iron=M[0]; pal.ironDark=M[1]; }
-    shieldPal(pal,G);
-    pal.hand=G.pauldrons?pal.iron:pal.skin; pal.handLine=G.pauldrons?pal.ironDark:pal.dark;
+    shieldPal(pal,G); armourPal(pal,G);
     return { K, G, genes, t, S, A:S.A, pal, spec, H:S.H, weapons:WEAPONS, grip:GRIP };
   }
-  return { BEASTS:Object.keys(BEASTS), build, plan, roll, kindInfo:kind=>HUMANOIDS[kindOf(kind)], defaults, lookOf, genesOf, presetsOf, IMP_PRESETS, create, step, pose, svg, canvas, MOODS, KINDS:['human'].concat(Object.keys(HUMANOIDS).filter(k=>k!=='human')), stylesOf, weaponsOf:kind=>HUMANOIDS[kindOf(kind)].weapons };
+  return { BEASTS:Object.keys(BEASTS), build, plan, roll, armsOf, shouldersOf, kindInfo:kind=>HUMANOIDS[kindOf(kind)], defaults, lookOf, genesOf, presetsOf, IMP_PRESETS, create, step, pose, svg, canvas, MOODS, KINDS:['human'].concat(Object.keys(HUMANOIDS).filter(k=>k!=='human')), stylesOf, weaponsOf:kind=>HUMANOIDS[kindOf(kind)].weapons };
 })();
 
 // ---- 2.5D figures (user, November 2026: a test with the fantasy skeleton) ----
@@ -1481,6 +1494,7 @@ const SvgRig=(()=>{
 // plate on the arm with its thickness; the weapon is drawn flat at the hand. Coordinates: X the figure's left (its right hand at -X), Y down (the feet at 0),
 // Z forward. Yaw 0: it faces us; 90: we see its right side (it faces right). Pitch: how far the camera looks down.
 const Rig3D=(()=>{
+  const { armsOf, shouldersOf }=SvgRig;       // (what an armour puts on the shoulders and the arms)
   const f2=v=>+(+v).toFixed(2), add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]], sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]], mulv=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2], cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], len=a=>Math.hypot(a[0],a[1],a[2]), norm=a=>mulv(a,1/(len(a)||1));
   const rotX=(v,a)=>{ const c=Math.cos(a), s=Math.sin(a); return [v[0],v[1]*c-v[2]*s,v[1]*s+v[2]*c]; };       // round the X axis: a leg down (+Y) swings forward (+Z) for a > 0
@@ -1573,7 +1587,7 @@ const Rig3D=(()=>{
       edge(t=>on(0,topY+bodyH*(0.18+0.42*t)),6); }       // the line down the middle
     if(kt.ribs) [-1,1].forEach(s=>[0,1,2].forEach(i=>edge(t=>on(s*wC*(0.45+0.5*t),topY+bodyH*(0.3+0.08*i)+t*0.9*u),4)));       // the ribs at the flanks
     {       // the strap across the chest, from the right shoulder to the left hip, round the back, an iron ring on it; the string of teeth; the wrap round the hips
-      if(kt.strap&&!G.pauldrons){ const y0=topY+bodyH*0.3+Y0, sl=bodyH*0.26/(wC*1.05); F.ring(by([0,0,0.4*u]),wC*1.06,3.75*u,y0,0.9*u,'leather',-1.2*u+0.1,undefined,undefined,a=>Math.sin(a)*wC*1.06*sl);
+      if(kt.strap&&!G.pauldrons&&!G.chest){ const y0=topY+bodyH*0.3+Y0, sl=bodyH*0.26/(wC*1.05); F.ring(by([0,0,0.4*u]),wC*1.06,3.75*u,y0,0.9*u,'leather',-1.2*u+0.1,undefined,undefined,a=>Math.sin(a)*wC*1.06*sl);
         const ra=-0.5, rp=by([wC*1.06*Math.sin(ra),0,0.4*u+3.75*u*Math.cos(ra)]); rp[1]=y0+Math.sin(ra)*wC*1.06*sl; F.patch(add(rp,[0,0,0.15*u]),norm([Math.sin(ra),0,Math.cos(ra)]),0.55*u,0.55*u,'ironDark',{ bias:-1.2*u+0.15 }); }
       const ny=topY-0.4*u+Y0; if(kt.teeth) F.ring([0,0,-0.4*u],aw*1.0,2.3*u,ny,0.3*u,'leather',-1.2*u+0.2,-1.3,1.3,a=>(1-Math.cos(a))*-0.3*u+Math.cos(a)*1.4*u);
       if(kt.teeth&&F.faces([0,0,1])>0.1) [-0.6,-0.3,0,0.3,0.6].forEach(a=>{ const p=[Math.sin(a)*aw*1.05,ny+Math.cos(a)*1.4*u+0.4*u,-0.4*u+Math.cos(a)*2.4*u]; F.patch(p,norm([Math.sin(a),0,Math.cos(a)]),0.3*u,0.55*u,'bone',{ bias:-1.2*u+0.25, sw:0.35, shape:[[-1,-1],[1,-1],[0,1]] }); });
@@ -1786,48 +1800,115 @@ const Rig3D=(()=>{
   // the belt a band round the waist, the tabard two panels, the greaves the thigh, the knee with its spike, the shin and the iron shoe
   function armour(F,c){
     const { A, K, G, u, h, Y0, by, sk, X, Yh, Z, hc, wC, zF, legs }=c, { topY, hipY, bodyH, wSh, wHip, aw }=A, L=A.legs;
+    const AF=G.aforms, TR=AF?'aTrim':'ironDark', RV=AF?'aRivet':'iron';       // (an armour's forms, gear-forms.js: the fittings in the make's metal: rims, ridges, lames, rivets, spikes)
     if(G.helmet){
-      const style=G.helmStyle||K.helm, visor=style==='visor', rimY=visor?Yh(0.96):Yh(0.36), cr=[X(1.0)*1.12,0.43*h*1.1,(Z(0.48)-hc[2])*1.12], cc=add(hc,[0,-0.02*h,-0.03*h]);
-      F.solid([[cc,cr,[cc[1]-cr[1]-1,rimY]]].concat(visor?[[[0,Yh(0.74),Z(0.2)],[X(0.86),0.24*h,Z(0.47)-hc[2]],[Yh(0.5),rimY]]]:[]),'iron',{ bias:sk+0.12-F.P(cc)[2], sw:0.9 });       // (sorted over the head: its centre lies a little behind the head's)       // (the closed helm: down over the face to the chin)
+      const style=G.helmStyle||K.helm, closed=style==='visor'||style==='mask', hood=style==='coif', rimY=closed?Yh(0.96):Yh(style==='cap'?0.3:0.36), cr=[X(1.0)*1.12,0.43*h*1.1,(Z(0.48)-hc[2])*1.12], cc=add(hc,[0,-0.02*h,-0.03*h]);
       const rr=t=>Math.sqrt(Math.max(0,1-Math.pow((t-cc[1])/cr[1],2)));       // the cap's width at a height
-      if(!visor) F.ring(cc,cr[0]*rr(rimY)*1.04,cr[2]*rr(rimY)*1.04,rimY-0.5*u,1.3*u,'ironDark',0.14);       // the rim
-      else if(F.faces([0,0,1])>0.05){ const fz=y=>cc[2]+cr[2]*rr(y)*0.99, e=[0,Yh(0.47),fz(Yh(0.47))], b=v=>sk+v-F.P(e)[2];       // the visor's slit, the eyes glowing in it, the breaths' holes
-        F.patch(e,[0,0,1],cr[0]*0.72,0.032*h,'void',{ bias:b(0.13), sw:0, shape:[[-1,-1],[1,-1],[1,1],[-1,1]] });
-        [-1,1].forEach(s=>{ const q=[s*X(0.36),Yh(0.47),fz(Yh(0.47))]; F.patch(q,[0,0,1],X(0.11),0.022*h,'glow',{ bias:b(0.135), sw:0 }); });
-        [-0.3,-0.1,0.1].forEach(x=>{ const q=[X(0.35)+x*X(1),Yh(0.68),fz(Yh(0.6))+0.04*h]; F.patch(q,[0,0,1],0.012*h,0.012*h,'void',{ bias:b(0.13), sw:0 }); }); }
-      const ridge=[], rn=[]; for(let i=1;i<12;i++){ const a=-Math.PI/2+i/12*Math.PI;  ridge.push([0,cc[1]-cr[1]*1.01*Math.cos(a)*1,cc[2]+cr[2]*1.01*Math.sin(a)]); rn.push(norm([0,-Math.cos(a)/cr[1],Math.sin(a)/cr[2]])); }
-      F.seen(ridge.filter(p=>p[1]<rimY-u),rn.filter((n,i)=>ridge[i][1]<rimY-u),0.6*u,'ironDark',0.15);       // the ridge over the top
-      if(!visor&&F.faces([0,0,1])>0.05) F.tube([0,rimY-0.4*u,Z(0.5)*1.06],[0,Yh(0.62),Z(0.52)*1.04],0.55*u,0.5*u,0.4*u,'ironDark',{ bias:sk-F.P([0,rimY,Z(0.5)])[2]+0.16 });       // the nose guard
-      if(style==='horns') [-1,1].forEach(s=>{ const b0=[s*cr[0]*0.92,Yh(0.2),cc[2]+0.05*h], b1=[s*cr[0]*1.55,Yh(0.08),cc[2]+0.12*h], b2=[s*cr[0]*1.85,Yh(-0.38),cc[2]+0.22*h];
-        F.tube(b0,b1,1.0*u,0.85*u,0.7*u,'bone'); F.tube(b1,b2,0.7*u,0.45*u,0.08*u,'bone'); });
-      if(style==='crest'){ const q=[[0,cc[1]-cr[1]*0.85,cc[2]+cr[2]*0.5],[0,cc[1]-cr[1]*1.55,cc[2]+cr[2]*0.2],[0,cc[1]-cr[1]*1.45,cc[2]-cr[2]*0.9],[0,cc[1]-cr[1]*0.6,cc[2]-cr[2]*0.95]];
-        F.plate(q,'cloth',{ bias:0.1 }); F.plate(q.map(p=>[0.5*u,p[1],p[2]]),'cloth',{ bias:0.1 }); }
-      if(K.coif&&!visor){       // the mail hood: behind the skull's face, round the head and down onto the shoulders; the face open in front
-        F.solid([[hc,[X(1.0)*1.1,0.47*h,(Z(0.48)-hc[2])*1.1],[rimY-u,hc[1]+h]],[by([0,topY-0.6*u,-0.6*u]),[aw*1.0,1.6*u,Z(0.42)-hc[2]],[topY-3*u,topY+1*u]],[by([0,topY+0.7*u,-0.5*u]),[wSh*0.5,1.3*u,3.4*u],[topY-1*u,topY+1.8*u]]],'mail',{ bias:0.03, sw:0.9 });
+      if(!hood){
+        if(style==='kettle') F.solid([[[cc[0],rimY-0.3*u,cc[2]],[cr[0]*1.75,0.55*u,cr[2]*1.75],[rimY-0.9*u,rimY+0.3*u]]],'iron',{ bias:sk+0.1-F.P(cc)[2], sw:0.9 });       // the kettle hat's brim, wide round the cap
+        F.solid([[cc,cr,[cc[1]-cr[1]-1,rimY]]].concat(closed?[[[0,Yh(0.74),Z(0.2)],[X(0.86),0.24*h,Z(0.47)-hc[2]],[Yh(0.5),rimY]]]:[]),'iron',{ bias:sk+0.12-F.P(cc)[2], sw:0.9 });       // (sorted over the head: its centre lies a little behind the head's)       // (the closed helm: down over the face to the chin)
+        if(style==='kettle') F.ring([cc[0],0,cc[2]],cr[0]*1.72,cr[2]*1.72,rimY-0.3*u,0.6*u,TR,sk+0.13-F.P(cc)[2]);       // the brim's edge
+        else if(!closed){ const cap=style==='cap'; F.ring(cc,cr[0]*rr(rimY)*(cap?1.0:1.04),cr[2]*rr(rimY)*(cap?1.0:1.04),rimY-(cap?0.3:0.5)*u,(cap?0.7:1.3)*u,TR,0.14); }       // the rim (a cap's a thin one)
+        else if(F.faces([0,0,1])>0.05){ const fz=y=>cc[2]+cr[2]*rr(y)*0.99, e=[0,Yh(0.47),fz(Yh(0.47))], b=(v,q)=>sk+v-F.P(q||e)[2];       // (each at the same depth over the helm, the far eye too)
+          if(style==='visor'){       // the visor's slit, the eyes glowing in it, the breaths' holes
+            F.patch(e,[0,0,1],cr[0]*0.72,0.032*h,'void',{ bias:b(0.13), sw:0, shape:[[-1,-1],[1,-1],[1,1],[-1,1]] });
+            [-1,1].forEach(s=>{ const q=[s*X(0.36),Yh(0.47),fz(Yh(0.47))]; F.patch(q,[0,0,1],X(0.11),0.022*h,'glow',{ bias:b(0.135,q), sw:0 }); });
+            [-0.3,-0.1,0.1].forEach(x=>{ const q=[X(0.35)+x*X(1),Yh(0.68),fz(Yh(0.6))+0.04*h]; F.patch(q,[0,0,1],0.012*h,0.012*h,'void',{ bias:b(0.13,q), sw:0 }); }); }
+          else {       // the mask: a face of metal in the fittings' (pale without), two eyes cut out (a glow in them), a nose ridge, the mouth a slit
+            const m=[0,Yh(0.62),fz(Yh(0.62))]; F.patch(m,[0,0,1],X(0.66),0.27*h,'aMask',{ bias:b(0.125,m), sw:0.7, shape:[[-1,-0.9],[-0.4,-1.05],[0.4,-1.05],[1,-0.9],[0.95,0.1],[0.5,0.85],[0,1],[-0.5,0.85],[-0.95,0.1]] });
+            [-1,1].forEach(s=>{ const q=[s*X(0.32),Yh(0.47),fz(Yh(0.47))+0.01*h]; F.patch(q,[0,0,1],X(0.2),0.05*h,'void',{ bias:b(0.13,q), sw:0, shape:[[-1,0.2],[-0.4,-0.9],[1,-0.4],[0.8,0.6],[-0.2,0.8]].map(([x,y])=>[s*x,y]) });
+              F.patch(q,[0,0,1],X(0.08),0.02*h,'glow',{ bias:b(0.135,q), sw:0 }); });
+            F.tube([0,Yh(0.44),fz(Yh(0.44))+0.02*h],[0,Yh(0.66),fz(Yh(0.66))+0.05*h],0.5*u,0.6*u,0.7*u,TR,{ bias:b(0.14) });
+            F.patch([0,Yh(0.8),fz(Yh(0.8))+0.02*h],[0,0,1],X(0.3),0.012*h,'void',{ bias:b(0.13), sw:0, shape:[[-1,-1],[1,-1],[1,1],[-1,1]] }); }
+        }
+        if(style!=='cap'){ const ridge=[], rn=[]; for(let i=1;i<12;i++){ const a=-Math.PI/2+i/12*Math.PI;  ridge.push([0,cc[1]-cr[1]*1.01*Math.cos(a)*1,cc[2]+cr[2]*1.01*Math.sin(a)]); rn.push(norm([0,-Math.cos(a)/cr[1],Math.sin(a)/cr[2]])); }
+          F.seen(ridge.filter(p=>p[1]<rimY-u),rn.filter((n,i)=>ridge[i][1]<rimY-u),0.6*u,TR,0.15); }       // the ridge over the top
+        if(!closed&&style!=='cap'&&style!=='kettle'&&F.faces([0,0,1])>0.05) F.tube([0,rimY-0.4*u,Z(0.5)*1.06],[0,Yh(0.62),Z(0.52)*1.04],0.55*u,0.5*u,0.4*u,TR,{ bias:sk-F.P([0,rimY,Z(0.5)])[2]+0.16 });       // the nose guard
+        if(style==='horns') [-1,1].forEach(s=>{ const b0=[s*cr[0]*0.92,Yh(0.2),cc[2]+0.05*h], b1=[s*cr[0]*1.55,Yh(0.08),cc[2]+0.12*h], b2=[s*cr[0]*1.85,Yh(-0.38),cc[2]+0.22*h];
+          F.tube(b0,b1,1.0*u,0.85*u,0.7*u,'bone'); F.tube(b1,b2,0.7*u,0.45*u,0.08*u,'bone'); });
+        if(style==='crest'){ const q=[[0,cc[1]-cr[1]*0.85,cc[2]+cr[2]*0.5],[0,cc[1]-cr[1]*1.55,cc[2]+cr[2]*0.2],[0,cc[1]-cr[1]*1.45,cc[2]-cr[2]*0.9],[0,cc[1]-cr[1]*0.6,cc[2]-cr[2]*0.95]];
+          F.plate(q,'cloth',{ bias:0.1 }); F.plate(q.map(p=>[0.5*u,p[1],p[2]]),'cloth',{ bias:0.1 }); }
+        if(style==='wings') [-1,1].forEach(s=>{ const r0=[s*cr[0]*0.92,Yh(0.24),cc[2]-0.02*h], d=norm([s*0.8,0,-0.6]), W=cr[0]*1.3, H=0.8*h;       // two wings at the temples, spread out and back, the feathers' tips along their lower edge
+          const q=[[0,0],[0.1,-0.45],[0.35,-0.85],[0.62,-1.0],[0.95,-0.92],[0.78,-0.72],[1.0,-0.6],[0.7,-0.45],[0.86,-0.3],[0.52,-0.2],[0.6,-0.05],[0.25,0.02]].map(([x,y])=>add(r0,[d[0]*x*W,y*H,d[2]*x*W]));
+          F.plate(q,'aWing',{ bias:0.12, sw:0.8 }); });
+        if(style==='spikes'){ const sp=(th,ph,len,r)=>{ const p0=[cc[0]+cr[0]*Math.sin(th)*Math.sin(ph),cc[1]-cr[1]*Math.cos(th),cc[2]+cr[2]*Math.sin(th)*Math.cos(ph)], n=norm([Math.sin(th)*Math.sin(ph)/cr[0],-Math.cos(th)/cr[1],Math.sin(th)*Math.cos(ph)/cr[2]]);
+            if(F.faces(n)>-0.15) F.tube(p0,add(p0,mulv(norm(add(n,[0,-0.5,0])),len)),r,r*0.5,0.05*u,'iron',{ bias:0.16 }); };       // a spike out of the cap where it faces us
+          sp(0,0,0.26*h,1.3*u); for(let k=0;k<8;k++) sp(0.95,k/8*2*Math.PI,0.13*h,0.9*u); }       // one tall on the top, a crown of short ones round it
+      }
+      if(hood||(K.coif&&!closed)){       // the mail hood: behind the skull's face, round the head and down onto the shoulders; the face open in front (alone, over the top of the head too)
+        F.solid([[hc,[X(1.0)*1.1,0.47*h,(Z(0.48)-hc[2])*1.1],[hood?hc[1]-0.6*h:rimY-u,hc[1]+h]],[by([0,topY-0.6*u,-0.6*u]),[aw*1.0,1.6*u,Z(0.42)-hc[2]],[topY-3*u,topY+1*u]],[by([0,topY+0.7*u,-0.5*u]),[wSh*0.5,1.3*u,3.4*u],[topY-1*u,topY+1.8*u]]],'mail',{ bias:0.03, sw:0.9 });
         const fo=K.coifFace||[0.6,0.27,0.78]; F.patch([0,Yh(fo[0]),Z(0.5)],[0,0.05,1],X(fo[2]),fo[1]*h,'skin',{ bias:sk+0.04-F.P([0,Yh(fo[0]),Z(0.5)])[2], sw:0.6 });       // the face in the hood's opening (the ork's longer face: a bigger opening)
       }
     }
-    // the trunk's shell, front and back as one, with the straight neckline; its point in front
+    // the trunk's shell, front and back as one, with the straight neckline; what is on it by the armour's body (gear-forms.js): plate with a ridge, plain,
+    // fluted or as muscles; mail, scales, lamellar or a brigantine's rivets; leather, studded, quilted, scaled or fur
     const yc=hipY-bodyH*0.3, zc=u*0.9;
+    const fur=(c,rx,rz,yTop,yBot,bias,tufts)=>{ const run=[], N=48;       // fur round the body: the near run of a ring, its top edge in lumps, its lower edge hanging in tufts
+      const at=i=>{ const a=-Math.PI+i/N*2*Math.PI; return [a,F.faces(norm([Math.sin(a)/rx,0,Math.cos(a)/rz]))>-0.02]; };
+      let k=0; while(k<N&&at(k)[1]) k++; for(let j=0;j<=N;j++){ const [a,v]=at((k+j)%N); if(v) run.push(a); else if(run.length) break; }
+      if(run.length<2) return; const top=run.map((a,i)=>[c[0]+rx*Math.sin(a),yTop-Math.abs(Math.sin(i*1.9))*0.5*u,c[2]+rz*Math.cos(a)]);
+      const bot=run.map((a,i)=>[c[0]+rx*1.04*Math.sin(a),yBot(a)+(i%2?(tufts||1.1)*u:0),c[2]+rz*1.04*Math.cos(a)]).reverse(), q=top.concat(bot).map(F.P);
+      F.put(q,q.reduce((d,p)=>d+p[2],0)/q.length+bias,'aFur',{ shade:true, sw:0.9 }); };
     if(G.chest){
+      const fam=AF?(AF.hbody?3:(AF.mbody?2:1)):3, body=AF?(AF.hbody||AF.mbody||AF.lbody):'grat';
+      const col=body==='gesteppt'||body==='brigantine'?'aCloth':(body==='fell'?'aFur':'iron'), line=body==='gesteppt'?'aClothDark':(body==='fell'?'aFurDark':'ironDark');
       const up=[by([0,topY+bodyH*0.3,zc]),[wC*1.1,bodyH*0.34,4.3*u],[topY+0.3*u,yc]], sh=[by([0,topY+1.4*u,-0.2*u]),[wSh*0.72,1.6*u,3.4*u],[topY+0.3*u,topY+3*u]], lo=[by([0,yc-1.5*u,zc*0.7]),[wC*0.95,2.8*u,3.7*u],[yc-4*u,yc+0.8*u]];
-      F.solid([up,sh,lo],'iron',{ bias:-2.2*u, sw:1 });
+      F.solid([up,sh,lo],col,{ bias:-2.2*u, sw:1 });
       const fr=y=>by([0,y,zF(Math.min(y,topY+bodyH*0.32))+0.6*u]);
-      F.solid([[add(fr(yc),[0,0.4*u,-0.6*u]),[1.6*u,2.2*u,1.0*u]]],'iron',{ bias:-2.2*u+0.05 });       // the point at the bottom
-      const rd=[], rn=[]; for(let i=0;i<=8;i++){ const y=topY+0.8*u+i/8*(yc+2.2*u-topY-0.8*u); rd.push(add(fr(Math.min(y,yc)),[0,y>yc?y-yc:0,0])); rn.push([0,0,1]); }
-      F.seen(rd,rn,0.45*u,'ironDark',0.1);       // the ridge down the front
-      [yc-2.4*u,yc-0.6*u].forEach((y,i)=>F.ring(by([0,0,zc*0.7]),wC*(0.97-0.02*i),3.9*u,y+Y0,0.5*u,'ironDark',-2.2*u+0.6,-1.35,1.35));       // the lames
-      F.ring(by([0,0,-0.2*u]),wSh*0.5,3.1*u,topY+0.4*u+Y0,0.7*u,'ironDark',-2.2*u+0.6,-1.2,1.2);       // the neckline's rolled edge
-      // the faulds over the pelvis: a short skirt of lames from the belt to the hips
-      F.solid([[by([0,hipY-4.2*u,0.3*u]),[wHip*0.86,4*u,3.7*u],[yc,hipY-1.6*u]]],'iron',{ bias:-2.2*u-0.1, sw:0.9 });
-      F.ring(by([0,0,0.3*u]),wHip*0.8,3.5*u,hipY-2.6*u+Y0,0.5*u,'ironDark',-2.2*u+0.5);
+      const onF=(x,y)=>{ const f=fr(y); return [f[0]+x,f[1],zc+(f[2]-zc)*Math.sqrt(Math.max(0.05,1-Math.pow(x/(wC*1.1),2)))]; }, nF=x=>norm([x/(wC*1.1)*0.9,0,1]);       // a point on the shell's front, x across
+      const down=(x,y0,y1,w,fill,bias,k,thin)=>{ const P=[], N=[]; for(let i=0;i<=8;i++){ const y=y0+i/8*(y1-y0), xx=x*(1-(k||0)*i/8); P.push(onF(xx,Math.min(y,yc))); P[i][1]=y+Y0; N.push(nF(xx)); } (thin?F.thin:F.seen)(P,N,w,fill,bias); };       // a line down the front (thin: a stroke, w its width)
+      const shells=[[topY+bodyH*0.3,zc,wC*1.1,bodyH*0.34,4.3*u,topY+0.3*u,yc],[topY+1.4*u,-0.2*u,wSh*0.72,1.6*u,3.4*u,topY+0.3*u,topY+3*u],[yc-1.5*u,zc*0.7,wC*0.95,2.8*u,3.7*u,yc-4*u,yc+0.8*u]];       // the shell's parts (and the skirt's): height, depth, half axes, from, to
+      const SK=fam===2?[hipY-0.6*u,0.3*u,wHip*0.95,4.6*u,4.0*u,yc,hipY+2.0*u]:[hipY-2.6*u,0.3*u,wHip*0.92,3.6*u,3.9*u,yc,hipY-1.0*u]; if(fam<3) shells.push(SK);       // the skirt: mail and its kin down over the hips, hanging straight; leather to them
+      const ringPt=(y,a,d)=>{ let b=null; shells.forEach(([cy,cz,rx,ry,rz,y0,y1])=>{ const k=y<y0||y>y1?0:Math.sqrt(Math.max(0,1-Math.pow((y-cy)/ry,2))); if(k>0.1&&(!b||rx*k>b[1])) b=[cz,rx*k*1.01,rz*k*1.01]; });       // a point on the shell at a height, round it, and its normal: on the widest part there
+        if(!b) return null; return [[b[1]*Math.sin(a),y+Y0+(d||0),b[0]+b[2]*Math.cos(a)],norm([Math.sin(a)/b[1],0,Math.cos(a)/b[2]])]; };
+      const rows=(n,y0,y1,sw,stroke,dy)=>{ for(let i=0;i<n;i++){ const y=y0+i/(n-1)*(y1-y0), P=[], N=[];       // thin rows round the trunk (mail, scales, lamellae, seams): their ellipse follows the shell
+          if(!ringPt(y,0)) continue; for(let k=0;k<=32;k++){ const a=-Math.PI+k/32*2*Math.PI, [p,m]=ringPt(y,a,dy?dy(a):0); P.push(p); N.push(m); }
+          for(let k=0;k<32;k+=4) F.thin(P.slice(k,k+5),N.slice(k,k+5),sw,stroke,-2.2*u+0.6); } };       // (in pieces, each sorted on its own: at the sides they pass under the arms)
+      const studs=(cols,ys,r)=>ys.forEach(y=>cols.forEach(x=>F.patch(onF(x*wC,y),nF(x*wC),r,r,RV,{ bias:-2.2*u+0.7, sw:0.4 })));
+      if(fam===3){
+        if(body==='grat'||body==='riefen') F.solid([[add(fr(yc),[0,0.4*u,-0.6*u]),[1.6*u,2.2*u,1.0*u]]],'iron',{ bias:-2.2*u+0.05 });       // the point at the bottom
+        if(body==='grat'){ const rd=[], rn=[]; for(let i=0;i<=8;i++){ const y=topY+0.8*u+i/8*(yc+2.2*u-topY-0.8*u); rd.push(add(fr(Math.min(y,yc)),[0,y>yc?y-yc:0,0])); rn.push([0,0,1]); }
+          F.seen(rd,rn,0.45*u,TR,0.1); }       // the ridge down the front
+        if(body==='riefen') [-0.6,-0.3,0,0.3,0.6].forEach(x=>down(x*wC,topY+1.2*u,yc+1.4*u,1.0,'ironDark',0.1,0.35,true));       // the flutes, gathering to the waist (the plate's own, not the fittings)
+        if(body==='muskel'){ [-1,1].forEach(s=>{ const P=[], N=[]; [[0.06,0.4],[0.3,0.46],[0.56,0.43],[0.82,0.3]].forEach(([x,y])=>{ P.push(onF(s*x*wC,topY+bodyH*y)); N.push(nF(s*x*wC)); }); F.thin(P,N,1.1,'ironDark',0.1); });       // the chest's muscles, the belly's
+          down(0,topY+bodyH*0.46,yc,1.0,'ironDark',0.1,0,true); [0.58,0.7].forEach(y=>{ const P=[], N=[]; [-0.34,-0.12,0.12,0.34].forEach(x=>{ P.push(onF(x*wC,topY+bodyH*y)); N.push(nF(x*wC)); }); F.thin(P,N,0.9,'ironDark',0.1); }); }
+        else [yc-2.4*u,yc-0.6*u].forEach((y,i)=>F.ring(by([0,0,zc*0.7]),wC*(0.97-0.02*i),3.9*u,y+Y0,0.5*u,TR,-2.2*u+0.6,-1.35,1.35));       // the lames
+        F.ring(by([0,0,-0.2*u]),wSh*0.5,3.1*u,topY+0.4*u+Y0,0.7*u,TR,-2.2*u+0.6,-1.2,1.2);       // the neckline's rolled edge
+        // the faulds over the pelvis: a short skirt of lames from the belt to the hips
+        F.solid([[by([0,hipY-4.2*u,0.3*u]),[wHip*0.86,4*u,3.7*u],[yc,hipY-1.6*u]]],'iron',{ bias:-2.2*u-0.1, sw:0.9 });
+        F.ring(by([0,0,0.3*u]),wHip*0.8,3.5*u,hipY-2.6*u+Y0,0.5*u,TR,-2.2*u+0.5);
+      } else {
+        const sc=by([0,SK[0],SK[1]]), thighs=Math.max(...['R','L'].map(k=>(F.P(legs[k].H)[2]+F.P(legs[k].Kn)[2])/2));       // the skirt, over the thighs it hangs round
+        F.solid([[sc,[SK[2],SK[3],SK[4]],[SK[5],SK[6]]]],col,{ bias:Math.max(-2.2*u-0.1,thighs+0.05-F.P(sc)[2]), sw:0.9 });
+        const bottom=fam===2?hipY+1.6*u:hipY-1.4*u;
+        if(body==='kette') rows(10,topY+1.4*u,bottom,0.5,'aRow');       // the rows of rings
+        else if(body==='schuppen') rows(fam===2?7:6,topY+1.8*u,bottom,0.7,'aRow',a=>-Math.abs(Math.sin(a*7))*0.9*u);       // the scales' rows, scalloped
+        else if(body==='lamellen'){ const n=6, y0=topY+1.8*u; rows(n,y0,bottom,0.8,'aRow');       // the lamellae: rows of small plates, staggered like bricks
+          for(let i=0;i<n-1;i++){ const ya=y0+i/(n-1)*(bottom-y0)+0.2*u, yb=y0+(i+1)/(n-1)*(bottom-y0)-0.2*u; if(ringPt(ya,0)&&ringPt(yb,0)) for(let k=0;k<22;k++){ const a=-Math.PI+(k+(i%2)*0.5)/22*2*Math.PI, A=ringPt(ya,a), B=ringPt(yb,a); F.thin([A[0],B[0]],[A[1],B[1]],0.6,'aRow',-2.2*u+0.6); } } }
+        else if(body==='brigantine'){ studs([-0.6,-0.3,0,0.3,0.6],[topY+bodyH*0.22,topY+bodyH*0.4,topY+bodyH*0.58,yc-0.6*u],0.34*u); rows(2,yc+1.2*u,hipY-0.4*u,0.7,line); }       // the plates' rivets through the cloth
+        else if(body==='nieten'){ down(0,topY+1.0*u,yc,0.26*u,line,0.1); studs([-0.62,-0.36,0.36,0.62],[topY+bodyH*0.24,topY+bodyH*0.42,topY+bodyH*0.6,yc-0.8*u],0.3*u); }       // the studs
+        else if(body==='gesteppt'){ [-0.66,-0.44,-0.22,0,0.22,0.44,0.66].forEach(x=>{ const P=[], N=[]; for(let i=0;i<=8;i++){ const y=topY+1.2*u+i/8*(hipY-2.6*u-topY), xx=x*wC*(1-0.25*i/8); P.push(onF(xx,Math.min(y,yc))); P[i][1]=y+Y0; N.push(nF(xx)); } F.thin(P,N,0.7,line,0.1-2.2*u+0.6); });
+          rows(2,yc+0.4*u,hipY-1.6*u,0.6,line); }       // the quilting
+        else if(body==='fell'){ fur(by([0,0,-0.3*u]),wSh*0.66,3.9*u,topY+0.2*u+Y0,()=>topY+1.6*u+Y0,-2.2*u+0.7,0.9);       // the shaggy collar and hem
+          fur(by([0,0,0.3*u]),wHip*0.96,4.1*u,bottom-0.8*u+Y0,()=>bottom+0.4*u+Y0,-2.2*u+0.6,1.0); down(0,topY+2.0*u,yc,0.26*u,line,0.1); }
+        else down(0,topY+1.0*u,yc,0.26*u,line,0.1);       // the jerkin's lacing
+        if(body!=='kette'&&body!=='fell') F.ring(by([0,0,-0.2*u]),wSh*0.5,3.1*u,topY+0.4*u+Y0,0.6*u,body==='gesteppt'||body==='brigantine'?line:TR,-2.2*u+0.6,-1.2,1.2);       // the neckline's edge
+      }
     }
-    // the shoulder plates: a dome over the joint, two lames below it, a spike up and back
-    if(G.pauldrons){ const pk=K.pauldronK||1;
-      [-1,1].forEach(s=>{ const S=by([s*wSh*0.9,topY+0.5*u,-0.3*u]), r=[2.9*u*pk,2.5*u*pk,3.3*u*pk];
-        F.solid([[add(S,[s*0.3*u,-0.2*u,0]),r,[S[1]-3*u*pk,S[1]+1.4*u*pk]]],'iron',{ bias:2.5*u, sw:0.9 });
-        [1,2].forEach(k=>F.solid([[add(S,[s*(0.5+0.35*k)*u,(1.0+1.1*k)*u*pk,0]),[r[0]*(1-0.08*k),1.2*u,r[2]*(1-0.08*k)],[S[1]+(0.4+1.1*k)*u*pk,S[1]+(2.4+1.1*k)*u*pk]]],'iron',{ bias:2.5*u-0.1*k, sw:0.8 }));
-        F.tube(add(S,[s*0.6*u,-2.2*u*pk,-0.4*u]),add(S,[s*1.2*u,-5.4*u*pk,-1.6*u]),0.75*u,0.45*u,0.06*u,'ironDark',{ bias:2.5*u+0.05 }); });
+    // the shoulders (gear-forms.js): a dome over the joint with lames below it (a spike up and back, a raised edge, or more and smaller lames), leather, a
+    // mail cape or a fur collar; without forms the plate's, with its spike
+    const SHF=shouldersOf(G);
+    if(SHF==='kette') F.solid([[by([0,topY+0.9*u,-0.4*u]),[wSh*1.02,2.1*u,4.0*u],[topY-1.2*u,topY+3.3*u]]],'mail',{ bias:2.4*u, sw:0.9 });       // the mail cape over both shoulders
+    else if(SHF==='fell') fur(by([0,0,-0.4*u]),wSh*0.9+2.2*u,4.9*u,topY-0.9*u+Y0,a=>topY+(2.0+1.2*Math.cos(a)*Math.cos(a))*u+Y0,2.4*u,1.3);       // the fur mantle over both shoulders
+    else if(SHF!=='keine'){ const lea=SHF==='leder', pk=(K.pauldronK||1)*(lea?0.9:1), mat=lea?'aLeather':'iron', n=SHF==='gestuft'?4:(lea?3:2), dome=SHF==='gestuft'?0.8:1;
+      [-1,1].forEach(s=>{ const S=by([s*wSh*0.9,topY+0.5*u,-0.3*u]), r=[2.9*u*pk*dome,(lea?1.6:2.5)*u*pk*dome,3.3*u*pk*dome];       // (leather: a flatter flap)
+        F.solid([[add(S,[s*0.3*u,-0.2*u,0]),r,[S[1]-3*u*pk*dome,S[1]+1.4*u*pk]]],mat,{ bias:2.5*u, sw:0.9 });
+        for(let k=1;k<=n;k++){ const st=SHF==='gestuft'?0.8:1.1, rk=[r[0]/dome*(1-0.06*k),1.0*u,r[2]/dome*(1-0.06*k)];       // the lames below, each a little smaller
+          F.solid([[add(S,[s*(0.5+0.3*k)*u,(1.0+st*k)*u*pk,0]),rk,[S[1]+(0.4+st*k)*u*pk,S[1]+(2.2+st*k)*u*pk]]],mat,{ bias:2.5*u-0.1*k, sw:0.8 }); }
+        if(SHF==='dorn') F.tube(add(S,[s*0.6*u,-2.2*u*pk,-0.4*u]),add(S,[s*1.2*u,-5.4*u*pk,-1.6*u]),0.75*u,0.45*u,0.06*u,TR,{ bias:2.5*u+0.05 });       // the spike up and back
+        if(SHF==='brechrand'){ const q=add(S,[-s*1.2*u,-2.3*u*pk,0]); F.solid([[q,[0.5*u,2.0*u*pk,2.7*u],[q[1]-2.0*u*pk,q[1]+0.3*u]]],'iron',{ bias:2.5*u+0.08, sw:0.8 }); }       // the raised edge: a flange standing up on the dome by the neck
+        if(SHF!=='leder') F.ring([S[0]+s*0.3*u,0,S[2]],r[0]*0.98,r[2]*0.98,S[1]+1.2*u*pk,0.45*u,TR,2.5*u+0.04);       // the dome's rim
+      });
     }
     // the belt round the waist, its buckle in front, a pouch at the side
     const bY=(A.beltY===undefined?hipY-5.2*u:A.beltY)+Y0;
@@ -1977,7 +2058,7 @@ const Rig3D=(()=>{
         F.line(pts.slice(0,7),0.75*u*2,'skin'); F.line(pts.slice(6),0.75*u*2,'skin'); }); }
     if(!cv.chest&&!flesh&&!robed) F.tube(by([0,topY+0.4*u,zF(topY)]),by([0,sB,zF(sB)]),0.65*u,0.55*u,0.4*u,'skin',{ bias:0.2 });       // the breastbone
     // the collarbones, the shoulders' knobs, the shoulder blades on the back
-    if(!flesh&&!robed) [-1,1].forEach(s=>{ if(!cv.chest) F.tube(by([s*1.1*u,topY+0.5*u,zF(topY)-0.3*u]),by([s*wSh*0.86,topY-0.1*u,-0.3*u]),0.75*u,0.6*u,0.7*u,'skin'); if(!G.pauldrons) F.ball(by([s*wSh*0.92,topY+0.5*u,-0.3*u]),1.05*u,'skin');
+    if(!flesh&&!robed) [-1,1].forEach(s=>{ if(!cv.chest) F.tube(by([s*1.1*u,topY+0.5*u,zF(topY)-0.3*u]),by([s*wSh*0.86,topY-0.1*u,-0.3*u]),0.75*u,0.6*u,0.7*u,'skin'); if(shouldersOf(G)==='keine'&&!['platte','kette'].includes(armsOf(G))) F.ball(by([s*wSh*0.92,topY+0.5*u,-0.3*u]),1.05*u,'skin');
       if(!cv.chest) F.plate([[s*wSh*0.9,topY+0.2*u,-1.2*u],[s*wSh*0.4,topY+1.0*u,-2.8*u],[s*wC*0.45,topY+bodyH*0.36,-2.6*u],[s*wC*0.85,topY+bodyH*0.3,-1.8*u]].map(by),'skin',{ bias:-0.2 }); });
     // the pelvis: the two wings, the sacrum behind, the holes below
     if(!cv.chest&&!flesh&&!robed) [-1,1].forEach(s=>{ F.plate([[s*1.0*u,hipY-6.0*u,-1.9*u],[s*wHip*0.45,hipY-8.0*u,-1.2*u],[s*wHip*0.9,hipY-7.4*u,0.8*u],[s*wHip*0.98,hipY-5.4*u,2.2*u],[s*wHip*0.8,hipY-4.0*u,1.6*u],[s*wHip*0.66,hipY-2.4*u,0.6*u],[s*wHip*0.55,hipY-0.5*u,-0.6*u],[s*0.45*u,hipY-0.9*u,1.6*u],[s*0.45*u,hipY-2.5*u,1.9*u],[s*1.6*u,hipY-4.4*u,-1.2*u]].map(by),'skin');
@@ -2048,18 +2129,21 @@ const Rig3D=(()=>{
       if(roar) Hd=add(Hd,[0,-6*roar,0]);
       const aK=flesh?(K.armK||1):1, L1=10.6*u*aK, L2=9.8*u*aK, dv=sub(Hd,Sh), d=Math.min(L1+L2-1e-3,Math.max(Math.abs(L1-L2)+1e-3,len(dv))), uu=norm(dv), pole=norm([s*0.4,0,-1]), v=norm(sub(pole,mulv(uu,dot(pole,uu))));
       const a=Math.acos(Math.max(-1,Math.min(1,(L1*L1+d*d-L2*L2)/(2*L1*d)))), E=add(Sh,add(mulv(uu,L1*Math.cos(a)),mulv(v,L1*Math.sin(a)))), Wr=add(E,mulv(norm(sub(Hd,E)),L2));
-      const arm0=F.items.length;
-      if(G.pauldrons){ const k=flesh?1.45*(K.armWK||1):1; F.tube(Sh,E,1.15*u*k,1.0*u*k,1.0*u*k,'iron'); F.ball(E,1.15*u*k,'iron',{ bias:0.1 }); F.tube(E,Wr,1.0*u*k,0.9*u*k,1.05*u*k,'iron'); }       // the arm in iron: the upper and the lower arm's plates, the elbow's cop
+      const arm0=F.items.length, AR=armsOf(G), cased=AR==='platte'||AR==='kette';       // (the armour's arms, gear-forms.js: plate, mail, a bracer on the forearm, or none)
+      if(cased){ const k=(flesh?1.45*(K.armWK||1):1)*(AR==='kette'?0.92:1), m=AR==='kette'?'mail':'iron'; F.tube(Sh,E,1.15*u*k,1.0*u*k,1.0*u*k,m); F.ball(E,1.15*u*k,m,{ bias:0.1 }); F.tube(E,Wr,1.0*u*k,0.9*u*k,1.05*u*k,m); }       // the arm in iron (the upper and the lower arm's plates, the elbow's cop) or in mail
       else if(flesh){ const aw3=pl.S.armW||[1.8*u,1.3*u,0.9*u], r0=aw3[0]*1.2, r1=aw3[1]*1.25, r2=aw3[2]*1.15; if(!cv.chest) F.ball(add(Sh,[s*0.2*u,0.4*u,0]),r0*0.84*(K.sleeves?1.1:1),K.sleeves?'tunic':'skin');       // the arm of flesh from the body plan's arm widths: the shoulder's muscle, the upper arm, the elbow, the forearm
         const sl=K.sleeves?'tunic':'skin', sk2=K.sleeves?(K.lower==='robe'?1.3:1.1):1;       // in sleeves (the robe's wider at the wrist)
         F.tube(add(Sh,mulv(norm(sub(E,Sh)),0.8*u)),E,r0*sk2,r0*0.86*sk2,r1*0.81*sk2,sl); F.ball(E,r1*0.81*sk2,sl,{ bias:-1 }); F.tube(E,Wr,r1*0.9*sk2,r1*0.96*sk2,r2*sk2*(K.lower==='robe'?1.4:1),sl);       // (the joints' balls behind the tubes: a round elbow, no puppet's knob)
         if(K.wraps) [0.45,0.62,0.79].forEach(t=>{ const a=add(E,mulv(sub(Wr,E),t)), b=add(E,mulv(sub(Wr,E),t+0.1)), r=(r1*0.96-(r1*0.96-r2)*Math.max(0,t-0.5)*2)*1.08; F.tube(a,b,r,r,r,'leather',{ bias:0.05 }); }); }
       else if(K.sleeves){ F.tube(Sh,E,1.9*u,1.7*u,1.6*u,'tunic'); F.ball(E,1.6*u,'tunic',{ bias:-1 }); F.tube(E,Wr,1.6*u,1.9*u,2.3*u,'tunic'); }       // bones in a robe's wide sleeves
       else { F.tube(Sh,E,0.75*u,0.55*u,0.75*u,'skin'); F.ball(E,0.7*u,'skin'); F.tube(E,Wr,0.6*u,0.45*u,0.55*u,'skin'); }
+      const armA=F.items.length;
+      if(AR==='armschienen'||AR==='handschuhe'){ const aw3=pl.S.armW||[1.8*u,1.3*u,0.9*u], br=flesh?[aw3[1]*1.3,aw3[2]*1.35]:(K.sleeves?[1.9*u,2.4*u]:[0.95*u,0.85*u]);       // the bracer on the forearm: iron, or the leather of a glove's cuff
+        F.tube(add(E,mulv(sub(Wr,E),0.42)),add(E,mulv(sub(Wr,E),0.96)),br[0],(br[0]+br[1])/2,br[1],AR==='armschienen'?'iron':'aLeather',{ bias:0.12 }); }
       // the fist: a knuckled ball, three folded fingers towards the body
       const fr=(pl.S.hr||2.3)*0.9, fc=Wr; F.ball(fc,fr*0.75,'hand',{ bias:0.1 }); [-0.6,0,0.6].forEach(k=>F.tube(add(fc,[0,k*fr*0.55,0.5*fr]),add(fc,[-s*0.8*fr,k*fr*0.55,0.7*fr]),0.25*fr,0.25*fr,0.25*fr,'hand',{ bias:0.15 }));
-      if(K.claws&&!G.pauldrons) [-0.6,0,0.6].forEach(k=>{ const b=add(fc,[-s*0.8*fr,k*fr*0.55,0.75*fr]); F.tube(b,add(b,[-s*0.3*fr,0.9*fr,0.5*fr]),0.18*fr,0.12*fr,0.02*fr,'bone',{ bias:0.2 }); });       // claws
-      if(G.pauldrons) tagFrom(F,arm0,'armour');       // (the arms in iron and the gauntlets are the plate's)
+      if(K.claws&&AR==='bloss') [-0.6,0,0.6].forEach(k=>{ const b=add(fc,[-s*0.8*fr,k*fr*0.55,0.75*fr]); F.tube(b,add(b,[-s*0.3*fr,0.9*fr,0.5*fr]),0.18*fr,0.12*fr,0.02*fr,'bone',{ bias:0.2 }); });       // claws
+      if(cased) tagFrom(F,arm0,'armour'); else if(AR!=='bloss') tagFrom(F,armA,'armour');       // (the arms in iron or mail, the bracers, the gauntlets and gloves are the armour's)
       hands[side]={ at:fc, Sh, E };
       if(side==='R'&&G.weapon&&G.weapon!=='none'&&pl.weapons[G.weapon]){ const q=F.P(fc), swR=strikeHand==='R'&&!BOW?sw:0, base=(-(Math.sin((st.t||0)*1.3)*3)-roar*48-swR*(swR>0?40:55))*Math.PI/180;
         const out=Math.max(-1,Math.min(1,(q[0]-F.P([0,topY,0])[0])/(wSh*0.8))), lean=(swR||roar?0.4:1)*(W2?8:16)*out*Math.PI/180;       // at rest the weapon leans out, away from the head (user: the axe hid the ork's face)
@@ -2162,7 +2246,7 @@ const Rig3D=(()=>{
   // ---- one of the game's items alone (user, December 2026: "icons sollen aussehen wie das objekt tatsächlich in der spielwelt"): its picture in the inventory,
   // the workshop and on the floor, drawn by the code that draws it at a figure. A weapon (spec.sprite, spec.parts, spec.mat) lies at a slant as in the hand
   // (o.upright: its head straight up, as the first person holds it), a shield (spec.family, spec.mat) shows its face, a little turned so its edge shows, a
-  // piece of armour (spec.weight 1..3, spec.mat, spec.helmStyle) stands as a man wears it, the man left out (o.back: a shield from behind, as its carrier
+  // piece of armour (spec.weight 1..3, spec.mat, spec.helmStyle, spec.forms) stands as a man wears it, the man left out (o.back: a shield from behind, as its carrier
   // sees it in the first person). Like a figure it is drawn at half its size in whole pixels and grown smoothly (EPX); a small one in whole pixels. A
   // weapon's picture says where its grip lies (_grip, in its pixels) and how tall what is drawn is (_tall).
   const itemPlans=new Map();
@@ -2181,7 +2265,8 @@ const Rig3D=(()=>{
       shield3d(F,spec.family,[0,0,0],n,10*(SHIELD_R[spec.family]||SHIELD_R.buckler),1,Object.assign({ forms:spec.forms },ITEM_SHIELD)); return { items:F.items, pal:pl.pal };
     }
     if(spec.type==='armor'){
-      const w=spec.weight||1, pl=man(JSON.stringify({ helmet:true, chest:true, pauldrons:w>=3, mat:spec.mat||'eisen', helmStyle:spec.helmStyle||'plain', hands:true, arms:true, cloth:false, weapon:'none' }));
+      const w=spec.weight||1, AF=spec.forms, pl=man(JSON.stringify({ helmet:spec.helmStyle!=='none', chest:true, pauldrons:AF?AF.shoulder!=='keine':w>=3, mat:spec.mat||'eisen',
+        helmStyle:spec.helmStyle&&spec.helmStyle!=='none'?spec.helmStyle:'plain', aforms:AF, hands:true, arms:true, cloth:false, weapon:'none' }));       // (in its forms, gear-forms.js)
       const F=frame(-0.3,0.2); skeleton(F,pl,{ phase:0.4, walking:false, t:0.3, swing:0, roar:0, hand:'R' });
       return { items:F.items.filter(it=>it.tag==='armour'&&it.fill!=='skin'), pal:pl.pal };       // (the face in the mail hood's opening is the man's)
     }

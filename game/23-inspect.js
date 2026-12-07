@@ -177,7 +177,7 @@ function itemDescription(inst){
       const look=typeof GearForms!=='undefined'&&gearLookOf(inst); if(look&&look.forms) make=GearForms.text(look.sprite,look.forms,pp?pp.pommel:0);       // who made it and how (gear-forms.js): only the look
       const wprof=weaponProfile(inst); mods.push(`${profileText(wprof)} (${Math.round(weaponConv(inst)*100)} % des Schadens)`);
     }
-    if(d.type==='shield'){ const look=typeof GearForms!=='undefined'&&gearLookOf(inst); if(look&&look.forms) make=GearForms.text(look.family,look.forms); }       // a shield's make and forms: only the look
+    if(d.type==='shield'||d.type==='armor'){ const look=typeof GearForms!=='undefined'&&gearLookOf(inst); if(look&&look.forms) make=GearForms.text(look.family,look.forms); }       // a shield's or an armour's make and forms: only the look
   }
   const kindLabel = d ? (d.type==='weapon' ? ({melee:'Nahkampf',ranged:'Fernkampf',magic:'Magie'}[d.cat]||d.cat) : d.type==='shield' ? 'Schild' : 'Rüstung') : '';
   const handLabel = d && d.hands===2 ? ' · Zweihand (2 Plätze)' : d && d.hands===1 ? ' · Einhand' : '';

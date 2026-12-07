@@ -8,7 +8,9 @@
 // of every slot draws, differently from the others; a dropped piece keeps its make and forms, the horde's, a smith's and a hero's get theirs (a
 // hero's pieces their own seed, from the hero's number); the inspector names them, in English too. A shield's forms the same way (its outline, boss,
 // rim, cover, painting and sign): the rule of the heralds kept (a colour on a metal, a metal on a colour), weighed by the make, a buckler's boss kept,
-// on the figure as in the picture, every form drawn and different from the others, named in both languages, kept on the floor.
+// on the figure as in the picture, every form drawn and different from the others, named in both languages, kept on the floor. An armour's forms the
+// same way (its helmet, body, shoulders, arms and fittings): bounded by its kind, weighed by the make, the chosen before the rolled and before the
+// plate of an outfit (a knight's), every form drawn and different from the others, named in both languages, kept on the floor.
 // Usage: NODE_PATH=$(npm root -g) node tests/items.js
 const { open, buildScene, finish }=require('./lib');
 (async()=>{
@@ -30,6 +32,7 @@ const { open, buildScene, finish }=require('./lib');
     for(const id of Object.keys(ITEMS)){ const d=ITEMS[id]; if(!['weapon','shield','armor'].includes(d.type)) continue;
       const inst={ id, q:1, s:1009 }, L=gearLookOf(inst), e=equipLook({ kind:'ork', inventory:[inst] });
       if(d.type==='shield') inst.pf={ cover:'holz', rim:'eisen', boss:'kuppel' };       // (a shield whose wood and metal show: its forms chosen; a painted one below)
+      if(d.type==='armor') inst.pf={ helm:'nasal', shoulder:'kuppel' };       // (an armour whose metal shows: a helmet and shoulders, whatever its body)
       const ic=itemIconCanvas(inst,40);
       if(!ic){ out.push(id+': no picture'); continue; }
       const ci=colours(ic); if(ci.size<3) out.push(id+': an empty picture');
@@ -193,6 +196,48 @@ const { open, buildScene, finish }=require('./lib');
     const miss=[...I18N_MISSES].slice(miss0); if(miss.length) out.add('missing translations: '+miss.slice(0,6).join(' | '));
     return [...out].slice(0,12);
   }));
+  // 6. an armour's forms (docs/design.md, "Formen und Machart"): its helmet, body, shoulders, arms and fittings, rolled and drawn the same way
+  fails.push(...await p.evaluate(()=>{
+    const out=new Set(), G=GearForms, sig=x=>JSON.stringify(x), rng0=sig(state.rng), miss0=I18N_MISSES.size, fams=Object.keys(ARMOR_FAMILIES);
+    if(fams.some(f=>!G.SLOTS[f])) out.add('an armour without forms: '+fams.filter(f=>!G.SLOTS[f]).join(', '));
+    // a. one seed, one look; forty seeds, many looks
+    fams.forEach(fam=>{ const seen=new Set(); for(let s=1;s<=40;s++) seen.add(sig(gearLookOf({ id:fam+'_plain', q:1, s }).forms));
+      if(seen.size<30) out.add(fam+': forty seeds, only '+seen.size+' looks');
+      if(sig(gearLookOf({ id:fam+'_plain', q:1, s:7 }).forms)!==sig(gearLookOf({ id:fam+'_plain', q:1, s:7 }).forms)) out.add(fam+': one seed, two looks'); });
+    // b. the kind bounds what is rolled, whatever the make: no visor on leather, no plate arms on mail, no bare arms under plate
+    G.STYLE_ORDER.forEach(mk=>fams.forEach(fam=>{ const b=G.FAMILY_BOUND[fam]||{}; for(let s=1;s<=60;s++){ const f=G.roll(fam,s,mk);
+      Object.keys(b).forEach(slot=>{ if(!b[slot].includes(f[slot])) out.add(fam+' ('+G.STYLES[mk].n+') rolled '+slot+' '+f[slot]+', not of its kind'); }); } }));
+    // c. the make and the kind weigh the forms: wings the elves', masks never a man's, fur jerkins the orcs'; a heavy armour's arms mostly plate
+    const count=(fam,mk,slot,ids)=>{ let n=0; for(let s=1;s<=300;s++) if(ids.includes(G.roll(fam,s,mk)[slot])) n++; return n; };
+    if(count('heavyArmor','elf','helm',['fluegel'])<20||count('heavyArmor','human','helm',['fluegel'])>0) out.add('winged helmets are not the elves\'');
+    if(count('heavyArmor','dwarf','helm',['maske'])<10||count('heavyArmor','undead','helm',['maske'])<10||count('heavyArmor','human','helm',['maske'])>0) out.add('masks are not the dwarves\' and the crypt\'s');
+    if(count('lightArmor','ork','lbody',['fell'])<20||count('lightArmor','human','lbody',['fell'])>0) out.add('fur jerkins are not the orcs\'');
+    if(count('heavyArmor','human','arms',['platte'])<150) out.add('a heavy armour\'s arms are not mostly plate');
+    // d. the figure wears the forms its picture shows, the chosen ones before the rolled (even one its kind never rolls); the piece's forms win over an
+    // outfit's plate; and they change how the figure looks
+    const inst={ id:'lightArmor_fine', q:1, s:4711, mk:'dwarf', pf:{ helm:'maske', lbody:'gesteppt', arms:'platte' } }, L=gearLookOf(inst);
+    const e=equipLook({ kind:'dwarf', inventory:[Object.assign({ pin:1 },inst)] });
+    if(!L.forms||L.forms.helm!=='maske'||L.forms.arms!=='platte'||L.forms.style!=='dwarf'||L.helmStyle!=='mask') out.add('the chosen forms are not the armour\'s: '+sig(L.forms));
+    if(!e||sig(e.aforms)!==sig(L.forms)||e.helmStyle!==L.helmStyle) out.add('the figure wears other forms than the picture shows');
+    const fig=(kind,pf)=>{ const c={ kind, id:7, level:1, inventory:[{ id:'heavyArmor_epic', q:1, s:5, pin:1, pf }], faceYaw:0, state:'idle', _moveAt:0 };
+      return SvgFigures.canvasFor(c,0,false,equipLook(c),'front',0,null).toDataURL(); };
+    if(fig('knight',{ helm:'hoerner' })===fig('knight',{ helm:'visier' })) out.add('the knight\'s own plate hides the helmet of the armour he wears');
+    if(fig('ork',{ shoulder:'dorn' })===fig('ork',{ shoulder:'kuppel' })) out.add('the figure\'s shoulders look the same whatever their form');
+    // e. every form of every slot draws, and differently from the others of its slot, in the picture of the world (64 px)
+    fams.forEach(fam=>G.SLOTS[fam].forEach(slot=>{ const pics=new Map();
+      G.OPTS[slot].forEach(([id])=>{ const cv=itemIconCanvas({ id:fam+'_fine', q:1, s:11, pf:Object.assign({ helm:'nasal', shoulder:'kuppel' },{ [slot]:id }) },64);
+        if(!cv){ out.add(fam+' '+slot+' '+id+': no picture'); return; }
+        const url=cv.toDataURL(); if(pics.has(url)) out.add(fam+' '+slot+': '+id+' looks like '+pics.get(url)); else pics.set(url,id); }); }));
+    if(sig(state.rng)!==rng0) out.add('the armour\'s forms drew from the game\'s random stream');
+    // f. a dropped armour keeps its make and forms
+    const back=looseInst(looseOf(Object.assign({},inst),0,0)); if(back.mk!=='dwarf'||!back.pf||back.pf.helm!=='maske') out.add('a dropped armour lost its make or forms: '+sig(back));
+    // g. the inspector names the make and the forms, in English too
+    const text=itemDescription(inst); if(!text.includes('Zwergenwerk: Maskenhelm, Gambeson')||!text.includes('Plattenarme')) out.add('the inspector does not name the armour\'s make and forms: '+text.split('\n').pop());
+    G.STYLE_ORDER.forEach(mk=>fams.forEach(fam=>{ for(let s=1;s<=12;s++) Tr(itemDescription({ id:fam+'_fine', q:1, s, mk })); }));
+    fams.forEach(fam=>G.SLOTS[fam].forEach(slot=>G.OPTS[slot].forEach(([id])=>Tr(G.text(fam,Object.assign(G.roll(fam,3,'human'),{ [slot]:id }))))));
+    const miss=[...I18N_MISSES].slice(miss0); if(miss.length) out.add('missing translations: '+miss.slice(0,6).join(' | '));
+    return [...out].slice(0,12);
+  }));
   await browser.close();
-  finish('items (every piece of gear looks the same in the inventory, on a figure, in the world in 2D and 3D, and in the first person\'s hand; the forms and make of a weapon and a shield)',errs,fails.join('; '));
+  finish('items (every piece of gear looks the same in the inventory, on a figure, in the world in 2D and 3D, and in the first person\'s hand; the forms and make of a weapon, a shield and an armour)',errs,fails.join('; '));
 })();

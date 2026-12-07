@@ -38,7 +38,8 @@ const SvgFigures=(()=>{
   function gearOf(c,extra){
     if(c.kind==='imp') return { load:extra==='gold'||extra==='ore'?extra:'none' };
     const e=extra&&typeof extra==='object'?extra:{}, w=e.chest||0;
-    return { weapon:WEAPON_OF[e.weapon]||'none', weapon2:WEAPON_OF[e.weapon2]||undefined, wsprite:e.wparts?e.weapon:undefined, wparts:e.wparts, wforms:e.wparts?e.wforms:undefined, wsprite2:e.wparts2?e.weapon2:undefined, wparts2:e.wparts2, wforms2:e.wparts2?e.wforms2:undefined, shield:e.shield||undefined, shieldMat:e.shield?e.smat:undefined, shieldForms:e.shield?e.sforms:undefined, helmet:w>0, chest:w>0, pauldrons:w>=3, mat:w>0?e.mat:undefined, helmStyle:w>0?HELM_STYLES[e.hstyle||0]:undefined };
+    return { weapon:WEAPON_OF[e.weapon]||'none', weapon2:WEAPON_OF[e.weapon2]||undefined, wsprite:e.wparts?e.weapon:undefined, wparts:e.wparts, wforms:e.wparts?e.wforms:undefined, wsprite2:e.wparts2?e.weapon2:undefined, wparts2:e.wparts2, wforms2:e.wparts2?e.wforms2:undefined, shield:e.shield||undefined, shieldMat:e.shield?e.smat:undefined, shieldForms:e.shield?e.sforms:undefined, helmet:w>0&&e.helmStyle!=='none', chest:w>0, pauldrons:e.aforms?e.aforms.shoulder!=='keine':w>=3,
+      mat:w>0?e.mat:undefined, helmStyle:w>0?(e.helmStyle&&e.helmStyle!=='none'?e.helmStyle:HELM_STYLES[e.hstyle||0]):undefined, aforms:w>0?e.aforms:undefined };       // (an armour's forms: gear-forms.js)
   }
   // the stats as traits: strength from what it was born with (0.9 to 1.1 of its kind) and its level, agility from its dexterity
   function traitsOf(c,b){

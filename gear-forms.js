@@ -8,6 +8,8 @@
 // beard). A form is a row of a table below; a new form is a new row there and its outline in shapes().
 // A shield the same way (stage 2 of the roadmap's variety): the outline of its family, the boss, the rim, what covers its face and the painting on it (a
 // division in two colours by the rule of the heralds, a sign over it), weighed by its make and drawn on its face by shield3d (svg-rig.js) from shield().
+// Armour the same way (stage 3): the helm, the body of its family (leather, mail or plate), the shoulders, the arms and the fittings' metal, weighed by its
+// make and by its family (a plate armour mostly with a visor, a mail shirt mostly with a mail hood) and drawn by armour() in svg-rig.js.
 // Coordinates are the weapon's pixels (TOOLGEN.shape in sprites.js): x across with the shaft's axis at 1.5, y down from the top of the head; svg-rig.js
 // (vecWeapon) turns them into the figure's and the picture's space.
 const GearForms=(()=>{
@@ -45,7 +47,18 @@ const GearForms=(()=>{
       ['kreuz','mit Kreuz',0.7],['schraegkreuz','mit Schrägkreuz',0.5],['balken','mit Balken',0.8],['pfahl','mit Pfahl',0.7],['bord','mit Bord',0.6]],
     field:TINCTURES, tincture:TINCTURES,
     sign:[['keines','ohne Zeichen',4],['sonne','Zeichen der Sonne',0.8],['stern','Zeichen des Sterns',0.8],['mond','Zeichen des Mondes',0.6],['schaedel','Zeichen des Schädels',0],
-      ['baum','Zeichen des Baums',0],['hammer','Zeichen des Hammers',0],['auge','Zeichen des Auges',0],['hauer','Zeichen der Hauer',0],['flamme','Zeichen der Flamme',0]]
+      ['baum','Zeichen des Baums',0],['hammer','Zeichen des Hammers',0],['auge','Zeichen des Auges',0],['hauer','Zeichen der Hauer',0],['flamme','Zeichen der Flamme',0]],
+    // armour's: the helm, the body of its family (light: leather, medium: mail, heavy: plate), the shoulders, the arms and the fittings (rims, ridges, rivets)
+    helm:[['nasal','Nasalhelm',3],['kappe','Kappe',1.2],['kamm','Kammhelm',1],['hoerner','Hörnerhelm',0.8],['kessel','Eisenhut',0.8],['visier','Visierhelm',0.8],
+      ['haube','Kettenhaube',1],['keiner','ohne Helm',0.8],['fluegel','Flügelhelm',0],['stacheln','Stachelhelm',0],['maske','Maskenhelm',0]],
+    lbody:[['wams','Lederwams',3],['nieten','beschlagenes Leder',1.5],['gesteppt','Gambeson',1.2],['schuppen','Lederschuppen',0.8],['fell','Fellwams',0]],
+    mbody:[['kette','Kettenhemd',3],['schuppen','Schuppenpanzer',1.2],['lamellen','Lamellenpanzer',1],['brigantine','Brigantine',0.8]],
+    hbody:[['grat','Brustplatte mit Grat',3],['glatt','glatte Brustplatte',1.2],['riefen','geriefelte Brustplatte',0.8],['muskel','Muskelpanzer',0.6]],
+    shoulder:[['keine','ohne Schulterstücke',2],['kuppel','Schulterkuppeln',2],['dorn','Dornschultern',1],['gestuft','gestufte Schultern',1],['brechrand','Schultern mit Brechrand',0.6],
+      ['kette','Kettenkragen',1],['leder','Lederschultern',1],['fell','Fellkragen',0]],
+    arms:[['bloss','bloße Arme',2],['handschuhe','Lederhandschuhe',1.5],['armschienen','Armschienen',1.2],['kette','Kettenärmel',1.2],['platte','Plattenarme',2]],
+    trim:[['gleich','Beschläge aus dem Rüstungsmetall',3],['messing','Messingbeschläge',1.2],['gold','Goldbeschläge',0.3],['bronze','Bronzebeschläge',0.6],
+      ['schwarz','geschwärzte Beschläge',0.6],['knochen','Beschläge aus Knochen',0.3],['silber','Silberbeschläge',0.3]]
   };
   // the slots of each kind of weapon, in the order they are rolled (a new slot goes at the end, so the forms of every piece stay as they were)
   const SLOTS={
@@ -53,11 +66,13 @@ const GearForms=(()=>{
     axt:['bit','back','top','wrap','pommel','fit'], hammer:['face','hback','top','wrap','pommel','fit'], keule:['mace','top','wrap','pommel','fit'],
     speer:['point','tassel','wrap','pommel','fit'],
     buckler:['bshape','boss','rim','cover','division','field','tincture','sign'], kite:['kshape','boss','rim','cover','division','field','tincture','sign'],
-    tower:['tshape','boss','rim','cover','division','field','tincture','sign']       // (a shield's slots under its family's name)
+    tower:['tshape','boss','rim','cover','division','field','tincture','sign'],       // (a shield's slots under its family's name)
+    lightArmor:['helm','lbody','shoulder','arms','trim'], mediumArmor:['helm','mbody','shoulder','arms','trim'], heavyArmor:['helm','hbody','shoulder','arms','trim']       // (armour's)
   };
   const SLOT_NAME={ blade:'Klinge', fuller:'Hohlkehle', guard:'Parierstange', ends:'Enden', wrap:'Griff', pommel:'Knauf', fit:'Beschläge', bit:'Blatt', back:'Nacken',
     top:'Aufsatz', face:'Kopf', hback:'Rückseite', mace:'Kopf', point:'Spitze', tassel:'Quaste', bshape:'Umriss', kshape:'Umriss', tshape:'Umriss', boss:'Buckel', rim:'Rand',
-    cover:'Bezug', division:'Teilung', field:'Feld', tincture:'Farbe', sign:'Zeichen' };
+    cover:'Bezug', division:'Teilung', field:'Feld', tincture:'Farbe', sign:'Zeichen', helm:'Helm', lbody:'Brust', mbody:'Brust', hbody:'Brust', shoulder:'Schultern',
+    arms:'Arme', trim:'Beschläge' };
   // what a head is bound to: its shape belongs to its stats (docs/design.md, "Waffen aus Teilen": the look is the worth)
   const HEAD_BOUND={
     'Stachelkopf':{ top:['dorn'] }, 'Bartaxt':{ bit:['bart','haken'] }, 'Doppelbeil':{ back:['keiner'] }, 'Riesenbeil':{ bit:['breit','mond','beil'] },
@@ -66,7 +81,15 @@ const GearForms=(()=>{
     'Hellebardenspitze':{ point:['breit','fluegel'] }, 'Nadel':{ blade:['spitz','gerade'], fuller:['0'] }, 'Hünenklinge':{ blade:['gerade','flamme','blatt','falchion','hackmesser'] }
   };
   // what a shield's family is bound to: a buckler is held by the grip behind its boss and has no room for a sign
-  const FAMILY_BOUND={ buckler:{ boss:['kuppel','kegel','dorn','flach'], sign:['keines'] } };
+  // armour's family: what leather, mail and plate are worn with (a leather jerkin with no plate on the arms, a plate armour with no bare ones)
+  const FAMILY_BOUND={ buckler:{ boss:['kuppel','kegel','dorn','flach'], sign:['keines'] },
+    lightArmor:{ helm:['kappe','keiner','nasal','hoerner','kamm','kessel','fluegel','stacheln'], shoulder:['keine','leder','fell'], arms:['bloss','handschuhe'] },
+    mediumArmor:{ helm:['nasal','haube','kessel','kappe','kamm','hoerner','fluegel','stacheln','maske'], shoulder:['keine','kette','leder','kuppel','fell'], arms:['kette','armschienen','handschuhe','bloss'] },
+    heavyArmor:{ helm:['visier','nasal','kessel','kamm','hoerner','fluegel','stacheln','maske'], shoulder:['kuppel','dorn','gestuft','brechrand','fell'], arms:['platte','armschienen','kette'] } };
+  // and how it leans within them (× on the base weight, like a make's): leather mostly with a cap or none, mail with its hood, plate with a visor
+  const FAMILY_W={ lightArmor:{ helm:{ kappe:3, keiner:2.5, nasal:0.8 }, shoulder:{ keine:3 }, arms:{ handschuhe:2 } },
+    mediumArmor:{ helm:{ haube:2.5, nasal:1.5 }, shoulder:{ kette:2.5, keine:1.5 }, arms:{ kette:3 } },
+    heavyArmor:{ helm:{ visier:3, nasal:1 }, shoulder:{ kuppel:1.5, dorn:1.5 }, arms:{ platte:4 } } };
   // a form that hangs on one rolled before it: a painting's second colour is a metal on a colour or a colour on a metal (the rule of the heralds, so it
   // reads from afar); it keeps its draw, its choices come from what was rolled or chosen before it
   const METALS=['gelb','weiss'], COLOURS=['rot','blau','gruen','schwarz','purpur'];
@@ -125,6 +148,31 @@ const GearForms=(()=>{
       sign:{ flamme:3, auge:2, schaedel:1.5, keines:0.5, mond:0.2, sonne:0, stern:0 } }
   };
   Object.keys(SHIELD_W).forEach(k=>Object.assign(STYLES[k].w,SHIELD_W[k]));
+  // a make's armour (merged into its weights; its fittings' metal is its weapons', fit): the humans' kettle hats, visors and gambesons; the dwarves' masks,
+  // fluted plate, scales and stacked shoulders; the elves' winged helms, scales and high-ridged shoulders, often bare-headed; the dark elves' masks and
+  // spikes, lamellar, spiked shoulders; the orks' horns and spikes, fur and studs, fur collars; the goblins' caps and studded leather; the trolls' bare
+  // heads, fur and plain slabs; the crypt's masks, mail and spikes; hell's horns, spikes and scales
+  const ARMOUR_W={
+    human:{ helm:{ kessel:1.5, visier:1.3, kamm:1.2, nasal:1.2 }, lbody:{ gesteppt:2.5 }, mbody:{ kette:1.5, brigantine:1.8 }, hbody:{ grat:1.5, glatt:1.2 },
+      shoulder:{ kuppel:1.5, brechrand:1.5, fell:0.3 }, arms:{ handschuhe:1.2 } },
+    dwarf:{ helm:{ maske:1.5, kessel:1.5, nasal:1.3, hoerner:0.6, keiner:0.2, kappe:0.5 }, lbody:{ nieten:3, gesteppt:0.5 }, mbody:{ schuppen:2.5, lamellen:1.2 },
+      hbody:{ riefen:2.5, grat:1.5, muskel:0.2 }, shoulder:{ gestuft:3, kuppel:1.5, dorn:0.3, fell:0.5 }, arms:{ platte:1.5, armschienen:1.2 } },
+    elf:{ helm:{ fluegel:2.5, keiner:2, kappe:1.5, kamm:1.2, hoerner:0, kessel:0.3, visier:0.5 }, lbody:{ schuppen:2.5, gesteppt:1, nieten:0.3 }, mbody:{ schuppen:3, lamellen:1.5, brigantine:0.3 },
+      hbody:{ glatt:2, muskel:1.5, riefen:1.5, grat:0.6 }, shoulder:{ brechrand:2.5, gestuft:2, kuppel:0.8, dorn:0 }, arms:{ armschienen:2.5, handschuhe:1.5 } },
+    darkelf:{ helm:{ maske:3, stacheln:1.5, kamm:1.5, fluegel:0.8, kessel:0.2 }, lbody:{ schuppen:2, nieten:1.5, gesteppt:0.3 }, mbody:{ lamellen:2.5, schuppen:2, brigantine:0.5 },
+      hbody:{ riefen:1.5, muskel:1.5, glatt:1.2 }, shoulder:{ dorn:2.5, gestuft:2, brechrand:1.5 }, arms:{ armschienen:2 } },
+    ork:{ helm:{ hoerner:3, stacheln:2.5, kappe:1.5, keiner:1.5, maske:0.5, visier:0.3, kessel:0.3, kamm:0.3 }, lbody:{ fell:3, nieten:2, gesteppt:0.2 }, mbody:{ schuppen:1.5, brigantine:0.3 },
+      hbody:{ glatt:2, riefen:0.2, muskel:0.5 }, shoulder:{ fell:3, dorn:3, leder:1.5, brechrand:0.3, gestuft:0.5 }, arms:{ handschuhe:1.5, armschienen:1.5, kette:0.5 } },
+    goblin:{ helm:{ kappe:3, keiner:2.5, stacheln:1, hoerner:1, visier:0.2, kessel:0.5 }, lbody:{ nieten:2, fell:1.5, gesteppt:0.3 }, mbody:{ kette:1.5, brigantine:0.3 },
+      hbody:{ glatt:2 }, shoulder:{ leder:2, keine:1.5, fell:1 }, arms:{ handschuhe:2, bloss:1.5 } },
+    troll:{ helm:{ keiner:2.5, kappe:2, hoerner:1.5, kessel:0.5, visier:0.2, kamm:0.3 }, lbody:{ fell:3, gesteppt:0.2 }, mbody:{ kette:1.5, lamellen:0.5 }, hbody:{ glatt:3, riefen:0.2, muskel:0.3 },
+      shoulder:{ fell:3, kuppel:1.5, brechrand:0.2 }, arms:{ bloss:2, handschuhe:1.5 } },
+    undead:{ helm:{ maske:2, stacheln:1.5, haube:1.5, hoerner:1, kessel:0.5, kamm:0.5 }, lbody:{ schuppen:1.5, nieten:1.5 }, mbody:{ kette:2, schuppen:1.5 }, hbody:{ riefen:1.5, grat:1.5, muskel:0.3 },
+      shoulder:{ dorn:2, gestuft:1.5, kette:1.5 }, arms:{ kette:1.5 } },
+    infernal:{ helm:{ hoerner:3, stacheln:2.5, maske:1.5, visier:0.8, kessel:0.2, kappe:0.3 }, lbody:{ schuppen:2, gesteppt:0.2 }, mbody:{ schuppen:3, lamellen:1, brigantine:0.3 },
+      hbody:{ grat:1.5, muskel:1.5, riefen:1.5 }, shoulder:{ dorn:3, brechrand:1.5, gestuft:1 }, arms:{ platte:1.5, armschienen:1.5 } }
+  };
+  Object.keys(ARMOUR_W).forEach(k=>{ const w=STYLES[k].w; Object.assign(w,ARMOUR_W[k]); if(w.fit) w.trim=w.fit; });       // (armour's fittings as the make's weapons')
   const STYLE_ORDER=['human','dwarf','elf','darkelf','ork','goblin','troll','undead','infernal'];
   // a race's make (game/02-species.js, RACES): kin share one
   const STYLE_OF_RACE={ human:'human', angel:'human', dwarf:'dwarf', gnome:'dwarf', elf:'elf', dryad:'elf', fairy:'elf', darkelf:'darkelf', vampire:'darkelf',
@@ -139,30 +187,33 @@ const GearForms=(()=>{
   // ---- the roll: a stream of the piece's own (the parts' stream is the simulation's view of the piece and stays as it was) ----
   const stream=seed=>{ let a=(seed^0x5bf03635)>>>0; return ()=>{ a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; };
   const optsOf=slot=>OPTS[slot]||[];
-  function pick(slot,x,style,bound){       // (x: the slot's draw)
-    const S=STYLES[style]||STYLES.human, mul=(S.w&&S.w[slot])||{}, allow=bound&&bound[slot];
+  function pick(slot,x,style,bound,lean){       // (x: the slot's draw; lean: the family's weights, armour's)
+    const S=STYLES[style]||STYLES.human, mul=(S.w&&S.w[slot])||{}, allow=bound&&bound[slot], fw=(lean&&lean[slot])||{};
     // (a form of weight 0 belongs to the makes that name it: their number is its weight, the skull pommel of the crypt)
-    const list=optsOf(slot).map(([id,,w])=>[id,(allow&&!allow.includes(id))?0:(w===0?(mul[id]||0):w*(mul[id]!==undefined?mul[id]:1))]);
+    const list=optsOf(slot).map(([id,,w])=>[id,(allow&&!allow.includes(id))?0:(w===0?(mul[id]||0):w*(mul[id]!==undefined?mul[id]:1))*(fw[id]!==undefined?fw[id]:1)]);
     const sum=list.reduce((a,[,w])=>a+w,0);
     if(sum<=0){ const first=allow&&allow[0]; return first||list[0][0]; }
     let at=x*sum; for(const [id,w] of list){ if(at<w) return id; at-=w; } return list[list.length-1][0];
   }
-  // the forms of one piece: its weapon sprite (dolch, schwert, axt, ...) or its shield's family (buckler, kite, tower), its seed, its make, its head's name
-  // (partsOf), and what was chosen by hand (o: a form per slot, as the workshop or a smith picks it). null for what has no forms (staffs, bows, armour)
+  // the forms of one piece: its weapon sprite (dolch, schwert, axt, ...), its shield's or its armour's family (buckler, kite, tower; lightArmor, ...), its
+  // seed, its make, its head's name (partsOf), and what was chosen by hand (o: a form per slot, as the workshop or a smith picks it). null for what has
+  // no forms (staffs, bows)
   function roll(sprite,seed,mk,headName,o){
     const slots=SLOTS[sprite]; if(!slots) return null;
     const style=o&&STYLES[o.style]?o.style:styleOf(mk), r=stream((seed|0)>>>0), bound=HEAD_BOUND[headName]||FAMILY_BOUND[sprite]||null, S=STYLES[style];       // (another make chosen by hand: the same seed rolled as that make rolls it)
     const xs=slots.map(()=>r()), lc=S.leather[Math.floor(r()*S.leather.length)], cc=S.cord[Math.floor(r()*S.cord.length)];       // (one draw per slot whatever the weights, so a slot's change never moves the others)
     const f={ style }, hand=k=>!!o&&optsOf(k).some(q=>q[0]===o[k]);       // (a form chosen by hand: o, as the workshop or a smith picks it)
     slots.forEach((slot,i)=>{ const dep=DEPENDS[slot], b=dep?Object.assign({},bound,{ [slot]:dep(f) }):bound;
-      f[slot]=hand(slot)?o[slot]:pick(slot,xs[i],style,b); });
-    f.wc=f.wrap==='kordel'?cc:LEATHER[lc];       // (the grip's colour: the make's leather or cord; a shield's leather)
+      f[slot]=hand(slot)?o[slot]:pick(slot,xs[i],style,b,FAMILY_W[sprite]); });
+    f.wc=f.wrap==='kordel'?cc:LEATHER[lc];       // (the grip's colour: the make's leather or cord; a shield's and armour's leather)
+    if(f.helm) f.ac=cc;       // (armour's cloth, a gambeson's or a brigantine's: the make's cord)
     if(f.blade&&!['gerade','spitz','blatt','sax','saebel'].includes(f.blade)) f.fuller='0';       // (a fuller only where a blade has the room)
     return f;
   }
   const nameOf=(slot,id)=>{ const q=optsOf(slot).find(x=>x[0]===id); return q?q[1]:id; };
   // what the inspector says of the make and the forms: "Orkwerk: Hakenklinge, Dornenparier, Kordelgriff, Dornknauf"; of a shield's: "Menschenwerk:
-  // Halbrundschild, Kuppelbuckel, bemalt in Blau, mit Sparren in Gelb, Zeichen der Sonne"
+  // Halbrundschild, Kuppelbuckel, bemalt in Blau, mit Sparren in Gelb, Zeichen der Sonne"; of armour's: "Zwergenwerk: Maskenhelm, geriefelte Brustplatte,
+  // gestufte Schultern, Plattenarme, Goldbeschläge"
   const PARTED=['gespalten','geteilt','geviert','schraeg'];
   function text(sprite,f,pm){
     if(!f) return '';
@@ -173,6 +224,8 @@ const GearForms=(()=>{
       else { const F=nameOf('field',f.field), T=nameOf('tincture',f.tincture), d=f.division;
         if(d==='einfarbig') parts.push(`bemalt in ${F}`); else if(PARTED.includes(d)) parts.push(`${nameOf('division',d)} in ${F} und ${T}`); else parts.push(`bemalt in ${F}`,`${nameOf('division',d)} in ${T}`); }
       if(f.sign!=='keines') parts.push(nameOf('sign',f.sign));
+      return S.n+': '+parts.join(', '); }
+    if(f.helm){ (SLOTS[sprite]||[]).forEach(slot=>{ const id=f[slot]; if((slot==='shoulder'&&id==='keine')||(slot==='arms'&&id==='bloss')||(slot==='trim'&&id==='gleich')) return; parts.push(nameOf(slot,id)); });
       return S.n+': '+parts.join(', '); }
     (SLOTS[sprite]||[]).forEach(slot=>{ const id=f[slot];
       if(slot==='fuller'&&id==='0') return; if(slot==='ends'&&(id==='stumpf'||!['gerade','vorn','zurueck','s'].includes(f.guard))) return;
@@ -466,5 +519,15 @@ const GearForms=(()=>{
       sg.forEach(l=>L.push({ poly:l.poly.map(([x,y])=>[P[0]+x*k,P[1]+y*k]), fill:l.hole?back:c, dz:l.hole?0.0042:0.004, sw:l.hole?0:0.4 })); }
     return { outline, edge:f.rim==='leder'?'#6e5a40':(rimW?'@metalDark':'#2e2118'), boss:f.boss, layers:L };
   }
-  return { OPTS, SLOTS, SLOT_NAME, STYLES, STYLE_ORDER, STYLE_OF_RACE, HEAD_BOUND, FAMILY_BOUND, styleOf, roll, text, nameOf, shapes, layout, shield, TINCT };
+  // ---- armour: how the figures' rig (armour() in svg-rig.js) draws the forms: the helm's style, and the colours of the fittings, the leather, the cloth
+  // of a gambeson or a brigantine and the fur ----
+  const HELM_STYLE={ nasal:'plain', kappe:'cap', kamm:'crest', hoerner:'horns', kessel:'kettle', visier:'visor', haube:'coif', keiner:'none', fluegel:'wings', stacheln:'spikes', maske:'mask' };
+  const FUR={ human:'#6a5440', dwarf:'#5a4434', elf:'#8a7a60', darkelf:'#2e2a30', ork:'#3e3228', goblin:'#7a6448', troll:'#5e5e58', undead:'#4a443c', infernal:'#3a2a26' };
+  function armourColours(f){
+    const t=f&&f.trim&&FIT[f.trim], wc=(f&&f.wc&&f.wc[0]==='#')?f.wc:LEATHER.brown;
+    const ac=(f&&f.ac)||'#8a7a5a';
+    return { trim:t?t[0]:null, trimDark:t?t[1]:null, leather:wc, cloth:ac, clothDark:darken(ac,0.45), fur:FUR[f&&f.style]||FUR.human };
+  }
+  return { OPTS, SLOTS, SLOT_NAME, STYLES, STYLE_ORDER, STYLE_OF_RACE, HEAD_BOUND, FAMILY_BOUND, FAMILY_W, styleOf, roll, text, nameOf, shapes, layout, shield, TINCT,
+    HELM_STYLE, armourColours };
 })();
