@@ -181,7 +181,10 @@ function portalConnected(){
 function waveTotal(w){ return w.poolTotal ? w.poolTotal : w.mods ? w.mods.waves : Math.max(3, Math.min(8, 3+Math.floor((w.difficulty||0)/2))); }
 const TIER_IDS=['crude','plain','fine','epic'];
 // What a hero brings along. The gear tier comes from the enemy economy (Rüstung stock and the region), the boss always carries at least fine gear.
-function heroGear(kind, level, boss, tierIdx){
+// Made for its owner (the creature who will carry it): each piece has a seed of its own, from the owner's number and not from the game's random
+// stream, and the make of the owner's race, so no two heroes carry the same sword (docs/design.md, "Formen und Machart"). Without an owner the
+// pieces have no seed (every piece of an id the same: the arena gives them the seed of its entry).
+function heroGear(kind, level, boss, tierIdx, owner){
   const idx = boss ? Math.max(2, Math.min(3, tierIdx+1)) : tierIdx;
   const tier = TIER_IDS[Math.max(0,Math.min(3,idx))];
   const items=[];
@@ -198,6 +201,7 @@ function heroGear(kind, level, boss, tierIdx){
   else if(kind==='giant'){ add('hammer'); }
   else if(kind==='dryad'){ add('wandBolt'); }
   else if(kind==='gnome'){ add('crossbow'); add('lightArmor'); }
+  if(owner){ const mk=raceOf(owner); items.forEach((it,k)=>{ it.s=hashSeed('gear|'+owner.id+'|'+k); if(mk) it.mk=mk; }); }
   return items;
 }
 
@@ -207,7 +211,7 @@ function spawnHero(kind,lvl,boss,i,mods){
   const spot=tiles[i%tiles.length];
   const h=createHero(kind, spot.x, spot.y);
   h.level=lvl; h.maxHp=statMaxHp(h); h.hp=h.maxHp;
-  h.inventory=heroGear(kind, lvl, boss, (mods.gearTier||0)+((state.keep&&state.keep.opt&&state.keep.opt.gearUp)||0));       // (an armory: better gear)
+  h.inventory=heroGear(kind, lvl, boss, (mods.gearTier||0)+((state.keep&&state.keep.opt&&state.keep.opt.gearUp)||0), h);       // (an armory: better gear)
   if(boss) h.name='Der Ritter';
   state.creatures.push(h);
   return h;

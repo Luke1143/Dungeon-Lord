@@ -37,7 +37,7 @@ function bossSpawnNear(c,kind,radius){
   const mods=waveMods(state.war), lvl=Math.max(1,Math.round((c.level||3)*0.8)+(mods.levelBonus||0));
   const res=bfsFind(c.x,c.y,(x,y)=>Math.abs(x-c.x)+Math.abs(y-c.y)>=2 && !tileOccupied(x,y,c));
   const at=res?res.target:{ x:c.x, y:c.y };
-  const h=createHero(kind, at.x, at.y); h.level=lvl; h.maxHp=statMaxHp(h); h.hp=h.maxHp; h.inventory=heroGear(kind,lvl,false,mods.gearTier||1);
+  const h=createHero(kind, at.x, at.y); h.level=lvl; h.maxHp=statMaxHp(h); h.hp=h.maxHp; h.inventory=heroGear(kind,lvl,false,mods.gearTier||1,h);
   state.creatures.push(h); emitFx('claim', at.x, at.y);
 }
 function runBossAbilities(c){

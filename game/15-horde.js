@@ -278,7 +278,7 @@ function placeSites(list){
     const lvl=1+((state.war.mods&&state.war.mods.levelBonus)||0);
     if(s.guards){ const n=randInt(s.guards.n[0],s.guards.n[1]); for(let i=0;i<n;i++){ const p=spot(), k=s.guards.kinds[randInt(0,s.guards.kinds.length-1)];
       const c=makeNeutral(SPECIES[k]&&SPECIES[k].category==='hero'?createHero(k,p.x,p.y):createHorde(k,p.x,p.y)); c.roam=2; c.level=lvl+1; c.maxHp=statMaxHp(c); c.hp=c.maxHp; c.siteGuard=s.id;
-      if(c.category==='hero') c.inventory=heroGear(k,c.level,false,(state.war.mods&&state.war.mods.gearTier)||0);
+      if(c.category==='hero') c.inventory=heroGear(k,c.level,false,(state.war.mods&&state.war.mods.gearTier)||0,c);
       state.creatures.push(c); } }
     if(s.prisoners){ const n=randInt(s.prisoners.n[0],s.prisoners.n[1]); for(let i=0;i<n;i++){ const p=spot(), k=s.prisoners.kinds[randInt(0,s.prisoners.kinds.length-1)];
       const c=createHorde(k,p.x,p.y); c.faction='captive'; c.captive=s.id; c.level=lvl; c.maxHp=statMaxHp(c); c.hp=Math.round(c.maxHp*0.5); state.creatures.push(c); } }

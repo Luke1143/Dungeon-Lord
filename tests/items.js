@@ -5,8 +5,8 @@
 // view; the first person's hand holds the same weapon and shield, the shield seen from behind (its straps, which its front does not show); the old
 // separate art (the armour's pixel rows) is gone. A weapon's forms (docs/design.md, "Formen und Machart"): rolled from the piece's own seed, never
 // from the game's stream, weighed by the make of whoever forged it, a head's own shape kept; the figure holds the forms its picture shows; every form
-// of every slot draws, differently from the others; a dropped piece keeps its make and forms, the horde's and a smith's get theirs; the inspector
-// names them, in English too.
+// of every slot draws, differently from the others; a dropped piece keeps its make and forms, the horde's, a smith's and a hero's get theirs (a
+// hero's pieces their own seed, from the hero's number); the inspector names them, in English too.
 // Usage: NODE_PATH=$(npm root -g) node tests/items.js
 const { open, buildScene, finish }=require('./lib');
 (async()=>{
@@ -121,6 +121,13 @@ const { open, buildScene, finish }=require('./lib');
         if(!cv||colourCount(cv)<3){ out.add(fam+' '+slot+' '+id+': no picture'); return; }
         const url=cv.toDataURL(); if(pics.has(url)) out.add(fam+' '+slot+': '+id+' looks like '+pics.get(url)); else pics.set(url,id); }); }));
     if(sig(state.rng)!==rng0) out.add('the forms drew from the game\'s random stream');
+    // the heroes' gear is made for its owner: each piece its own seed (from the owner's number, not from the game's stream), the make of its race
+    const g1=heroGear('dwarf',3,false,1,{ id:901, kind:'dwarf' }), g2=heroGear('dwarf',3,false,1,{ id:902, kind:'dwarf' });
+    if(!g1.length||g1.some(i=>i.s===undefined||i.mk!=='dwarf')) out.add('a dwarf hero\'s gear has no seed or no dwarven make: '+sig(g1));
+    if(sig(g1.map(i=>i.s))===sig(g2.map(i=>i.s))) out.add('two heroes carry the same pieces');
+    if(sig(heroGear('dwarf',3,false,1,{ id:901, kind:'dwarf' }))!==sig(g1)) out.add('the same hero, other gear');
+    if(heroGear('knight',3,false,1,{ id:903, kind:'knight' }).some(i=>i.mk!=='human')) out.add('a knight\'s gear is not human work');
+    if(sig(state.rng)!==rng0) out.add('the heroes\' gear drew from the game\'s random stream');
     // f. a piece keeps its make and its forms on the floor; the horde's ork carries orkish work, and forges it
     const back=looseInst(looseOf(Object.assign({},inst),0,0));
     if(back.mk!=='ork'||!back.pf||back.pf.blade!=='flamme') out.add('a dropped piece lost its make or forms: '+sig(back));

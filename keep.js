@@ -287,7 +287,7 @@ function keepRecruit(){
   if(w.champions && w.champions.length && k.recruited>=Math.ceil(k.total*0.6)){
     w.champions.splice(0).forEach((ch,i)=>{
       const c2=spawnHero(ch.kind, Math.min(MAX_LEVEL, level+3), false, i, Object.assign({}, mods, { gearTier:tier }));
-      if(c2){ c2.name=ch.name; c2.champion=true; c2.maxHp=Math.round(statMaxHp(c2)*1.5); c2.hp=c2.maxHp; c2.inventory=heroGear(ch.kind, c2.level, true, tier); logEvent(`${ch.name} schickt einen Streiter: ${ch.name}!`, tiles[0].x, tiles[0].y); }
+      if(c2){ c2.name=ch.name; c2.champion=true; c2.maxHp=Math.round(statMaxHp(c2)*1.5); c2.hp=c2.maxHp; c2.inventory=heroGear(ch.kind, c2.level, true, tier, c2); logEvent(`${ch.name} schickt einen Streiter: ${ch.name}!`, tiles[0].x, tiles[0].y); }
     });
   }
   // by default a recruit waits at the portal (user, November 2026: "by default the enemies send no waves, they play like the player"); only a profile
@@ -365,7 +365,8 @@ function keepFortify(opt){
   if(opt.lord){
     const tiles=heroSpawnTiles(); if(!tiles.length) return;
     const mods=waveMods(state.war), lvl=Math.min(MAX_LEVEL,4+mods.levelBonus);
-    const b=createBoss('knight',tiles[0].x,tiles[0].y,{ faction:'good', name:'Der Burgherr', level:lvl, extraHp:40, gear:heroGear('knight',lvl,true,mods.gearTier).map(i=>i.id) });
+    const b=createBoss('knight',tiles[0].x,tiles[0].y,{ faction:'good', name:'Der Burgherr', level:lvl, extraHp:40 });
+    b.inventory=heroGear('knight',lvl,true,mods.gearTier,b);
     state.creatures.push(b);
   }
 }
@@ -462,7 +463,7 @@ const keepSummary=()=>keepSummaryParts().join(' · ');
 function keepNoble(){
   const tiles=heroSpawnTiles(); if(!tiles.length) return;
   const mods=waveMods(state.war), lvl=Math.min(MAX_LEVEL,3+mods.levelBonus), t=tiles[tiles.length-1];
-  const h=createHero('knight',t.x,t.y); h.level=lvl; h.maxHp=statMaxHp(h)+20; h.hp=h.maxHp; h.inventory=heroGear('knight',lvl,true,mods.gearTier);
+  const h=createHero('knight',t.x,t.y); h.level=lvl; h.maxHp=statMaxHp(h)+20; h.hp=h.maxHp; h.inventory=heroGear('knight',lvl,true,mods.gearTier,h);
   h.name='Der Adlige'; h.champion=true; h.post={ x:t.x, y:t.y };
   state.creatures.push(h);
 }
