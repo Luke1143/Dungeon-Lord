@@ -1892,7 +1892,7 @@ const Rig3D=(()=>{
   // a kind's own shield), behind the straps the hand holds; c its middle, n where its face looks, r its size; the colours by their keys (o.wood, o.metal,
   // o.metalDark). A shield of the game (G.shieldMat) has its own: the wood and the metal of its make, the same on every figure and in its picture (item)
   const SHIELD_UNIT={ tower:[[-0.8,-1.4],[0.8,-1.4],[0.8,1.3],[-0.8,1.3]], kite:[[-1,-1.1],[1,-1.1],[0.9,0.3],[0,1.45],[-0.9,0.3]], buckler:Array.from({ length:20 },(_,i)=>{ const a=i/20*Math.PI*2; return [Math.cos(a),Math.sin(a)]; }) };
-  const SHIELD_R={ tower:0.62, kite:0.58, buckler:0.45 }, ITEM_SHIELD={ wood:'shieldWood', metal:'shieldMetal', metalDark:'shieldMetalDark' };       // (its size: a part of the shoulders' breadth)
+  const SHIELD_R={ tower:0.62, kite:0.58, buckler:0.45 }, ITEM_SHIELD={ wood:'shieldWood', metal:'shieldMetal', metalDark:'shieldMetalDark' }, SHIELD_STRAP='#8c5434';       // (its size: a part of the shoulders' breadth)
   function shield3d(F,fam,c,n,r,u,o){
     const unit=SHIELD_UNIT[fam]||SHIELD_UNIT.buckler, t1=norm(cross([0,1,0],n)), t2=[0,1,0], at=off=>unit.map(([x,y])=>add(add(c,mulv(n,off)),add(mulv(t1,x*r),mulv(t2,y*r))));
     const front=F.faces(n)>0, d0=F.P(c)[2], fa=at(0).map(F.P), ba=at(-0.9*u).map(F.P);
@@ -1900,7 +1900,26 @@ const Rig3D=(()=>{
     F.put(front?fa:ba,d0,o.wood,{ shade:true, sw:0.9 });       // the face that is turned to us
     if(front&&o.emblem&&fam!=='buckler'){ const ec=add(c,mulv(t2,-0.35*r)); F.patch(add(ec,mulv(n,0.05)),n,0.3*r,0.32*r,'bone',{ bias:0.03 }); [-1,1].forEach(e=>F.patch(add(add(ec,mulv(t1,e*0.13*r)),mulv(n,0.1)),n,0.09*r,0.1*r,'socket',{ bias:0.04 })); }
     else if(front) F.patch(add(c,mulv(n,0.1)),n,0.3*r,0.3*r,o.metal,{ bias:0.03 });
-    else if(unit.length<=6) [-0.3,0.2].forEach(yy=>F.line([add(add(c,mulv(t2,yy*r)),add(mulv(t1,-0.8*r),mulv(n,-0.95*u))),add(add(c,mulv(t2,yy*r)),add(mulv(t1,0.8*r),mulv(n,-0.95*u)))],0.6*u,'leather',d0+0.06));       // from behind: the straps
+    else shieldBack(F,unit,fam,c,n,t1,t2,r,u,o,d0);
+  }
+  // a shield from behind (user, December 2026: in the first person it had no back): the seams of its planks; a strapped shield (tower, kite) the battens across
+  // and the two straps the arm goes through, riveted; a buckler the hollow of its boss with the grip across it. Drawn just over the back's face (d0), under
+  // the hand that holds it
+  function shieldBack(F,unit,fam,c,n,t1,t2,r,u,o,d0){
+    const on=(x,y)=>add(add(c,mulv(n,-0.9*u)),add(mulv(t1,x*r),mulv(t2,y*r)));
+    const span=x=>{ let y0=Infinity, y1=-Infinity; unit.forEach((p,i)=>{ const q=unit[(i+1)%unit.length]; if((p[0]-x)*(q[0]-x)<=0&&p[0]!==q[0]){ const y=p[1]+(q[1]-p[1])*(x-p[0])/(q[0]-p[0]); y0=Math.min(y0,y); y1=Math.max(y1,y); } }); return y1>y0?[y0,y1]:null; };       // (the outline at x: convex)
+    const wide=y=>{ let x0=Infinity, x1=-Infinity; unit.forEach((p,i)=>{ const q=unit[(i+1)%unit.length]; if((p[1]-y)*(q[1]-y)<=0&&p[1]!==q[1]){ const x=p[0]+(q[0]-p[0])*(y-p[1])/(q[1]-p[1]); x0=Math.min(x0,x); x1=Math.max(x1,x); } }); return x1>x0?[x0,x1]:null; };       // (the outline at y)
+    const stroke=(pts,sw,col,dz)=>{ const q=pts.map(F.P); F.items.push({ d:'M'+q.map(p=>p[0].toFixed(2)+' '+p[1].toFixed(2)).join(' L'), dep:d0+dz, fill:null, sw, stroke:col }); };
+    const band=(pts,w,fill,dz)=>{ const q=pts.map(F.P); F.items.push({ d:'M'+q.map(p=>p[0].toFixed(2)+' '+p[1].toFixed(2)).join(' L'), dep:d0+dz, fill:null, sw:w+1.5, stroke:'line', band:fill, bw:w }); };
+    const disc=(x,y,rr,fill,dz,sw)=>F.put(Array.from({ length:14 },(_,i)=>{ const a=i/14*Math.PI*2; return F.P(on(x+rr*Math.cos(a),y+rr*Math.sin(a))); }),d0+dz,fill,{ sw:sw===undefined?0.5:sw });
+    const xs=fam==='tower'?[-0.4,0,0.4]:[-0.5,0,0.5];
+    xs.forEach(x=>{ const s=span(x); if(s) stroke([on(x,s[0]+0.05),on(x,s[1]-0.05)],0.35*u,'line',0.004); });       // the planks' seams
+    if(fam==='buckler'||!SHIELD_UNIT[fam]){       // the hollow of the boss, the grip across it, riveted at both ends
+      disc(0,0,0.32,'socket',0.01,0.6); band([on(-0.38,0),on(0.38,0)],0.8*u,SHIELD_STRAP,0.06); [-0.38,0.38].forEach(x=>disc(x,0,0.09,o.metal,0.07,0.35)); return;
+    }
+    const cap=w=>(w+1.5)/2/r;       // (a band's round end, in the shield's measure: the band stops inside the outline)
+    (fam==='tower'?[-0.95,0.85]:[-0.75]).forEach(y=>{ const w=wide(y), bw=0.26*r; if(w) band([on(w[0]+cap(bw),y),on(w[1]-cap(bw),y)],bw,o.wood,0.02); });       // the battens across the planks
+    [-0.3,0.2].forEach(y=>{ band([on(-0.42,y),on(0.42,y)],0.9*u,SHIELD_STRAP,0.06); [-0.42,0.42].forEach(x=>disc(x,y,0.09,o.metal,0.07,0.35)); });       // the straps, riveted
   }
   const tagFrom=(F,i0,tag)=>{ for(let i=i0;i<F.items.length;i++) F.items[i].tag=tag; };       // (what was drawn since i0 belongs to one thing: the armour's picture alone, item)
   function skeleton(F,pl,st){
@@ -2113,11 +2132,12 @@ const Rig3D=(()=>{
   // ---- one of the game's items alone (user, December 2026: "icons sollen aussehen wie das objekt tatsächlich in der spielwelt"): its picture in the inventory,
   // the workshop and on the floor, drawn by the code that draws it at a figure. A weapon (spec.sprite, spec.parts, spec.mat) lies at a slant as in the hand
   // (o.upright: its head straight up, as the first person holds it), a shield (spec.family, spec.mat) shows its face, a little turned so its edge shows, a
-  // piece of armour (spec.weight 1..3, spec.mat, spec.helmStyle) stands as a man wears it, the man left out. Like a figure it is drawn at half its size in
-  // whole pixels and grown smoothly (EPX); a small one in whole pixels. A weapon's picture says where its grip lies (_grip, in its pixels) and how tall
-  // what is drawn is (_tall).
+  // piece of armour (spec.weight 1..3, spec.mat, spec.helmStyle) stands as a man wears it, the man left out (o.back: a shield from behind, as its carrier
+  // sees it in the first person). Like a figure it is drawn at half its size in whole pixels and grown smoothly (EPX); a small one in whole pixels. A
+  // weapon's picture says where its grip lies (_grip, in its pixels) and how tall what is drawn is (_tall).
   const itemPlans=new Map();
-  function itemFrame(spec,upright){
+  function itemFrame(spec,o){
+    const upright=!!o.upright;
     const man=key=>{ let pl=itemPlans.get(key); if(!pl){ pl=SvgRig.plan({ kind:'human', gear:JSON.parse(key) }); itemPlans.set(key,pl); } return pl; };
     if(spec.type==='weapon'){
       const F=frame(0,0), pl=man('{}'), rot=upright?0:Math.PI/4;       // (the grip at the frame's origin)
@@ -2127,7 +2147,7 @@ const Rig3D=(()=>{
       return { items:F.items, pal:pl.pal };
     }
     if(spec.type==='shield'){
-      const pl=man(JSON.stringify({ shield:spec.family, shieldMat:spec.mat||'eisen' })), F=frame(0,0.18), n=norm([0.38,0,1]);
+      const pl=man(JSON.stringify({ shield:spec.family, shieldMat:spec.mat||'eisen' })), F=frame(0,0.18), n=norm([0.38,0,o.back?-1:1]);       // (from behind its edge shows on the other side)
       shield3d(F,spec.family,[0,0,0],n,10*(SHIELD_R[spec.family]||SHIELD_R.buckler),1,ITEM_SHIELD); return { items:F.items, pal:pl.pal };
     }
     if(spec.type==='armor'){
@@ -2148,7 +2168,7 @@ const Rig3D=(()=>{
     g.putImageData(out,0,0); return c;
   }
   function item(spec,px,o){
-    const got=spec&&itemFrame(spec,!!(o&&o.upright)); if(!got||!got.items.length) return null;
+    const got=spec&&itemFrame(spec,o||{}); if(!got||!got.items.length) return null;
     let x0=1e9, y0=1e9, x1=-1e9, y1=-1e9, wide=0;
     got.items.forEach(it=>{ for(const m of it.d.matchAll(/(-?\d+(?:\.\d+)?)[ ,](-?\d+(?:\.\d+)?)/g)){ const x=+m[1], y=+m[2]; x0=Math.min(x0,x); x1=Math.max(x1,x); y0=Math.min(y0,y); y1=Math.max(y1,y); }
       wide=Math.max(wide,it.band?it.bw+1.5:(it.sw||0)); });
@@ -2161,7 +2181,7 @@ const Rig3D=(()=>{
     if(spec.type==='weapon'){ cv._grip=[off+ox*m,off+oy*m]; cv._tall=h*k*m; }
     return cv;
   }
-  return { canvas, frame, item, epx2, skeleton:(F,pl,st)=>pl.B?beast(F,pl,st):skeleton(F,pl,st) };       // (a beast or a body of the humanoid plan)
+  return { canvas, frame, item, epx2, skeleton:(F,pl,st)=>pl.B?beast(F,pl,st):skeleton(F,pl,st), SHIELD_STRAP };       // (a beast or a body of the humanoid plan; the straps' colour for tests/items.js)
 })();
 
 // ---- the viewer: a stage (a strip of dungeon floor under a torch), the controls, and the ork as sprites from 16 to 128 pixels ----

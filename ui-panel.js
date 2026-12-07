@@ -119,13 +119,14 @@ const ITEM_TIER_COLOR={ crude:'#7a6a58', plain:'#cfc3a8', fine:'#4a8ad8', epic:'
 const ITEM_ICON_CACHE=new Map(), ITEM_PIC_CACHE=new Map();
 const itemArtReady=()=>typeof Rig3D!=='undefined'&&!!Rig3D.item&&typeof gearLookOf==='function';       // (the figures' code loads after this file)
 const itemIconKey=(inst,px)=>inst.id+'|'+instSeed(inst)+'|'+(inst.pp?JSON.stringify(inst.pp):'')+'|'+px;
-// the bare picture of one item as a canvas of `px` pixels a side; null if there is no art. upright: a weapon with its head straight up (the first person's hand)
-function itemIconCanvas(v,px,upright){ const inst=asInstance(v); return itemArtReady()&&instDef(inst)?Rig3D.item(gearLookOf(inst),px,upright?{ upright:true }:undefined):null; }
+// the bare picture of one item as a canvas of `px` pixels a side; null if there is no art. view: 'up' a weapon with its head straight up, 'back' a shield
+// from behind (both as the first person holds them), otherwise as the inventory shows it
+function itemIconCanvas(v,px,view){ const inst=asInstance(v); return itemArtReady()&&instDef(inst)?Rig3D.item(gearLookOf(inst),px,view==='up'?{ upright:true }:(view==='back'?{ back:true }:undefined)):null; }
 // the same, kept: the one canvas for each item and size (the world draws it every frame, the 3D view keeps a texture per canvas)
-function itemPicture(v,px,upright){
-  const inst=asInstance(v), key=itemIconKey(inst,px)+(upright?'|up':''); if(ITEM_PIC_CACHE.has(key)) return ITEM_PIC_CACHE.get(key);
+function itemPicture(v,px,view){
+  const inst=asInstance(v), key=itemIconKey(inst,px)+(view?'|'+view:''); if(ITEM_PIC_CACHE.has(key)) return ITEM_PIC_CACHE.get(key);
   if(!itemArtReady()) return null;
-  const cv=itemIconCanvas(inst,px,upright); if(cv) cv._svg=true;       // (read smoothly, like the figures)
+  const cv=itemIconCanvas(inst,px,view); if(cv) cv._svg=true;       // (read smoothly, like the figures)
   ITEM_PIC_CACHE.set(key,cv);
   if(ITEM_PIC_CACHE.size>400){ const old=ITEM_PIC_CACHE.keys().next().value, oc=ITEM_PIC_CACHE.get(old); ITEM_PIC_CACHE.delete(old); if(oc&&typeof VIEW3D_ALL!=='undefined') VIEW3D_ALL.forEach(v=>v.dropCanvas&&v.dropCanvas(oc)); }       // (the oldest goes, and its texture with it)
   return cv;

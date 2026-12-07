@@ -13,7 +13,7 @@ function heldGear(c){
 // the pictures in the hand: each piece as the figures draw it (user, December 2026: "alles sollte überall gleich aussehen"; itemPicture, ui-panel.js), as big as
 // the legacy pixels were (a weapon as long as its pixel sprite, k a pixel; a shield as tall); the legacy pixels where there is no picture
 const FP_PX=128, FP_SHIELD_H={ tower:0.7, kite:0.56, buckler:0.42 };
-const fpWeapon=inst=>{ const cv=inst&&typeof itemPicture==='function'?itemPicture(inst,FP_PX,true):null; if(!cv||!cv._grip) return null;
+const fpWeapon=inst=>{ const cv=inst&&typeof itemPicture==='function'?itemPicture(inst,FP_PX,'up'):null; if(!cv||!cv._grip) return null;
   const L=gearLookOf(inst), wp=L&&TOOLGEN.weapon(L.sprite,L.parts); let y0=99, y1=-99; if(wp) wp.px.forEach(([,y])=>{ y0=Math.min(y0,y); y1=Math.max(y1,y); });
   return { cv, cells:y1>=y0?y1-y0+1:16 }; };
 // the viewmodel: what the possessed body holds (weapon, otherwise a fist), drawn big at the lower right and swung by the same poses as in the world
@@ -39,8 +39,8 @@ function drawFpHand(c){
   };
   drawHand(wR, W*0.74, leftStrikes?idle:pose, false);
   if(wL) drawHand(wL, W*0.26, leftStrikes?pose:idle, true);
-  // the left hand: the shield, seen from the front, tilted a little towards the middle
-  const sp=held.shield&&typeof itemPicture==='function'?itemPicture(held.shield,FP_PX):null, sc=!sp&&eqf&&eqf.shield?shieldCanvas(eqf.shield,eqf.smat):null;
+  // the left hand: the shield, seen from behind as its carrier sees it (its planks, the straps, the grip; user, December 2026), tilted a little towards the middle
+  const sp=held.shield&&typeof itemPicture==='function'?itemPicture(held.shield,FP_PX,'back'):null, sc=!sp&&eqf&&eqf.shield?shieldCanvas(eqf.shield,eqf.smat):null;
   if(sp){ const sz=H*(FP_SHIELD_H[(instDef(held.shield)||{}).family]||0.56); g.save(); g.imageSmoothingEnabled=true; g.translate(W*0.2, H*(0.95+bob*0.6)); g.rotate(0.1); g.drawImage(sp, -sz/2, -sz, sz, sz); g.restore(); }
   else if(sc){ const ks=H/15; g.save(); g.imageSmoothingEnabled=false; g.translate(W*0.2, H*(0.95+bob*0.6)); g.rotate(0.1); g.drawImage(sc, -sc.width/2*ks, -sc.height*ks, sc.width*ks, sc.height*ks); g.restore(); }
 }
