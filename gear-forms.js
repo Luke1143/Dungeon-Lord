@@ -6,10 +6,13 @@
 // draws them, and the parts' stream stays as it was), weighed by the make (Machart) of whoever forged it (the smith's race; a hero's gear the hero's;
 // a piece of no known maker is human work), and bound to the head where the head has a shape of its own (a Stachelkopf keeps its spike, a Bartaxt its
 // beard). A form is a row of a table below; a new form is a new row there and its outline in shapes().
+// A shield the same way (stage 2 of the roadmap's variety): the outline of its family, the boss, the rim, what covers its face and the painting on it (a
+// division in two colours by the rule of the heralds, a sign over it), weighed by its make and drawn on its face by shield3d (svg-rig.js) from shield().
 // Coordinates are the weapon's pixels (TOOLGEN.shape in sprites.js): x across with the shaft's axis at 1.5, y down from the top of the head; svg-rig.js
 // (vecWeapon) turns them into the figure's and the picture's space.
 const GearForms=(()=>{
   // ---- the options of each slot: [id, name, weight] (the weight is the base chance; a make multiplies it) ----
+  const TINCTURES=[['rot','Rot',2],['blau','Blau',1.5],['gruen','Grün',1],['schwarz','Schwarz',1.2],['weiss','Weiß',1.2],['gelb','Gelb',1],['purpur','Purpur',0.5]];
   const OPTS={
     blade:[['gerade','Gerade Klinge',3],['spitz','Keilklinge',2],['blatt','Blattklinge',1.5],['falchion','Falchion',1],['saebel','Säbelklinge',1],
       ['hackmesser','Hakenklinge',0.7],['flamme','Flammenklinge',0.5],['saege','Sägerücken',0.6],['sax','Sax',0.8]],
@@ -29,16 +32,32 @@ const GearForms=(()=>{
     hback:[['keiner','zwei Bahnen',3],['schnabel','Rabenschnabel',1.2],['klaue','Klaue',0.8]],
     mace:[['stachel','Stachelkolben',2],['flansch','Flanschkolben',2],['knolle','Knollenkolben',1.2],['rippen','Rippenkolben',1],['kolben','glatter Kolben',0.8]],
     point:[['blatt','Lorbeerblatt',2.5],['dreieck','Dreikant',1.5],['fluegel','Flügel',1],['widerhaken','Widerhaken',0.8],['ahle','Ahle',0.8],['breit','Schwertform',1]],
-    tassel:[['keine','ohne Quaste',3],['rot','rote Quaste',0.6],['weiss','weiße Quaste',0.4],['schwarz','schwarze Quaste',0.4]]
+    tassel:[['keine','ohne Quaste',3],['rot','rote Quaste',0.6],['weiss','weiße Quaste',0.4],['schwarz','schwarze Quaste',0.4]],
+    // a shield's: the outline of its family (a buckler, a kite, a tower), its boss and rim, what covers its face, the painting on it (a division, the field's
+    // colour and the second colour) and a sign over it
+    bshape:[['rund','runder Buckler',3],['achteck','achteckiger Buckler',1],['viereck','viereckiger Buckler',0.6]],
+    kshape:[['dreieck','Dreiecksschild',3],['mandel','Mandelschild',1.5],['halbrund','Halbrundschild',1.5]],
+    tshape:[['rechteck','gerader Turmschild',3],['gewoelbt','gerundeter Turmschild',1.5],['oval','ovaler Turmschild',1],['pavese','Pavese',0.8]],
+    boss:[['kuppel','Kuppelbuckel',3],['kegel','Kegelbuckel',1.2],['dorn','Dornbuckel',0.7],['flach','flacher Buckel',1],['keiner','ohne Buckel',1.2]],
+    rim:[['eisen','Eisenrand',3],['breit','breiter Rand',1],['nieten','genieteter Rand',1.2],['leder','Rohhautrand',0.8],['keiner','ohne Rand',0.8]],
+    cover:[['bemalt','bemalt',3],['holz','blankes Holz',1.5],['leder','lederbezogen',0.8],['blech','beschlagen',0.5]],
+    division:[['einfarbig','einfarbig',2.5],['gespalten','gespalten',1],['geteilt','geteilt',1],['geviert','geviert',0.8],['schraeg','schräg geteilt',0.8],['sparren','mit Sparren',0.8],
+      ['kreuz','mit Kreuz',0.7],['schraegkreuz','mit Schrägkreuz',0.5],['balken','mit Balken',0.8],['pfahl','mit Pfahl',0.7],['bord','mit Bord',0.6]],
+    field:TINCTURES, tincture:TINCTURES,
+    sign:[['keines','ohne Zeichen',4],['sonne','Zeichen der Sonne',0.8],['stern','Zeichen des Sterns',0.8],['mond','Zeichen des Mondes',0.6],['schaedel','Zeichen des Schädels',0],
+      ['baum','Zeichen des Baums',0],['hammer','Zeichen des Hammers',0],['auge','Zeichen des Auges',0],['hauer','Zeichen der Hauer',0],['flamme','Zeichen der Flamme',0]]
   };
   // the slots of each kind of weapon, in the order they are rolled (a new slot goes at the end, so the forms of every piece stay as they were)
   const SLOTS={
     schwert:['blade','fuller','guard','ends','wrap','pommel','fit'], dolch:['blade','fuller','guard','ends','wrap','pommel','fit'],
     axt:['bit','back','top','wrap','pommel','fit'], hammer:['face','hback','top','wrap','pommel','fit'], keule:['mace','top','wrap','pommel','fit'],
-    speer:['point','tassel','wrap','pommel','fit']
+    speer:['point','tassel','wrap','pommel','fit'],
+    buckler:['bshape','boss','rim','cover','division','field','tincture','sign'], kite:['kshape','boss','rim','cover','division','field','tincture','sign'],
+    tower:['tshape','boss','rim','cover','division','field','tincture','sign']       // (a shield's slots under its family's name)
   };
   const SLOT_NAME={ blade:'Klinge', fuller:'Hohlkehle', guard:'Parierstange', ends:'Enden', wrap:'Griff', pommel:'Knauf', fit:'Beschläge', bit:'Blatt', back:'Nacken',
-    top:'Aufsatz', face:'Kopf', hback:'Rückseite', mace:'Kopf', point:'Spitze', tassel:'Quaste' };
+    top:'Aufsatz', face:'Kopf', hback:'Rückseite', mace:'Kopf', point:'Spitze', tassel:'Quaste', bshape:'Umriss', kshape:'Umriss', tshape:'Umriss', boss:'Buckel', rim:'Rand',
+    cover:'Bezug', division:'Teilung', field:'Feld', tincture:'Farbe', sign:'Zeichen' };
   // what a head is bound to: its shape belongs to its stats (docs/design.md, "Waffen aus Teilen": the look is the worth)
   const HEAD_BOUND={
     'Stachelkopf':{ top:['dorn'] }, 'Bartaxt':{ bit:['bart','haken'] }, 'Doppelbeil':{ back:['keiner'] }, 'Riesenbeil':{ bit:['breit','mond','beil'] },
@@ -46,6 +65,12 @@ const GearForms=(()=>{
     'Blattspitze':{ point:['blatt','ahle','dreieck'] }, 'Breitspitze':{ point:['fluegel','breit','dreieck'] }, 'Hakenspitze':{ point:['widerhaken','fluegel'] },
     'Hellebardenspitze':{ point:['breit','fluegel'] }, 'Nadel':{ blade:['spitz','gerade'], fuller:['0'] }, 'Hünenklinge':{ blade:['gerade','flamme','blatt','falchion','hackmesser'] }
   };
+  // what a shield's family is bound to: a buckler is held by the grip behind its boss and has no room for a sign
+  const FAMILY_BOUND={ buckler:{ boss:['kuppel','kegel','dorn','flach'], sign:['keines'] } };
+  // a form that hangs on one rolled before it: a painting's second colour is a metal on a colour or a colour on a metal (the rule of the heralds, so it
+  // reads from afar); it keeps its draw, its choices come from what was rolled or chosen before it
+  const METALS=['gelb','weiss'], COLOURS=['rot','blau','gruen','schwarz','purpur'];
+  const DEPENDS={ tincture:f=>METALS.includes(f.field)?COLOURS:METALS };
   // ---- the makes (Machart): who made it weighs the forms (× on the base weight; what a make leaves out keeps its weight) and colours the grip ----
   const LEATHER={ brown:'#5a3a22', red:'#74261f', blue:'#2a3552', black:'#2a2326', green:'#3a4a2a', purple:'#3e2a48', tan:'#7a5a36' };
   const STYLES={
@@ -69,6 +94,37 @@ const GearForms=(()=>{
     infernal:{ n:'Höllenwerk', leather:['red','black'], cord:['#6a1a16'], w:{ blade:{ flamme:5, saebel:2.5, falchion:2, hackmesser:1.5, gerade:0.5 }, guard:{ dornen:3, fluegel:3, mond:2.5, klotz:0.3 }, ends:{ dorn:4 },
       pommel:{ dorn:3, zier:2, schaedel:1.5 }, fit:{ schwarz:5, gold:2, silber:0, knochen:0.5 }, back:{ dorn:2 }, top:{ dorn:2 }, hback:{ klaue:2.5 }, mace:{ stachel:3 }, point:{ widerhaken:2 }, tassel:{ rot:3, schwarz:2 } } }
   };
+  // a make's shields (merged into its weights): the dwarves' metal-clad heaters with broad rims, a hammer on them; the elves' almond and oval shields,
+  // green and white, with no boss and a rim of rawhide; the dark elves' black and purple with a spiked boss and an eye; the orks' bare wood and leather,
+  // red and black, tusks and skulls; the goblins' square bucklers of planks; the trolls' slabs; the crypt's black with a white saltire and a skull; hell's
+  // red and black, a chevron, a flame
+  const SHIELD_W={
+    human:{ kshape:{ dreieck:1.3, halbrund:1.5 }, tshape:{ pavese:1.5 }, boss:{ kuppel:1.3 }, rim:{ eisen:1.3 }, cover:{ bemalt:1.5 }, field:{ blau:1.6, rot:1.4, weiss:1.2, gelb:1.2, purpur:0.5 },
+      tincture:{ gelb:1.2, weiss:1.2 }, sign:{ sonne:1.5, stern:1.5 } },
+    dwarf:{ bshape:{ achteck:4, viereck:1.5, rund:0.6 }, kshape:{ halbrund:4, dreieck:1, mandel:0.2 }, tshape:{ pavese:3, rechteck:2, oval:0.2 }, boss:{ kegel:3, flach:3, kuppel:1, keiner:0.3, dorn:0.3 },
+      rim:{ breit:4, nieten:4, eisen:1, leder:0.2, keiner:0.1 }, cover:{ blech:5, bemalt:1, holz:0.5, leder:0.3 }, division:{ geviert:3, balken:3, sparren:2.5, pfahl:1.5, einfarbig:1 },
+      field:{ schwarz:2.5, rot:2, blau:0.7, gruen:0.3, purpur:0.2 }, tincture:{ gelb:3 }, sign:{ hammer:2, keines:1.5, sonne:0.3, mond:0.2 } },
+    elf:{ bshape:{ rund:1.5, achteck:0.3, viereck:0.1 }, kshape:{ mandel:4, dreieck:1, halbrund:0.5 }, tshape:{ oval:4, gewoelbt:2, rechteck:0.3, pavese:0.2 }, boss:{ keiner:3, kuppel:1, flach:0.5, kegel:0.3, dorn:0.1 },
+      rim:{ leder:3, keiner:2, eisen:0.6, breit:0.2, nieten:0.1 }, cover:{ bemalt:1.5, leder:2, blech:0.2 }, division:{ bord:3, pfahl:2.5, einfarbig:1.5, geviert:0.4, kreuz:0.2, schraegkreuz:0.2 },
+      field:{ gruen:5, blau:1.5, weiss:1.5, rot:0.3, schwarz:0.3, purpur:0.3 }, tincture:{ weiss:2 }, sign:{ mond:2.5, baum:2, stern:1.5, keines:0.8 } },
+    darkelf:{ kshape:{ mandel:2.5, dreieck:1.5 }, tshape:{ oval:2, pavese:1.5 }, boss:{ dorn:4, kegel:1.5, kuppel:0.5 }, rim:{ nieten:1, breit:0.6, keiner:0.5, leder:0.5 }, cover:{ bemalt:1.5, leder:1.5, holz:0.3 },
+      division:{ schraeg:3, schraegkreuz:1.5, sparren:1.5, einfarbig:1.2, bord:1, geviert:0.5 }, field:{ schwarz:5, purpur:5, rot:0.6, blau:0.4, gelb:0.3, gruen:0.2 }, tincture:{ weiss:2, gelb:0.6 },
+      sign:{ auge:2.5, mond:1.5, stern:0.5, keines:0.7, sonne:0 } },
+    ork:{ bshape:{ viereck:1.5 }, kshape:{ dreieck:1.5, mandel:0.3 }, tshape:{ rechteck:2, gewoelbt:0.5, pavese:0.4, oval:0.3 }, boss:{ dorn:5, kegel:1.5, kuppel:0.6, flach:0.6 },
+      rim:{ leder:2, keiner:1.5, nieten:1.5, eisen:0.6, breit:0.6 }, cover:{ holz:3, leder:3, bemalt:0.8, blech:0.3 }, division:{ einfarbig:1.5, schraeg:1.5, sparren:0.8, bord:0.2, kreuz:0.2 },
+      field:{ rot:3, schwarz:3, gruen:0.3, blau:0.2, purpur:0.2 }, tincture:{ weiss:1.2, gelb:0.8 }, sign:{ hauer:2.5, schaedel:2, keines:0.6, mond:0.2, sonne:0, stern:0 } },
+    goblin:{ bshape:{ viereck:4, rund:0.6 }, kshape:{ dreieck:2, halbrund:0.3 }, tshape:{ rechteck:3, gewoelbt:0.4, pavese:0.2 }, boss:{ keiner:2, flach:1.5, kuppel:0.6 }, rim:{ keiner:4, leder:3, eisen:0.3, nieten:0.3, breit:0.1 },
+      cover:{ holz:4, leder:1.5, bemalt:0.5, blech:0.2 }, division:{ einfarbig:2, schraeg:1 }, field:{ gruen:2, gelb:1.5, blau:0.3 }, sign:{ keines:1, schaedel:0.6, hauer:0.6, auge:0.6, sonne:0.2, stern:0.2 } },
+    troll:{ bshape:{ rund:1.5 }, kshape:{ dreieck:1.5, mandel:0.3 }, tshape:{ rechteck:4, oval:0.5, pavese:0.2 }, boss:{ flach:4, keiner:1.5, kuppel:0.6, dorn:0.6 }, rim:{ keiner:2, leder:2, breit:1.5, nieten:0.6 },
+      cover:{ holz:5, leder:1, blech:0.4, bemalt:0.3 }, sign:{ keines:1.5, schaedel:0.5, sonne:0.1, stern:0.1 } },
+    undead:{ kshape:{ mandel:1.5 }, tshape:{ pavese:1.5 }, boss:{ dorn:1.5, keiner:1.5, flach:1.2 }, rim:{ nieten:1.5, keiner:1 }, cover:{ bemalt:1.5, holz:0.6, blech:0.6 },
+      division:{ schraegkreuz:4, schraeg:1.5, einfarbig:1.2, bord:1, kreuz:0.2 }, field:{ schwarz:5, purpur:4, gruen:0.6, rot:0.4, blau:0.3, gelb:0.2 }, tincture:{ weiss:3, gelb:0.4 },
+      sign:{ schaedel:4, mond:1, keines:0.6, stern:0.2, sonne:0 } },
+    infernal:{ kshape:{ dreieck:2, mandel:1 }, tshape:{ pavese:1.5, oval:0.5 }, boss:{ dorn:4, kegel:2, kuppel:0.6 }, rim:{ breit:1.5, nieten:1.5, leder:0.2 }, cover:{ blech:2, bemalt:1.5, holz:0.2 },
+      division:{ sparren:3, schraeg:2, einfarbig:1, bord:0.6, geviert:0.5 }, field:{ rot:4, schwarz:4, weiss:0.2, blau:0.1, gruen:0.1 }, tincture:{ gelb:3, weiss:0.4 },
+      sign:{ flamme:3, auge:2, schaedel:1.5, keines:0.5, mond:0.2, sonne:0, stern:0 } }
+  };
+  Object.keys(SHIELD_W).forEach(k=>Object.assign(STYLES[k].w,SHIELD_W[k]));
   const STYLE_ORDER=['human','dwarf','elf','darkelf','ork','goblin','troll','undead','infernal'];
   // a race's make (game/02-species.js, RACES): kin share one
   const STYLE_OF_RACE={ human:'human', angel:'human', dwarf:'dwarf', gnome:'dwarf', elf:'elf', dryad:'elf', fairy:'elf', darkelf:'darkelf', vampire:'darkelf',
@@ -83,32 +139,41 @@ const GearForms=(()=>{
   // ---- the roll: a stream of the piece's own (the parts' stream is the simulation's view of the piece and stays as it was) ----
   const stream=seed=>{ let a=(seed^0x5bf03635)>>>0; return ()=>{ a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; };
   const optsOf=slot=>OPTS[slot]||[];
-  function pick(slot,r,style,bound){
+  function pick(slot,x,style,bound){       // (x: the slot's draw)
     const S=STYLES[style]||STYLES.human, mul=(S.w&&S.w[slot])||{}, allow=bound&&bound[slot];
     // (a form of weight 0 belongs to the makes that name it: their number is its weight, the skull pommel of the crypt)
     const list=optsOf(slot).map(([id,,w])=>[id,(allow&&!allow.includes(id))?0:(w===0?(mul[id]||0):w*(mul[id]!==undefined?mul[id]:1))]);
-    let sum=list.reduce((a,[,w])=>a+w,0); const x=r();       // (one draw per slot whatever the weights, so a slot's change never moves the others)
+    const sum=list.reduce((a,[,w])=>a+w,0);
     if(sum<=0){ const first=allow&&allow[0]; return first||list[0][0]; }
     let at=x*sum; for(const [id,w] of list){ if(at<w) return id; at-=w; } return list[list.length-1][0];
   }
-  // the forms of one piece: its weapon sprite (dolch, schwert, axt, ...), its seed, its make, its head's name (partsOf), and what was chosen by hand
-  // (o: a form per slot, as the workshop or a smith picks it). null for what has no forms (staffs, bows)
+  // the forms of one piece: its weapon sprite (dolch, schwert, axt, ...) or its shield's family (buckler, kite, tower), its seed, its make, its head's name
+  // (partsOf), and what was chosen by hand (o: a form per slot, as the workshop or a smith picks it). null for what has no forms (staffs, bows, armour)
   function roll(sprite,seed,mk,headName,o){
     const slots=SLOTS[sprite]; if(!slots) return null;
-    const style=o&&STYLES[o.style]?o.style:styleOf(mk), r=stream((seed|0)>>>0), bound=HEAD_BOUND[headName]||null, S=STYLES[style];       // (another make chosen by hand: the same seed rolled as that make rolls it)
-    const f={ style };
-    slots.forEach(slot=>{ f[slot]=pick(slot,r,style,bound); });
-    const lc=S.leather[Math.floor(r()*S.leather.length)], cc=S.cord[Math.floor(r()*S.cord.length)];
-    if(o) Object.keys(o).forEach(k=>{ if(slots.includes(k)&&optsOf(k).some(q=>q[0]===o[k])) f[k]=o[k]; });
-    f.wc=f.wrap==='kordel'?cc:LEATHER[lc];       // (the grip's colour: the make's leather or cord)
+    const style=o&&STYLES[o.style]?o.style:styleOf(mk), r=stream((seed|0)>>>0), bound=HEAD_BOUND[headName]||FAMILY_BOUND[sprite]||null, S=STYLES[style];       // (another make chosen by hand: the same seed rolled as that make rolls it)
+    const xs=slots.map(()=>r()), lc=S.leather[Math.floor(r()*S.leather.length)], cc=S.cord[Math.floor(r()*S.cord.length)];       // (one draw per slot whatever the weights, so a slot's change never moves the others)
+    const f={ style }, hand=k=>!!o&&optsOf(k).some(q=>q[0]===o[k]);       // (a form chosen by hand: o, as the workshop or a smith picks it)
+    slots.forEach((slot,i)=>{ const dep=DEPENDS[slot], b=dep?Object.assign({},bound,{ [slot]:dep(f) }):bound;
+      f[slot]=hand(slot)?o[slot]:pick(slot,xs[i],style,b); });
+    f.wc=f.wrap==='kordel'?cc:LEATHER[lc];       // (the grip's colour: the make's leather or cord; a shield's leather)
     if(f.blade&&!['gerade','spitz','blatt','sax','saebel'].includes(f.blade)) f.fuller='0';       // (a fuller only where a blade has the room)
     return f;
   }
   const nameOf=(slot,id)=>{ const q=optsOf(slot).find(x=>x[0]===id); return q?q[1]:id; };
-  // what the inspector says of the make and the forms: "Orkwerk: Hakenklinge, Dornenparier, Kordelgriff, Dornknauf"
+  // what the inspector says of the make and the forms: "Orkwerk: Hakenklinge, Dornenparier, Kordelgriff, Dornknauf"; of a shield's: "Menschenwerk:
+  // Halbrundschild, Kuppelbuckel, bemalt in Blau, mit Sparren in Gelb, Zeichen der Sonne"
+  const PARTED=['gespalten','geteilt','geviert','schraeg'];
   function text(sprite,f,pm){
     if(!f) return '';
     const S=STYLES[f.style]||STYLES.human, parts=[];
+    if(f.cover){ const shape=(SLOTS[sprite]||[])[0]; parts.push(nameOf(shape,f[shape]));
+      if(f.boss!=='keiner') parts.push(nameOf('boss',f.boss)); if(f.rim!=='eisen') parts.push(nameOf('rim',f.rim));
+      if(f.cover!=='bemalt') parts.push(nameOf('cover',f.cover));
+      else { const F=nameOf('field',f.field), T=nameOf('tincture',f.tincture), d=f.division;
+        if(d==='einfarbig') parts.push(`bemalt in ${F}`); else if(PARTED.includes(d)) parts.push(`${nameOf('division',d)} in ${F} und ${T}`); else parts.push(`bemalt in ${F}`,`${nameOf('division',d)} in ${T}`); }
+      if(f.sign!=='keines') parts.push(nameOf('sign',f.sign));
+      return S.n+': '+parts.join(', '); }
     (SLOTS[sprite]||[]).forEach(slot=>{ const id=f[slot];
       if(slot==='fuller'&&id==='0') return; if(slot==='ends'&&(id==='stumpf'||!['gerade','vorn','zurueck','s'].includes(f.guard))) return;
       if((slot==='back'||slot==='hback')&&id==='keiner') return; if(slot==='top'&&id==='keine') return; if(slot==='tassel'&&id==='keine') return;
@@ -312,5 +377,94 @@ const GearForms=(()=>{
     }
     return o;
   }
-  return { OPTS, SLOTS, SLOT_NAME, STYLES, STYLE_ORDER, STYLE_OF_RACE, HEAD_BOUND, styleOf, roll, text, nameOf, shapes, layout };
+
+  // ---- a shield's face: what shield3d (svg-rig.js) lays on it ----
+  // In the shield's measure: its outline about ±1 across, x to the right as its face is seen, y down, the boss at 0,0. { outline, edge, boss, layers }: edge
+  // the colour of its thickness (seen from the side), boss its kind (shield3d models it in space), layers what lies on the face: { poly, fill, dz, sw } a
+  // shape (sw its outline), { line, w, col, dz } a stroke, { segs:[[a,b]...], w, col, dz } short strokes (stitches). A colour is a CSS colour or the shield's
+  // own ('@wood', '@metal', '@metalDark': the metal of its make, Rig3D's ITEM_SHIELD); a width in the shield's measure; dz above the face (the rim 0 < the
+  // field < its cover's seams < the painting < the sign).
+  const arc=(cx,cy,rx,ry,a0,a1,n)=>Array.from({ length:n+1 },(_,i)=>{ const a=a0+(a1-a0)*i/n; return [cx+rx*Math.cos(a),cy+ry*Math.sin(a)]; });
+  const OUTLINE={       // (convex all: the rim is the outline moved in, the painting cut to it)
+    rund:circle(0,0,1,1,20), achteck:circle(0,0,1.04,1.04,8,Math.PI/8), viereck:[[-0.88,-0.88],[0.88,-0.88],[0.88,0.88],[-0.88,0.88]],
+    dreieck:[[-1,-1.1],[1,-1.1],[0.9,0.3],[0,1.45],[-0.9,0.3]], mandel:arc(0,-0.48,0.88,0.88,Math.PI,2*Math.PI,10).concat([[0,1.62]]),
+    halbrund:[[-0.95,-1.1],[0.95,-1.1]].concat(arc(0,0.18,0.95,1.18,0,Math.PI,12)),
+    rechteck:[[-0.8,-1.4],[0.8,-1.4],[0.8,1.3],[-0.8,1.3]], gewoelbt:arc(0,-0.95,0.8,0.5,Math.PI,2*Math.PI,10).concat([[0.8,1.12],[0.62,1.32],[-0.62,1.32],[-0.8,1.12]]),
+    oval:circle(0,0,0.84,1.4,22), pavese:[[-0.62,-1.46],[0.62,-1.46],[0.84,-1.22],[0.86,1.3],[-0.86,1.3],[-0.84,-1.22]]
+  };
+  const TINCT={ rot:'#8c2a22', blau:'#2c4272', gruen:'#36582e', schwarz:'#242228', weiss:'#d8d0bc', gelb:'#c99d36', purpur:'#5c2c60' };
+  const RIM_W={ eisen:0.09, breit:0.2, nieten:0.12, leder:0.12, keiner:0 }, RAWHIDE='#a48660', SEAM='rgba(20,12,8,0.45)';
+  const area2=P=>P.reduce((a,p,i)=>{ const q=P[(i+1)%P.length]; return a+p[0]*q[1]-q[0]*p[1]; },0);
+  // a convex outline moved inward by d: each side along its normal, the corners where the moved sides meet
+  function inset(P,d){
+    const n=P.length, s=area2(P)>0?1:-1, L=P.map((p,i)=>{ const q=P[(i+1)%n], dx=q[0]-p[0], dy=q[1]-p[1], l=Math.hypot(dx,dy)||1; return [p[0]-dy/l*s*d,p[1]+dx/l*s*d,dx,dy]; });
+    return L.map((a,i)=>{ const b=L[(i+n-1)%n], den=b[2]*a[3]-b[3]*a[2]; if(Math.abs(den)<1e-9) return [a[0],a[1]];
+      const t=((a[0]-b[0])*a[3]-(a[1]-b[1])*a[2])/den; return [b[0]+b[2]*t,b[1]+b[3]*t]; });
+  }
+  // a shape cut to a convex outline (Sutherland and Hodgman: the shape may be hollow, the outline not)
+  function clip(S,C){
+    const s=area2(C)>0?1:-1; let out=S;
+    for(let i=0;i<C.length&&out.length;i++){ const p=C[i], q=C[(i+1)%C.length], side=v=>s*((q[0]-p[0])*(v[1]-p[1])-(q[1]-p[1])*(v[0]-p[0])), inp=out; out=[];
+      inp.forEach((a,j)=>{ const b=inp[(j+1)%inp.length], da=side(a), db=side(b); if(da>=0) out.push(a); if((da>=0)!==(db>=0)){ const t=da/(da-db); out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]); } }); }
+    return out;
+  }
+  const spanAt=(P,x)=>{ let y0=Infinity, y1=-Infinity; P.forEach((p,i)=>{ const q=P[(i+1)%P.length]; if((p[0]-x)*(q[0]-x)<=0&&p[0]!==q[0]){ const y=p[1]+(q[1]-p[1])*(x-p[0])/(q[0]-p[0]); y0=Math.min(y0,y); y1=Math.max(y1,y); } }); return y1>y0?[y0,y1]:null; };
+  const wideAt=(P,y)=>{ let x0=Infinity, x1=-Infinity; P.forEach((p,i)=>{ const q=P[(i+1)%P.length]; if((p[1]-y)*(q[1]-y)<=0&&p[1]!==q[1]){ const x=p[0]+(q[0]-p[0])*(y-p[1])/(q[1]-p[1]); x0=Math.min(x0,x); x1=Math.max(x1,x); } }); return x1>x0?[x0,x1]:null; };
+  // a point every step along a closed outline (half a step in), with the way the outline runs there
+  function along(P,step,fn){ let acc=step/2; P.forEach((a,i)=>{ const b=P[(i+1)%P.length], dx=b[0]-a[0], dy=b[1]-a[1], l=Math.hypot(dx,dy); if(!l) return;
+    while(acc<=l){ fn([a[0]+dx*acc/l,a[1]+dy*acc/l],[dx/l,dy/l]); acc+=step; } acc-=l; }); }
+  const strip=(a,b,w)=>{ const dx=b[0]-a[0], dy=b[1]-a[1], l=Math.hypot(dx,dy)||1, nx=-dy/l*w/2, ny=dx/l*w/2; return [[a[0]+nx,a[1]+ny],[b[0]+nx,b[1]+ny],[b[0]-nx,b[1]-ny],[a[0]-nx,a[1]-ny]]; };
+  // the signs, in a box of ±1: their shapes (hole: what shows the face through them)
+  const star=(n,ro,ri)=>Array.from({ length:2*n },(_,i)=>{ const a=-Math.PI/2+i*Math.PI/n, r=i%2?ri:ro; return [r*Math.cos(a),r*Math.sin(a)]; });
+  const lens=()=>{ const up=[], dn=[]; for(let i=0;i<=10;i++){ const x=-1+i/5; up.push([x,-0.55*(1-x*x)]); dn.push([-x,0.55*(1-x*x)]); } return up.concat(dn.slice(1,-1)); };
+  const SIGN={
+    sonne:[{ poly:star(12,1,0.62) }], stern:[{ poly:star(5,1,0.42) }],
+    mond:[{ poly:arc(0,-0.15,0.9,0.9,-0.53,Math.PI+0.53,14).concat(arc(0,-0.53,0.78,0.78,Math.PI+0.096,-0.096,12)) }],
+    schaedel:[{ poly:circle(0,-0.18,0.78,0.72,16) },{ poly:[[-0.42,0.3],[0.42,0.3],[0.34,0.88],[-0.34,0.88]] },{ poly:circle(-0.3,-0.12,0.2,0.22,10), hole:true },
+      { poly:circle(0.3,-0.12,0.2,0.22,10), hole:true },{ poly:[[0,0.18],[0.1,0.4],[-0.1,0.4]], hole:true }],
+    baum:[{ poly:[[-0.13,0.15],[0.13,0.15],[0.2,0.95],[-0.2,0.95]] },{ poly:circle(0,-0.32,0.68,0.6,16) }],
+    hammer:[{ poly:[[-0.1,-0.4],[0.1,-0.4],[0.12,0.95],[-0.12,0.95]] },{ poly:[[-0.62,-0.9],[0.62,-0.9],[0.62,-0.32],[-0.62,-0.32]] }],
+    auge:[{ poly:lens() },{ poly:circle(0,0,0.32,0.32,12), hole:true }],
+    hauer:[-1,1].map(s=>({ poly:[[s*0.62,0.9],[s*0.66,0.3],[s*0.52,-0.32],[s*0.22,-0.92],[s*0.32,-0.24],[s*0.36,0.32],[s*0.24,0.9]] })),
+    flamme:[{ poly:[[0,-1],[0.26,-0.46],[0.52,-0.62],[0.56,-0.06],[0.66,0.36],[0.46,0.8],[0,0.96],[-0.46,0.8],[-0.66,0.36],[-0.5,-0.14],[-0.38,-0.66],[-0.14,-0.24]] }]
+  };
+  function shield(fam,f){
+    const slots=SLOTS[fam]; if(!slots||!f||!f.cover) return null;
+    const outline=OUTLINE[f[slots[0]]]||OUTLINE.rund, rimW=RIM_W[f.rim]||0, field=rimW?inset(outline,rimW):outline, L=[];
+    const leather=f.wc||LEATHER.brown, back={ bemalt:TINCT[f.field]||TINCT.rot, holz:'@wood', leder:leather, blech:'@metal' }[f.cover]||'@wood';
+    const rimCol=f.rim==='leder'?RAWHIDE:(rimW?'@metal':null);
+    if(rimCol) L.push({ poly:outline, fill:rimCol, dz:0, sw:0.9 });       // the rim round the face, the field inside it
+    L.push({ poly:field, fill:back, dz:0.001, sw:rimCol?0.45:0.9 });
+    if(f.cover==='holz') (fam==='tower'?[-0.4,0,0.4]:(fam==='buckler'?[-0.36,0.36]:[-0.5,0,0.5])).forEach(x=>{ const s=spanAt(field,x); if(s) L.push({ line:[[x,s[0]+0.03],[x,s[1]-0.03]], w:0.035, col:SEAM, dz:0.0015 }); });       // its planks
+    else if(f.cover==='leder'){ const segs=[]; along(inset(field,0.07),0.15,(p,d)=>segs.push([[p[0]-d[0]*0.045,p[1]-d[1]*0.045],[p[0]+d[0]*0.045,p[1]+d[1]*0.045]])); L.push({ segs, w:0.03, col:lighten(leather,0.45), dz:0.0015 }); }       // stitched round its edge
+    else if(f.cover==='blech'){ const v=spanAt(field,0), h=wideAt(field,0), rv=[];       // four plates, riveted along their seams
+      if(v){ L.push({ line:[[0,v[0]],[0,v[1]]], w:0.03, col:SEAM, dz:0.0015 }); for(let y=v[0]+0.2;y<v[1]-0.1;y+=0.32) if(Math.abs(y)>0.3) rv.push([0.09,y]); }
+      if(h){ L.push({ line:[[h[0],0],[h[1],0]], w:0.03, col:SEAM, dz:0.0015 }); for(let x=h[0]+0.2;x<h[1]-0.1;x+=0.32) if(Math.abs(x)>0.3) rv.push([x,0.09]); }
+      rv.forEach(([x,y])=>L.push({ poly:circle(x,y,0.04,0.04,6), fill:'@metalDark', dz:0.0016, sw:0 })); }
+    else {       // painted: the division in the second colour, cut to the field
+      const T=TINCT[f.tincture]||TINCT.gelb, B=4, paint=pts=>{ const q=clip(pts,field); if(q.length>2) L.push({ poly:q, fill:T, dz:0.002, sw:0 }); };
+      switch(f.division){
+        case 'gespalten': paint([[0,-B],[B,-B],[B,B],[0,B]]); break;
+        case 'geteilt': paint([[-B,0],[B,0],[B,B],[-B,B]]); break;
+        case 'geviert': paint([[0,-B],[B,-B],[B,0],[0,0]]); paint([[-B,0],[0,0],[0,B],[-B,B]]); break;
+        case 'schraeg': paint([[-B,-B],[B,B],[-B,B]]); break;       // (from the upper left down to the right)
+        case 'sparren': paint([[-2,1.95],[0,-0.55],[2,1.95],[2,2.5],[0,0],[-2,2.5]]); break;
+        case 'kreuz': paint(strip([0,-B],[0,B],0.34)); paint(strip([-B,0],[B,0],0.34)); break;
+        case 'schraegkreuz': paint(strip([-B,-B],[B,B],0.32)); paint(strip([B,-B],[-B,B],0.32)); break;
+        case 'balken': paint(strip([-B,0],[B,0],0.5)); break;
+        case 'pfahl': paint(strip([0,-B],[0,B],0.52)); break;
+        case 'bord': L.push({ poly:field, fill:T, dz:0.0018, sw:0 },{ poly:inset(field,0.18), fill:back, dz:0.0019, sw:0 }); break;
+      }
+    }
+    if(f.tshape==='pavese'){ const s=spanAt(field,0); if(s) L.push({ line:[[0.06,s[0]+0.05],[0.06,s[1]-0.05]], w:0.1, col:'rgba(0,0,0,0.3)', dz:0.003 },{ line:[[-0.05,s[0]+0.05],[-0.05,s[1]-0.05]], w:0.06, col:'rgba(255,255,255,0.22)', dz:0.003 }); }       // the pavise's ridge
+    if(f.rim==='nieten') along(inset(outline,rimW/2),0.3,p=>L.push({ poly:circle(p[0],p[1],0.045,0.045,8), fill:'rgba(255,255,255,0.45)', dz:0.0035, sw:0 }));       // the studs round it
+    else if(f.rim==='leder'){ const segs=[]; along(inset(outline,rimW/2),0.16,(p,d)=>segs.push([[p[0]+d[1]*0.045,p[1]-d[0]*0.045],[p[0]-d[1]*0.045,p[1]+d[0]*0.045]])); L.push({ segs, w:0.025, col:'#5a4630', dz:0.0035 }); }       // the rawhide lashed on
+    const sg=SIGN[f.sign]; if(sg){       // the sign: in the middle, or above the boss; in the second colour on one colour, else in a third (on bare wood and leather the metal, on metal the colour)
+      const boss=f.boss!=='keiner', P=boss?[0,fam==='tower'?-0.84:-0.66]:[0,fam==='kite'?-0.16:0], k=boss?(fam==='tower'?0.34:0.3):0.56;
+      const metal=METALS.includes(f.field)?f.field:f.tincture, colour=COLOURS.includes(f.field)?f.field:f.tincture;
+      const c=TINCT[f.cover==='bemalt'?(['einfarbig','bord'].includes(f.division)?f.tincture:['schwarz','weiss','gelb'].find(t=>t!==f.field&&t!==f.tincture)):(f.cover==='blech'?colour:metal)]||TINCT.gelb;
+      sg.forEach(l=>L.push({ poly:l.poly.map(([x,y])=>[P[0]+x*k,P[1]+y*k]), fill:l.hole?back:c, dz:l.hole?0.0042:0.004, sw:l.hole?0:0.4 })); }
+    return { outline, edge:f.rim==='leder'?'#6e5a40':(rimW?'@metalDark':'#2e2118'), boss:f.boss, layers:L };
+  }
+  return { OPTS, SLOTS, SLOT_NAME, STYLES, STYLE_ORDER, STYLE_OF_RACE, HEAD_BOUND, FAMILY_BOUND, styleOf, roll, text, nameOf, shapes, layout, shield, TINCT };
 })();

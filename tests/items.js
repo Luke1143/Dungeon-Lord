@@ -6,7 +6,9 @@
 // separate art (the armour's pixel rows) is gone. A weapon's forms (docs/design.md, "Formen und Machart"): rolled from the piece's own seed, never
 // from the game's stream, weighed by the make of whoever forged it, a head's own shape kept; the figure holds the forms its picture shows; every form
 // of every slot draws, differently from the others; a dropped piece keeps its make and forms, the horde's, a smith's and a hero's get theirs (a
-// hero's pieces their own seed, from the hero's number); the inspector names them, in English too.
+// hero's pieces their own seed, from the hero's number); the inspector names them, in English too. A shield's forms the same way (its outline, boss,
+// rim, cover, painting and sign): the rule of the heralds kept (a colour on a metal, a metal on a colour), weighed by the make, a buckler's boss kept,
+// on the figure as in the picture, every form drawn and different from the others, named in both languages, kept on the floor.
 // Usage: NODE_PATH=$(npm root -g) node tests/items.js
 const { open, buildScene, finish }=require('./lib');
 (async()=>{
@@ -26,7 +28,9 @@ const { open, buildScene, finish }=require('./lib');
     const tiers=GEAR_TIERS.map(t=>t.id);
     if(typeof ARMOR_ICON_ROWS!=='undefined'||typeof ARMOR_ICON_PAL!=='undefined') out.push('the armour\'s old pixel rows are still there');
     for(const id of Object.keys(ITEMS)){ const d=ITEMS[id]; if(!['weapon','shield','armor'].includes(d.type)) continue;
-      const inst={ id, q:1, s:1009 }, L=gearLookOf(inst), e=equipLook({ kind:'ork', inventory:[inst] }), ic=itemIconCanvas(inst,40);
+      const inst={ id, q:1, s:1009 }, L=gearLookOf(inst), e=equipLook({ kind:'ork', inventory:[inst] });
+      if(d.type==='shield') inst.pf={ cover:'holz', rim:'eisen', boss:'kuppel' };       // (a shield whose wood and metal show: its forms chosen; a painted one below)
+      const ic=itemIconCanvas(inst,40);
       if(!ic){ out.push(id+': no picture'); continue; }
       const ci=colours(ic); if(ci.size<3) out.push(id+': an empty picture');
       // the figure's look and the picture's are one: the same material
@@ -43,6 +47,9 @@ const { open, buildScene, finish }=require('./lib');
         // from behind (the first person): its straps or its grip, which the front does not show
         const strap=norm(Rig3D.SHIELD_STRAP), cb=colours(itemIconCanvas(inst,64,'back')), cf2=colours(itemIconCanvas(inst,64));
         if(!has(cb,strap)) out.push(id+': from behind no straps ('+strap+')'); if(has(cf2,strap)) out.push(id+': the straps show from the front');
+        // painted: its colour in the picture and on the figure
+        const painted=Object.assign({},inst,{ pf:{ cover:'bemalt', field:'blau', division:'einfarbig', boss:'keiner' } }), blue=norm(GearForms.TINCT.blau);
+        if(!has(colours(itemIconCanvas(painted,40)),blue)) out.push(id+': the painted picture lacks its colour '+blue); if(!has(colours(figure(painted,-Math.PI/4)),blue)) out.push(id+': the painted figure lacks its colour '+blue);
       } else if(L.sprite!=='bogen'){       // a weapon: the colour most of its head is painted in, on the figure too
         const line=norm(SvgRig.plan({ kind:'human' }).pal.line), plain=[...ci.entries()].filter(([c])=>!near(c,line)).sort((a,b)=>b[1]-a[1]), cf=colours(figure(inst,Math.PI/4));
         if(plain.length&&!plain.slice(0,3).some(([c])=>has(cf,c))) out.push(id+': none of the picture\'s main colours ('+plain.slice(0,3).map(x=>x[0]).join(' ')+') on the figure');
@@ -141,6 +148,51 @@ const { open, buildScene, finish }=require('./lib');
     const miss=[...I18N_MISSES].slice(miss0); if(miss.length) out.add('missing translations: '+miss.slice(0,6).join(' | '));
     return [...out].slice(0,12);
   }));
+  // 5. a shield's forms (docs/design.md, "Formen und Machart"): its outline, boss, rim, cover, painting and sign, rolled and drawn the same way
+  fails.push(...await p.evaluate(()=>{
+    const out=new Set(), G=GearForms, sig=x=>JSON.stringify(x), rng0=sig(state.rng), miss0=I18N_MISSES.size, METAL=['gelb','weiss'];
+    const colourCount=cv=>{ const a=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data, n=new Set(); for(let i=0;i<a.length;i+=4) if(a[i+3]===255) n.add(a[i]<<16|a[i+1]<<8|a[i+2]); return n.size; };
+    const fams=Object.keys(SHIELD_FAMILIES); if(fams.some(f=>!G.SLOTS[f])) out.add('a shield without forms: '+fams.filter(f=>!G.SLOTS[f]).join(', '));
+    // a. one seed, one look; forty seeds, many looks
+    fams.forEach(fam=>{ const seen=new Set(); for(let s=1;s<=40;s++) seen.add(sig(gearLookOf({ id:fam+'_plain', q:1, s }).forms));
+      if(seen.size<30) out.add(fam+': forty seeds, only '+seen.size+' looks');
+      if(sig(gearLookOf({ id:fam+'_plain', q:1, s:7 }).forms)!==sig(gearLookOf({ id:fam+'_plain', q:1, s:7 }).forms)) out.add(fam+': one seed, two looks'); });
+    // b. the rule of the heralds, whatever the make: a colour on a metal, a metal on a colour
+    let broke=0; G.STYLE_ORDER.forEach(mk=>{ for(let s=1;s<=60;s++){ const f=G.roll('kite',s,mk); if(METAL.includes(f.field)===METAL.includes(f.tincture)) broke++; } });
+    if(broke) out.add(broke+' paintings break the rule of the heralds');
+    // c. the make weighs the forms: a dwarf's shields metal-clad more often than a man's, an elf's green, the skull the crypt's; a buckler keeps its boss
+    // (held by the grip behind it) and has no sign
+    const count=(mk,slot,ids)=>{ let n=0; for(let s=1;s<=300;s++) if(ids.includes(G.roll('kite',s,mk)[slot])) n++; return n; };
+    if(!(count('dwarf','cover',['blech'])>3*count('human','cover',['blech']))) out.add('a dwarf\'s shields are no more often metal-clad than a man\'s');
+    if(!(count('elf','field',['gruen'])>3*count('human','field',['gruen']))) out.add('an elf\'s shields are no more often green than a man\'s');
+    if(count('skeleton','sign',['schaedel'])<40||count('human','sign',['schaedel'])>0) out.add('the skull is not the crypt\'s sign');
+    G.STYLE_ORDER.forEach(mk=>{ for(let s=1;s<=40;s++){ const f=G.roll('buckler',s,mk); if(f.boss==='keiner'||f.sign!=='keines') out.add('a buckler ('+G.STYLES[mk].n+') without its boss or with a sign'); } });
+    // d. the figure carries the forms its picture shows, the chosen ones before the rolled; and they change how its shield looks
+    const inst={ id:'kite_fine', q:1, s:4711, mk:'dwarf', pf:{ kshape:'mandel', cover:'bemalt', division:'geviert', field:'rot', tincture:'gelb' } }, L=gearLookOf(inst);
+    const e=equipLook({ kind:'dwarf', inventory:[Object.assign({ pin:1 },inst)] });
+    if(!L.forms||L.forms.kshape!=='mandel'||L.forms.division!=='geviert'||L.forms.style!=='dwarf') out.add('the chosen forms are not the shield\'s: '+sig(L.forms));
+    if(!e||sig(e.sforms)!==sig(L.forms)) out.add('the figure carries other forms than the picture shows');
+    const fig=pf=>{ const c={ kind:'knight', id:7, level:1, inventory:[{ id:'tower_epic', q:1, s:5, pin:1, pf }], faceYaw:0, state:'idle', _moveAt:0 };
+      return SvgFigures.canvasFor(c,0,false,equipLook(c),'front',0,null).toDataURL(); };
+    if(fig({ cover:'bemalt', field:'rot', division:'einfarbig' })===fig({ cover:'bemalt', field:'blau', division:'einfarbig' })) out.add('the figure\'s shield looks the same whatever its colour');
+    // e. every form of every slot draws, and differently from the others of its slot (where its slot shows: a painting on a painted face, its second
+    // colour on a divided one, a sign where no boss stands), in the picture of the world (64 px)
+    const shows={ division:{ cover:'bemalt', field:'rot', tincture:'gelb' }, field:{ cover:'bemalt', division:'gespalten', tincture:'gelb' }, tincture:{ cover:'bemalt', division:'gespalten', field:'rot' },
+      sign:{ boss:'keiner', cover:'holz' }, boss:{ cover:'holz' }, rim:{ cover:'holz' }, cover:{ field:'rot', division:'einfarbig' } };
+    fams.forEach(fam=>G.SLOTS[fam].forEach(slot=>{ const pics=new Map();
+      G.OPTS[slot].forEach(([id])=>{ const cv=itemIconCanvas({ id:fam+'_fine', q:1, s:11, pf:Object.assign({},shows[slot],{ [slot]:id }) },64);
+        if(!cv||colourCount(cv)<3){ out.add(fam+' '+slot+' '+id+': no picture'); return; }
+        const url=cv.toDataURL(); if(pics.has(url)) out.add(fam+' '+slot+': '+id+' looks like '+pics.get(url)); else pics.set(url,id); }); }));
+    if(sig(state.rng)!==rng0) out.add('the shields\' forms drew from the game\'s random stream');
+    // f. a dropped shield keeps its make and forms
+    const back=looseInst(looseOf(Object.assign({},inst),0,0)); if(back.mk!=='dwarf'||!back.pf||back.pf.kshape!=='mandel') out.add('a dropped shield lost its make or forms: '+sig(back));
+    // g. the inspector names the make and the forms, in English too
+    const text=itemDescription(inst); if(!text.includes('Zwergenwerk: Mandelschild')||!text.includes('geviert in Rot und Gelb')) out.add('the inspector does not name the shield\'s make and forms: '+text.split('\n').pop());
+    G.STYLE_ORDER.forEach(mk=>fams.forEach(fam=>{ for(let s=1;s<=12;s++) Tr(itemDescription({ id:fam+'_fine', q:1, s, mk })); }));
+    G.OPTS.division.forEach(([id])=>Tr(G.text('kite',Object.assign(G.roll('kite',3,'human'),{ cover:'bemalt', division:id, sign:'mond' }))));
+    const miss=[...I18N_MISSES].slice(miss0); if(miss.length) out.add('missing translations: '+miss.slice(0,6).join(' | '));
+    return [...out].slice(0,12);
+  }));
   await browser.close();
-  finish('items (every piece of gear looks the same in the inventory, on a figure, in the world in 2D and 3D, and in the first person\'s hand; a weapon\'s forms and make)',errs,fails.join('; '));
+  finish('items (every piece of gear looks the same in the inventory, on a figure, in the world in 2D and 3D, and in the first person\'s hand; the forms and make of a weapon and a shield)',errs,fails.join('; '));
 })();

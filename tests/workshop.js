@@ -1,7 +1,7 @@
 // The figure workshop's items (item-workshop.js, potion-look.js; docs/design.md, "Die Figuren-Werkstatt"): its page opens beside the creatures' from the
 // main menu; every kind of object draws, through the game's own code: weapons of every family and quality (parts chosen by hand go into the piece as a
 // smith's choice, partsOf gives them back; "as rolled" and a new seed return to the seed's; a make and forms chosen by hand are the piece's, and
-// "as rolled" takes them back), shields, armour with every helmet form (found in the piece's seed), every potion in every pixel height, every
+// "as rolled" takes them back), shields (their make and forms the same way), armour with every helmet form (found in the piece's seed), every potion in every pixel height, every
 // prop; a carried potion's light flickers while its wearer moves, a jolt stirs it at once, and it calms when the wearer stands; opened during a
 // level it changes nothing of the game (its random stream, its ticks); no missing translation.
 // Usage: NODE_PATH=$(npm root -g) node tests/workshop.js
@@ -65,6 +65,13 @@ const { open, finish }=require('./lib');
     type('shield'); act('on','shield'); await frames(1);
     for(const fam of Object.keys(SHIELD_FAMILIES)){ choose('iw_shield_fam',fam); choose('iw_shield_tier',3); await frames(2);
       if(!(W.drawn.big>0)) out.push('shield '+fam+' drew nothing'); if(!(W.drawn.fig>0)) out.push('shield '+fam+': no wearer drawn'); if(icons()<5) out.push('shield '+fam+': not every icon size'); }
+    // its make and forms, chosen by hand (into pf, gear-forms.js), and back to the rolled ones
+    choose('iw_shield_fam','kite'); choose('iw_shield_mk','undead'); choose('iw_shield_f_kshape','mandel'); choose('iw_shield_f_cover','bemalt'); choose('iw_shield_f_division','schraegkreuz'); await frames(2);
+    { const f=gearLookOf({ id:st.shield.fam+'_'+st.shield.tier, q:st.shield.q, s:st.shield.s, mk:st.shield.mk, pf:st.shield.pf }).forms;
+      if(st.shield.mk!=='undead'||!f||f.style!=='undead'||f.kshape!=='mandel'||f.cover!=='bemalt'||f.division!=='schraegkreuz') out.push('the chosen make and forms are not the shield\'s: '+JSON.stringify(f));
+      if(!(W.drawn.big>0)) out.push('the shield of chosen forms drew nothing'); }
+    act('rolled','shield'); await frames(1);
+    if(st.shield.pf) out.push('"as rolled" kept the shield\'s chosen forms');
     // armour: every kind and every helmet form, the form found in the piece's seed
     type('armor'); await frames(1);
     for(const fam of Object.keys(ARMOR_FAMILIES)){ choose('iw_armor_fam',fam);

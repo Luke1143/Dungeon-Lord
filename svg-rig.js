@@ -1898,17 +1898,39 @@ const Rig3D=(()=>{
   // ---- the fantasy skeleton in space, from the body plan of the 2D rig (the human's measures) ----
   // the shield: a plate of wood with its thickness (the metal round its edge, seen from the side), in front a boss of metal or a skull painted on it (o.emblem:
   // a kind's own shield), behind the straps the hand holds; c its middle, n where its face looks, r its size; the colours by their keys (o.wood, o.metal,
-  // o.metalDark). A shield of the game (G.shieldMat) has its own: the wood and the metal of its make, the same on every figure and in its picture (item)
+  // o.metalDark). A shield of the game (G.shieldMat) has its own: the wood and the metal of its make, the same on every figure and in its picture (item),
+  // and its forms (o.forms, gear-forms.js: its outline, boss, rim, cover, painting and sign; docs/design.md, "Formen und Machart")
   const SHIELD_UNIT={ tower:[[-0.8,-1.4],[0.8,-1.4],[0.8,1.3],[-0.8,1.3]], kite:[[-1,-1.1],[1,-1.1],[0.9,0.3],[0,1.45],[-0.9,0.3]], buckler:Array.from({ length:20 },(_,i)=>{ const a=i/20*Math.PI*2; return [Math.cos(a),Math.sin(a)]; }) };
   const SHIELD_R={ tower:0.62, kite:0.58, buckler:0.45 }, ITEM_SHIELD={ wood:'shieldWood', metal:'shieldMetal', metalDark:'shieldMetalDark' }, SHIELD_STRAP='#8c5434';       // (its size: a part of the shoulders' breadth)
   function shield3d(F,fam,c,n,r,u,o){
-    const unit=SHIELD_UNIT[fam]||SHIELD_UNIT.buckler, t1=norm(cross([0,1,0],n)), t2=[0,1,0], at=off=>unit.map(([x,y])=>add(add(c,mulv(n,off)),add(mulv(t1,x*r),mulv(t2,y*r))));
+    const sf=o.forms&&typeof GearForms!=='undefined'?GearForms.shield(fam,o.forms):null, col=k=>k&&k[0]==='@'?o[k.slice(1)]:k;       // (its forms' colours: a CSS colour or its own, '@wood' ...)
+    const unit=sf?sf.outline:(SHIELD_UNIT[fam]||SHIELD_UNIT.buckler), t1=norm(cross([0,1,0],n)), t2=[0,1,0], at=off=>unit.map(([x,y])=>add(add(c,mulv(n,off)),add(mulv(t1,x*r),mulv(t2,y*r))));
     const front=F.faces(n)>0, d0=F.P(c)[2], fa=at(0).map(F.P), ba=at(-0.9*u).map(F.P);
-    F.put(hull(fa.concat(ba)),d0-0.02,o.metalDark,{ sw:0.9 });       // the rim: what lies between the two faces (its thickness, seen from the side)
+    F.put(hull(fa.concat(ba)),d0-0.02,sf?col(sf.edge):o.metalDark,{ sw:0.9 });       // the rim: what lies between the two faces (its thickness, seen from the side)
+    if(sf&&front){ shieldFace(F,sf,c,t1,t2,r,d0,col); const sh=shadeOf(fa); if(sh) F.items.push({ d:sh, dep:d0+0.009, fill:'rgba(0,0,0,0.2)', sw:0 }); shieldBoss(F,sf.boss,fam,c,n,t1,t2,r,o); return; }
     F.put(front?fa:ba,d0,o.wood,{ shade:true, sw:0.9 });       // the face that is turned to us
     if(front&&o.emblem&&fam!=='buckler'){ const ec=add(c,mulv(t2,-0.35*r)); F.patch(add(ec,mulv(n,0.05)),n,0.3*r,0.32*r,'bone',{ bias:0.03 }); [-1,1].forEach(e=>F.patch(add(add(ec,mulv(t1,e*0.13*r)),mulv(n,0.1)),n,0.09*r,0.1*r,'socket',{ bias:0.04 })); }
     else if(front) F.patch(add(c,mulv(n,0.1)),n,0.3*r,0.3*r,o.metal,{ bias:0.03 });
     else shieldBack(F,unit,fam,c,n,t1,t2,r,u,o,d0);
+  }
+  // the face of a shield in its forms: what GearForms.shield lays on it, in the face's plane (x along t1, y along t2, both times r), a little over it each
+  function shieldFace(F,sf,c,t1,t2,r,d0,col){
+    const S=([x,y])=>{ const q=F.P(add(c,add(mulv(t1,x*r),mulv(t2,y*r)))); return q[0].toFixed(2)+' '+q[1].toFixed(2); }, pth=pts=>'M'+pts.map(S).join(' L');
+    sf.layers.forEach(l=>{
+      if(l.poly) F.items.push({ d:pth(l.poly)+'z', dep:d0+l.dz, fill:col(l.fill), sw:l.sw===undefined?0.5:l.sw, stroke:'line' });
+      else if(l.line) F.items.push({ d:pth(l.line), dep:d0+l.dz, fill:null, sw:l.w*r, stroke:col(l.col) });
+      else if(l.segs) F.items.push({ d:l.segs.map(pth).join(' '), dep:d0+l.dz, fill:null, sw:l.w*r, stroke:col(l.col) }); });
+  }
+  // the boss in space, out of the face: a dome (with its gleam), a cone, a spike (seen head-on: its point), a flat plate; none
+  function shieldBoss(F,kind,fam,c,n,t1,t2,r,o){
+    if(!kind||kind==='keiner') return;
+    const R=(fam==='buckler'?0.34:0.3)*r, cc=add(c,mulv(n,0.1));
+    if(kind==='flach'){ F.patch(cc,n,R*1.12,R*1.12,o.metalDark,{ bias:0.03 }); F.patch(add(cc,mulv(n,0.02)),n,R*0.86,R*0.86,o.metal,{ bias:0.031 }); return; }
+    F.patch(cc,n,R,R,o.metal,{ bias:0.03 });
+    if(kind==='kuppel'){ F.patch(add(add(cc,mulv(t1,-0.32*R)),mulv(t2,-0.32*R)),n,R*0.34,R*0.28,'rgba(255,255,255,0.35)',{ bias:0.032, sw:0 }); return; }
+    const tip=add(cc,mulv(n,(kind==='dorn'?0.85:0.42)*r)), pa=F.P(cc), pb=F.P(tip);
+    if(Math.hypot(pb[0]-pa[0],pb[1]-pa[1])>0.15*R) F.tube(cc,tip,(kind==='dorn'?0.42:0.8)*R,(kind==='dorn'?0.2:0.45)*R,0.04*R,o.metal,{ bias:0.04 });
+    else F.patch(add(cc,mulv(n,0.05)),n,R*0.3,R*0.3,o.metalDark,{ bias:0.035 });
   }
   // a shield from behind (user, December 2026: in the first person it had no back): the seams of its planks; a strapped shield (tower, kite) the battens across
   // and the two straps the arm goes through, riveted; a buckler the hollow of its boss with the grip across it. Drawn just over the back's face (d0), under
@@ -2056,7 +2078,7 @@ const Rig3D=(()=>{
     if(dual){ const q=F.P(hands.L.at), swL=strikeHand==='L'?sw:0, base=(-(Math.sin((st.t||0)*1.3+1)*3)-roar*48-swL*(swL>0?40:55))*Math.PI/180, out=Math.max(-1,Math.min(1,(q[0]-F.P([0,topY,0])[0])/(wSh*0.8)));
       const a2=(facesLeft?base:-base)+(swL||roar?0.4:1)*16*out*Math.PI/180;
       if(vL) vecWeapon(F,vL.wp,vL.fam,q,a2,PIX,!facesLeft,q[2]+0.05,vL.mat,vL.forms); else flatShapes(F,pl.weapons[G.weapon2],q,pl.grip[G.weapon2]||[24,-16],a2,wk,!facesLeft,q[2]+0.05); }       // the second weapon in the off hand, mirrored
-    if(G.shield&&!W2&&!BOW&&!dual){ const n=norm([0.75,0,0.66]); shield3d(F,G.shield,add(hands.L.at,mulv(n,0.9*u)),n,wSh*(SHIELD_R[G.shield]||SHIELD_R.buckler)*(K.shieldK||1),u,G.shieldMat?ITEM_SHIELD:{ wood:'wood', metal:'iron', metalDark:'ironDark', emblem:K.emblem }); }       // (a shield of the game in its own colours, whoever carries it)
+    if(G.shield&&!W2&&!BOW&&!dual){ const n=norm([0.75,0,0.66]); shield3d(F,G.shield,add(hands.L.at,mulv(n,0.9*u)),n,wSh*(SHIELD_R[G.shield]||SHIELD_R.buckler)*(K.shieldK||1),u,G.shieldMat?Object.assign({ forms:G.shieldForms },ITEM_SHIELD):{ wood:'wood', metal:'iron', metalDark:'ironDark', emblem:K.emblem }); }       // (a shield of the game in its own colours, whoever carries it)
     // the shadow on the floor
      F.items.push({ d:path(Array.from({ length:20 },(_,i)=>{ const a=i/20*Math.PI*2; const k=K.hover?0.6:1, p=F.P([Math.cos(a)*6*u*k,0,Math.sin(a)*5*u*k]); return [p[0],p[1]]; })), dep:-1e9, fill:'shadowC', sw:0 });       // (smaller under a floating one)
   }
@@ -2130,7 +2152,7 @@ const Rig3D=(()=>{
       if(it.band){ g.strokeStyle=pal.line; g.lineWidth=it.bw+1.5; g.stroke(p); g.strokeStyle=pal[it.band]||it.band; g.lineWidth=it.bw; g.stroke(p); return; }
       if(it.fill){ g.fillStyle=pal[it.fill]||it.fill; g.fill(p); }
       if(it.shade){ g.fillStyle=pal.boneShade||'rgba(0,0,0,0.25)'; g.fill(new Path2D(it.shade)); }
-      if(it.sw){ g.strokeStyle=pal[it.stroke]||(it.stroke&&it.stroke[0]==='#'?it.stroke:pal.line); g.lineWidth=it.sw; g.stroke(p); } });       // (a stroke a palette's key or a colour of its own)
+      if(it.sw){ g.strokeStyle=pal[it.stroke]||(it.stroke&&(it.stroke[0]==='#'||it.stroke.startsWith('rgb'))?it.stroke:pal.line); g.lineWidth=it.sw; g.stroke(p); } });       // (a stroke a palette's key or a colour of its own)
     g.restore();
   }
   function canvas(g,pl,st,yaw,pitch,k,ox,oy){
@@ -2156,7 +2178,7 @@ const Rig3D=(()=>{
     }
     if(spec.type==='shield'){
       const pl=man(JSON.stringify({ shield:spec.family, shieldMat:spec.mat||'eisen' })), F=frame(0,0.18), n=norm([0.38,0,o.back?-1:1]);       // (from behind its edge shows on the other side)
-      shield3d(F,spec.family,[0,0,0],n,10*(SHIELD_R[spec.family]||SHIELD_R.buckler),1,ITEM_SHIELD); return { items:F.items, pal:pl.pal };
+      shield3d(F,spec.family,[0,0,0],n,10*(SHIELD_R[spec.family]||SHIELD_R.buckler),1,Object.assign({ forms:spec.forms },ITEM_SHIELD)); return { items:F.items, pal:pl.pal };
     }
     if(spec.type==='armor'){
       const w=spec.weight||1, pl=man(JSON.stringify({ helmet:true, chest:true, pauldrons:w>=3, mat:spec.mat||'eisen', helmStyle:spec.helmStyle||'plain', hands:true, arms:true, cloth:false, weapon:'none' }));
