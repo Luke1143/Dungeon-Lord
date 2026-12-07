@@ -108,7 +108,7 @@ function createHorde(kind,x,y){
   const c=applySpecies({ id:creatureIdCounter++, x, y, ...needsBody(), state:(SPECIES[kind].category==='undead')?'wandering':'seekingLair', ...wageBody(),
     name:names[randInt(0,names.length-1)] }, kind);
   if(SPECIES[kind].category==='undead' || BEAST_KINDS.has(kind)){ delete c.happiness; }
-  const sg=HORDE_START_GEAR[kind]; if(sg) c.inventory=sg.map(id=>({ id, q:+(0.92+rand()*0.12).toFixed(3), s:Math.floor(rand()*1e9) }));
+  const sg=HORDE_START_GEAR[kind], mk=raceOf(c); if(sg) c.inventory=sg.map(id=>Object.assign({ id, q:+(0.92+rand()*0.12).toFixed(3), s:Math.floor(rand()*1e9) },mk?{ mk }:{}));       // (made by its own kind: gear-forms.js)
   return c;
 }
 // The one maker for a creature of any kind (not an imp at work: createImp; nor a boss: createBoss): the dungeon's own kinds with their bodies,

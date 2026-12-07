@@ -1871,10 +1871,18 @@ const Rig3D=(()=>{
     return loops;
   }
   const chaikin=(L,r)=>{ const o=[]; L.forEach((p,i)=>{ const q=L[(i+1)%L.length]; o.push([p[0]+(q[0]-p[0])*r,p[1]+(q[1]-p[1])*r],[p[0]+(q[0]-p[0])*(1-r),p[1]+(q[1]-p[1])*(1-r)]); }); return o; };
-  function vecWeapon(F,wp,fam,at,rot,k,flip,dep,mat){
+  function vecWeapon(F,wp,fam,at,rot,k,flip,dep,mat,forms){
     const c=Math.cos(rot), s=Math.sin(rot), M=WEAPON_METAL[mat]||WEAPON_METAL.eisen, sq=x=>1.5+(x-1.5)*0.8;       // (the head a little narrower than its pixels)
     const T=([x,y])=>{ let X=(x-wp.grip[0]-0.5)*k, Y=(y-wp.grip[1]-0.5)*k; if(flip) X=-X; return [at[0]+X*c-Y*s, at[1]+X*s+Y*c]; };
     const d=L=>'M'+L.map(p=>{ const q=T(p); return q[0].toFixed(2)+' '+q[1].toFixed(2); }).join(' L')+'z';
+    // its forms (gear-forms.js: the blade's profile, the guard, the grip's wrap, the pommel, an axe's bit, ...), drawn in its pixels' measures
+    const sh=forms&&typeof GearForms!=='undefined'?GearForms.shapes(fam,wp,forms,M):null;
+    if(sh){ const open=L=>'M'+L.map(p=>{ const q=T(p); return q[0].toFixed(2)+' '+q[1].toFixed(2); }).join(' L');
+      sh.forEach(q=>{ const dz=dep+(q.dz||0);
+        if(q.poly) F.items.push({ d:d(q.poly)+(q.hole?' '+d(q.hole):''), dep:dz, fill:q.fill, sw:0.3*k+0.4, stroke:'line' });
+        else if(q.band) F.items.push({ d:open(q.band), dep:dz, fill:null, sw:q.w*k+1.5, stroke:'line', band:q.fill, bw:q.w*k });
+        else if(q.line) F.items.push({ d:open(q.line), dep:dz, fill:null, sw:q.w*k, stroke:q.col }); });
+      return; }
     const sets={}; wp.px.forEach(([x,y,ch])=>{ const g=ch==='V'?'head':(ch==='v'?'guard':(ch==='Q'||ch==='q'?ch:'shaft')); (sets[g]=sets[g]||{ cells:new Set(), ch }).cells.add(x+','+y); });
     if(sets.shaft){ const ys=[...sets.shaft.cells].map(q=>+q.split(',')[1]), y0=Math.min(...ys), y1=Math.max(...ys)+1, a=T([1.5,y0]), b=T([1.5,y1]);
       F.items.push({ d:`M${a[0].toFixed(2)} ${a[1].toFixed(2)} L${b[0].toFixed(2)} ${b[1].toFixed(2)}`, dep:dep-0.002, fill:null, sw:0.42*k+1.2, stroke:'line', band:SHAFT_COL[sets.shaft.ch]||SHAFT_COL.j, bw:0.42*k }); }
@@ -2003,9 +2011,9 @@ const Rig3D=(()=>{
     const W2=G.weapon==='spear'||G.weapon==='hammer'||G.weapon==='staff', BOW=G.weapon==='bow', dual=!!(G.weapon2&&G.weapon2!=='none'&&pl.weapons[G.weapon2]&&!W2&&!BOW);
     const strikeHand=dual&&st.hand==='L'?'L':'R', wk=K.weaponK||1, facesLeft=F.P([0,0,1])[0]<-0.01, scr=(dx,dy)=>add(mulv(F.right,dx),[0,dy/Math.max(0.3,F.cp),0]);
     let wR=null;       // the right hand's weapon: where it is on the screen, its angle
-    const PIX=4.2*wk/1.3, vecOf=(wid,sprite,parts)=>{ const fam=sprite||VEC_FAM[wid]; if(!fam) return null; const P=parts||(fam!=='hacke'?{ head:0, len:1, shaft:'wood', pommel:0, mat:'eisen' }:null), wp=weaponVec(fam,P);       // every weapon from its parts (a plain one from the typical parts)
-      if(!wp) return null; const sy=wp.px.filter(q=>q[2]==='j'||q[2]==='b'||q[2]==='i').map(q=>q[1]); return { wp, fam, mat:(P&&P.mat)||'eisen', below:sy.length?Math.max(0,Math.max(...sy)+0.5-wp.grip[1])*0.75:2 }; };
-    const vR=!BOW&&G.weapon&&G.weapon!=='none'?vecOf(G.weapon,G.wsprite,G.wparts):null, vL=dual?vecOf(G.weapon2,G.wsprite2,G.wparts2):null;
+    const PIX=4.2*wk/1.3, vecOf=(wid,sprite,parts,forms)=>{ const fam=sprite||VEC_FAM[wid]; if(!fam) return null; const P=parts||(fam!=='hacke'?{ head:0, len:1, shaft:'wood', pommel:0, mat:'eisen' }:null), wp=weaponVec(fam,P);       // every weapon from its parts (a plain one from the typical parts) and its forms (a piece of the game's)
+      if(!wp) return null; const sy=wp.px.filter(q=>q[2]==='j'||q[2]==='b'||q[2]==='i').map(q=>q[1]); return { wp, fam, mat:(P&&P.mat)||'eisen', forms:forms||null, below:sy.length?Math.max(0,Math.max(...sy)+0.5-wp.grip[1])*0.75:2 }; };
+    const vR=!BOW&&G.weapon&&G.weapon!=='none'?vecOf(G.weapon,G.wsprite,G.wparts,G.wforms):null, vL=dual?vecOf(G.weapon2,G.wsprite2,G.wparts2,G.wforms2):null;
     // the arms: the shoulder fixed, the hand where it would be (hanging, or bent forward when it holds something), the elbow solved back and out
     const hands={};
     [-1,1].forEach(s=>{ const side=s<0?'R':'L', Sh=by([s*wSh*0.86,topY+0.9*u,-0.3*u]), holds=side==='R'?(G.weapon&&G.weapon!=='none'):(!!G.shield||dual||W2||BOW);
@@ -2041,13 +2049,13 @@ const Rig3D=(()=>{
     if(K.horns3d&&!G.helmet) horns3d(F,{ K, X, Yh, Z, h, hc });
     const ar0=F.items.length; armour(F,{ A, K, G, u, h, Y0, by, sk, X, Yh, Z, hc, wC, zS, zF, legs, hands, roar }); tagFrom(F,ar0,'armour');
     // the weapon (flat at the right hand; its edge turns with the figure), the shield (a plate with its thickness on the left arm)
-    if(wR){ if(vR) vecWeapon(F,vR.wp,vR.fam,wR.q,wR.ang,PIX,wR.flip,wR.q[2]+0.05,vR.mat); else flatShapes(F,pl.weapons[G.weapon],wR.q,pl.grip[G.weapon]||[24,-16],wR.ang,wk,wR.flip,wR.q[2]+0.05);       // facing left the weapon is drawn the other way round
+    if(wR){ if(vR) vecWeapon(F,vR.wp,vR.fam,wR.q,wR.ang,PIX,wR.flip,wR.q[2]+0.05,vR.mat,vR.forms); else flatShapes(F,pl.weapons[G.weapon],wR.q,pl.grip[G.weapon]||[24,-16],wR.ang,wk,wR.flip,wR.q[2]+0.05);       // facing left the weapon is drawn the other way round
       if(BOW&&sw>=0){ const f=wR.flip?-1:1, c=Math.cos(wR.ang), sn=Math.sin(wR.ang), n=F.P(hands.L.at), L=26*wk, dx=c*f, dy=sn*f, tip=[n[0]+dx*L,n[1]+dy*L];       // the arrow: from the drawing hand through the bow (gone once loosed)
         F.items.push({ d:`M${f2(n[0])} ${f2(n[1])} L${f2(tip[0])} ${f2(tip[1])}`, dep:wR.q[2]+0.06, fill:null, sw:1.1*wk, stroke:'wood' });
         F.items.push({ d:path([[tip[0]+dx*2.2*wk,tip[1]+dy*2.2*wk],[tip[0]-dy*0.9*wk,tip[1]+dx*0.9*wk],[tip[0]+dy*0.9*wk,tip[1]-dx*0.9*wk]]), dep:wR.q[2]+0.065, fill:'iron', sw:0.4, stroke:'line' }); } }
     if(dual){ const q=F.P(hands.L.at), swL=strikeHand==='L'?sw:0, base=(-(Math.sin((st.t||0)*1.3+1)*3)-roar*48-swL*(swL>0?40:55))*Math.PI/180, out=Math.max(-1,Math.min(1,(q[0]-F.P([0,topY,0])[0])/(wSh*0.8)));
       const a2=(facesLeft?base:-base)+(swL||roar?0.4:1)*16*out*Math.PI/180;
-      if(vL) vecWeapon(F,vL.wp,vL.fam,q,a2,PIX,!facesLeft,q[2]+0.05,vL.mat); else flatShapes(F,pl.weapons[G.weapon2],q,pl.grip[G.weapon2]||[24,-16],a2,wk,!facesLeft,q[2]+0.05); }       // the second weapon in the off hand, mirrored
+      if(vL) vecWeapon(F,vL.wp,vL.fam,q,a2,PIX,!facesLeft,q[2]+0.05,vL.mat,vL.forms); else flatShapes(F,pl.weapons[G.weapon2],q,pl.grip[G.weapon2]||[24,-16],a2,wk,!facesLeft,q[2]+0.05); }       // the second weapon in the off hand, mirrored
     if(G.shield&&!W2&&!BOW&&!dual){ const n=norm([0.75,0,0.66]); shield3d(F,G.shield,add(hands.L.at,mulv(n,0.9*u)),n,wSh*(SHIELD_R[G.shield]||SHIELD_R.buckler)*(K.shieldK||1),u,G.shieldMat?ITEM_SHIELD:{ wood:'wood', metal:'iron', metalDark:'ironDark', emblem:K.emblem }); }       // (a shield of the game in its own colours, whoever carries it)
     // the shadow on the floor
      F.items.push({ d:path(Array.from({ length:20 },(_,i)=>{ const a=i/20*Math.PI*2; const k=K.hover?0.6:1, p=F.P([Math.cos(a)*6*u*k,0,Math.sin(a)*5*u*k]); return [p[0],p[1]]; })), dep:-1e9, fill:'shadowC', sw:0 });       // (smaller under a floating one)
@@ -2143,7 +2151,7 @@ const Rig3D=(()=>{
       const F=frame(0,0), pl=man('{}'), rot=upright?0:Math.PI/4;       // (the grip at the frame's origin)
       if(spec.sprite==='bogen'){ flatShapes(F,pl.weapons.bow,[0,0],pl.grip.bow||[24,-16],rot,1,false,0); return { items:F.items, pal:pl.pal }; }       // (a bow as the figures draw it: flat)
       const wp=weaponVec(spec.sprite,spec.parts); if(!wp) return null;
-      vecWeapon(F,wp,spec.sprite,[0,0],rot,4,false,0,(spec.parts&&spec.parts.mat)||spec.mat||'eisen');       // (the head up and to the right, or straight up)
+      vecWeapon(F,wp,spec.sprite,[0,0],rot,4,false,0,(spec.parts&&spec.parts.mat)||spec.mat||'eisen',spec.forms);       // (the head up and to the right, or straight up; in its forms)
       return { items:F.items, pal:pl.pal };
     }
     if(spec.type==='shield'){

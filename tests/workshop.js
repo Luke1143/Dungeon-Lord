@@ -1,8 +1,9 @@
 // The figure workshop's items (item-workshop.js, potion-look.js; docs/design.md, "Die Figuren-Werkstatt"): its page opens beside the creatures' from the
 // main menu; every kind of object draws, through the game's own code: weapons of every family and quality (parts chosen by hand go into the piece as a
-// smith's choice, partsOf gives them back; "as rolled" and a new seed return to the seed's), shields, armour with every helmet form (found in the
-// piece's seed), every potion in every pixel height, every prop; a carried potion's light flickers while its wearer moves, a jolt stirs it at once, and
-// it calms when the wearer stands; opened during a level it changes nothing of the game (its random stream, its ticks); no missing translation.
+// smith's choice, partsOf gives them back; "as rolled" and a new seed return to the seed's; a make and forms chosen by hand are the piece's, and
+// "as rolled" takes them back), shields, armour with every helmet form (found in the piece's seed), every potion in every pixel height, every
+// prop; a carried potion's light flickers while its wearer moves, a jolt stirs it at once, and it calms when the wearer stands; opened during a
+// level it changes nothing of the game (its random stream, its ticks); no missing translation.
 // Usage: NODE_PATH=$(npm root -g) node tests/workshop.js
 const { open, finish }=require('./lib');
 (async()=>{
@@ -50,6 +51,13 @@ const { open, finish }=require('./lib');
     if(JSON.stringify(partsOf(inst('weapon')))!==JSON.stringify(seedParts)) out.push('"as rolled" did not return to the seed\'s parts');
     choose('iw_weapon_head',info.heads.length-1); choose('iw_weapon_s',4242); await frames(1);
     if(st.weapon.pp||st.weapon.s!==4242) out.push('a new seed kept the chosen parts');
+    // its make and forms, chosen by hand (into pf, gear-forms.js), and back to the rolled ones
+    choose('iw_weapon_mk','elf'); choose('iw_weapon_f_blade','saege'); choose('iw_weapon_f_guard','dornen'); await frames(2);
+    { const f=gearLookOf({ id:st.weapon.fam+'_'+st.weapon.tier, q:st.weapon.q, s:st.weapon.s, mk:st.weapon.mk, pf:st.weapon.pf }).forms;
+      if(st.weapon.mk!=='elf'||!f||f.style!=='elf'||f.blade!=='saege'||f.guard!=='dornen') out.push('the chosen make and forms are not the piece\'s: '+JSON.stringify(f));
+      if(!(W.drawn.big>0)) out.push('the sword of chosen forms drew nothing'); }
+    act('rolled'); await frames(1);
+    if(st.weapon.pf) out.push('"as rolled" kept the chosen forms');
     act('two'); act('swing'); act('dark'); act('look'); choose('iw_motion','run'); choose('iw_yaw',5); await frames(3);
     if(!(W.drawn.fig>0)) out.push('two weapons, striking, in the dark: no wearer drawn');
     act('two'); act('swing'); act('dark'); choose('iw_motion','walk');

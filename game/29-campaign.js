@@ -241,7 +241,7 @@ function findSealSpot(imp){
 function sealAt(x,y){ return state.looseItems.find(it=>it.itemId==='seal_stasis' && it.x===x && it.y===y && state.grid[y][x].room==='library'); }
 const VAULT_STATS=['baseHp','baseStrength','baseDefense','baseDex','baseSpeed','baseTempo','luck','loyalty','kills'];
 function vaultEntryOf(c){
-  const e={ k:'creature', species:c.kind||'imp', name:c.name, level:c.level||1, xp:c.xp||0, evilHero:c.category==='hero'||c.corrupted?!!c.corrupted:false, stats:{}, inventory:(c.inventory||[]).map(i=>{ const a=asInstance(i); return { id:a.id, q:a.q, s:a.s, pp:a.pp }; }) };
+  const e={ k:'creature', species:c.kind||'imp', name:c.name, level:c.level||1, xp:c.xp||0, evilHero:c.category==='hero'||c.corrupted?!!c.corrupted:false, stats:{}, inventory:(c.inventory||[]).map(i=>{ const a=asInstance(i); return { id:a.id, q:a.q, s:a.s, pp:a.pp, mk:a.mk, pf:a.pf }; }) };
   VAULT_STATS.forEach(k=>{ if(c[k]!==undefined) e.stats[k]=c[k]; });
   return e;
 }
@@ -278,7 +278,7 @@ function tryStasis(x,y){
   let entry;
   if(h.kind==='equipment'){
     if(o.itemId==='seal_stasis'){ setInspect('Das Siegel braucht etwas anderes, das es verschlingen kann.'); return true; }
-    entry={ k:'item', inst:{ id:o.itemId, q:o.q||1, s:o.s, pp:o.pp } };
+    entry={ k:'item', inst:{ id:o.itemId, q:o.q||1, s:o.s, pp:o.pp, mk:o.mk, pf:o.pf } };
   } else if(h.kind==='imp' || SPECIES[h.kind]){
     if(o.kind==='dungeonlord' || o.isBoss || factionOf(o)!=='evil'){ setInspect('Das Siegel nimmt nur die Eurigen — nicht den Dungeon Lord, keinen Boss und keinen Feind.'); return true; }
     entry=vaultEntryOf(o);

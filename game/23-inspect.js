@@ -157,7 +157,7 @@ function abilitiesLine(c){
 // what a piece of equipment is and does, as text (inspector and the Ludus equipment tab)
 function itemDescription(inst){
   const d=instDef(inst);
-  const mods=[];
+  const mods=[]; let make='';
   const fmt=(v,suffix)=> `${v>0?'+':''}${(+v.toFixed(1))}${suffix||''}`;
   if(d){
     if(d.strength) mods.push(`Stärke ${fmt(instStat(inst,'strength'))}`);
@@ -174,6 +174,7 @@ function itemDescription(inst){
       else if(d.cat==='ranged') mods.push(`Reichweite ${d.family==='javelin'?3:5} Felder`);
       else if(d.cat==='magic') mods.push('Reichweite 4 Felder');
       if(pp){ mods.push(`Balance: ${weaponBalanceLabel(pp.model)}`); mods.push(`${instParts(inst)}`); }
+      const look=typeof GearForms!=='undefined'&&gearLookOf(inst); if(look&&look.forms) make=GearForms.text(look.sprite,look.forms,pp?pp.pommel:0);       // who made it and how (gear-forms.js): only the look
       const wprof=weaponProfile(inst); mods.push(`${profileText(wprof)} (${Math.round(weaponConv(inst)*100)} % des Schadens)`);
     }
   }
@@ -181,7 +182,7 @@ function itemDescription(inst){
   const handLabel = d && d.hands===2 ? ' · Zweihand (2 Plätze)' : d && d.hands===1 ? ' · Einhand' : '';
   const q=instQuality(inst);
   const craft = q>=1.07 ? 'hervorragend gearbeitet' : q<=0.94 ? 'unsauber gearbeitet' : 'solide gearbeitet';
-  return `${instLabel(inst)}\n${d?d.baseLabel:''} · ${kindLabel} · Güte: ${d?d.tierLabel:''}${handLabel}\n${mods.join(' · ')||'keine Werte'}\nVerarbeitung: ${craft} (${Math.round(q*100)}%)`;
+  return `${instLabel(inst)}\n${d?d.baseLabel:''} · ${kindLabel} · Güte: ${d?d.tierLabel:''}${handLabel}\n${mods.join(' · ')||'keine Werte'}\nVerarbeitung: ${craft} (${Math.round(q*100)}%)${make?'\n'+make:''}`;
 }
 function statBlock(c){
   const lines=[];

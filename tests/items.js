@@ -3,7 +3,10 @@
 // (Rig3D.item), in the colours a figure that wears it shows (the armour's metal, the shield's wood and boss, the weapon's metal); the figure and the
 // picture read their look from one place (gearLookOf); a piece on the floor, on a shelf and in an imp's hands shows that picture, in 2D and in the 3D
 // view; the first person's hand holds the same weapon and shield, the shield seen from behind (its straps, which its front does not show); the old
-// separate art (the armour's pixel rows) is gone.
+// separate art (the armour's pixel rows) is gone. A weapon's forms (docs/design.md, "Formen und Machart"): rolled from the piece's own seed, never
+// from the game's stream, weighed by the make of whoever forged it, a head's own shape kept; the figure holds the forms its picture shows; every form
+// of every slot draws, differently from the others; a dropped piece keeps its make and forms, the horde's and a smith's get theirs; the inspector
+// names them, in English too.
 // Usage: NODE_PATH=$(npm root -g) node tests/items.js
 const { open, buildScene, finish }=require('./lib');
 (async()=>{
@@ -80,6 +83,57 @@ const { open, buildScene, finish }=require('./lib');
     if(!a.has('sword_fine|up')) out.push('first person: the sword not drawn upright with its picture');
     if(!a.has('tower_epic|back')) out.push('first person: the shield not drawn from behind with its picture');
     return out; }));
+  // 4. a weapon's forms (docs/design.md, "Formen und Machart")
+  fails.push(...await p.evaluate(()=>{
+    const out=new Set(), G=GearForms, sig=x=>JSON.stringify(x), rng0=sig(state.rng), miss0=I18N_MISSES.size;
+    const colourCount=cv=>{ const a=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data, n=new Set(); for(let i=0;i<a.length;i+=4) if(a[i+3]===255) n.add(a[i]<<16|a[i+1]<<8|a[i+2]); return n.size; };
+    const fams=Object.keys(WEAPON_FAMILIES).filter(f=>G.SLOTS[WEAPON_SPRITE[f]]), bySprite=new Map();
+    fams.forEach(f=>{ if(!bySprite.has(WEAPON_SPRITE[f])) bySprite.set(WEAPON_SPRITE[f],f); });
+    if(bySprite.size<6) out.add('forms for only '+[...bySprite.keys()].join(', '));
+    // a. one seed, one look; forty seeds, many looks
+    fams.forEach(fam=>{ const id=fam+'_plain', seen=new Set();
+      for(let s=1;s<=40;s++) seen.add(sig(gearLookOf({ id, q:1, s }).forms));
+      if(seen.size<25) out.add(fam+': forty seeds, only '+seen.size+' looks');
+      if(sig(gearLookOf({ id, q:1, s:7 }).forms)!==sig(gearLookOf({ id, q:1, s:7 }).forms)) out.add(fam+': one seed, two looks'); });
+    // b. the make weighs the forms: an ork's blades are hooked, sawn or falchions more often than a man's, an elf's fittings silver, the skull
+    // pommel is the crypt's (a form of weight 0 belongs to the makes that name it); kin share a make
+    const count=(mk,slot,ids)=>{ let n=0; for(let s=1;s<=400;s++) if(ids.includes(G.roll('schwert',s,mk,null)[slot])) n++; return n; };
+    const orkish=['hackmesser','falchion','saege'];
+    if(!(count('ork','blade',orkish)>2*count('human','blade',orkish))) out.add('an ork\'s blades are no more often hooked, sawn or falchions than a man\'s');
+    if(!(count('elf','fit',['silber'])>3*count('human','fit',['silber']))) out.add('an elf\'s fittings are no more often silver than a man\'s');
+    if(count('skeleton','pommel',['schaedel'])<40||count('human','pommel',['schaedel'])>0) out.add('the skull pommel is not the crypt\'s');
+    if(G.styleOf('gnome')!=='dwarf'||G.styleOf('vampire')!=='darkelf'||G.styleOf('lich')!=='undead'||G.styleOf(undefined)!=='human') out.add('a race has the wrong make');
+    // c. a head with a shape of its own keeps it, whoever made it
+    Object.entries(G.HEAD_BOUND).forEach(([head,b])=>Object.keys(G.SLOTS).forEach(sp=>{ const slots=Object.keys(b).filter(k=>G.SLOTS[sp].includes(k)); if(!slots.length) return;
+      for(let s=1;s<=30;s++) G.STYLE_ORDER.forEach(mk=>{ const f=G.roll(sp,s,mk,head); slots.forEach(k=>{ if(!b[k].includes(f[k])) out.add(head+' ('+G.STYLES[mk].n+'): '+k+' '+f[k]); }); }); }));
+    // d. the figure holds the forms the picture shows, the chosen ones before the rolled; and they change how its sword looks
+    const inst={ id:'sword_fine', q:1, s:4711, mk:'ork', pf:{ blade:'flamme', guard:'dornen' } }, L=gearLookOf(inst), e=equipLook({ kind:'ork', inventory:[Object.assign({},inst)] });
+    if(!L.forms||L.forms.blade!=='flamme'||L.forms.guard!=='dornen'||L.forms.style!=='ork') out.add('the chosen forms are not the piece\'s: '+sig(L.forms));
+    if(sig(e.wforms)!==sig(L.forms)) out.add('the figure holds other forms than the picture shows');
+    const fig=pf=>{ const c={ kind:'ork', id:7, level:1, inventory:[{ id:'sword_epic', q:1, s:5, pin:1, pf }], faceYaw:Math.PI/4, state:'idle', _moveAt:0 };
+      return SvgFigures.canvasFor(c,0,false,equipLook(c),'front',0,null).toDataURL(); };
+    if(fig({ blade:'flamme', guard:'fluegel' })===fig({ blade:'gerade', guard:'keine' })) out.add('the figure\'s sword looks the same whatever its forms');
+    // e. every form of every slot draws, and differently from the others of its slot (in a piece where its slot shows: a fuller in a straight
+    // blade, the ends on a bar, a pommel of the largest size, the family's first head: an axe's back on a single bit), in the picture of the world (64 px)
+    const shows={ fuller:{ blade:'gerade' }, ends:{ guard:'gerade' } };
+    bySprite.forEach((fam,sp)=>G.SLOTS[sp].forEach(slot=>{ const pics=new Map();
+      G.OPTS[slot].forEach(([id])=>{ const cv=itemIconCanvas({ id:fam+'_fine', q:1, s:11, pp:{ pommel:2, head:0 }, pf:Object.assign({},shows[slot],{ [slot]:id }) },64);
+        if(!cv||colourCount(cv)<3){ out.add(fam+' '+slot+' '+id+': no picture'); return; }
+        const url=cv.toDataURL(); if(pics.has(url)) out.add(fam+' '+slot+': '+id+' looks like '+pics.get(url)); else pics.set(url,id); }); }));
+    if(sig(state.rng)!==rng0) out.add('the forms drew from the game\'s random stream');
+    // f. a piece keeps its make and its forms on the floor; the horde's ork carries orkish work, and forges it
+    const back=looseInst(looseOf(Object.assign({},inst),0,0));
+    if(back.mk!=='ork'||!back.pf||back.pf.blade!=='flamme') out.add('a dropped piece lost its make or forms: '+sig(back));
+    const h=createHorde('ork',1,1);
+    if(!(h.inventory||[]).length||h.inventory.some(i=>i.mk!=='ork')) out.add('the horde\'s ork does not carry orkish work: '+sig(h.inventory));
+    if(forgeItem('axe_plain',h).mk!=='ork') out.add('an ork smith\'s axe is not orkish work');
+    // g. the inspector names the make and the forms, and every make and form has its English
+    const text=itemDescription(inst); if(!text.includes('Orkwerk')||!text.includes('Flammenklinge')) out.add('the inspector does not name the make and forms: '+text.split('\n').pop());
+    G.STYLE_ORDER.forEach(mk=>{ Tr(G.STYLES[mk].n); fams.forEach(fam=>{ for(let s=1;s<=8;s++) Tr(itemDescription({ id:fam+'_fine', q:1, s, mk, pp:{ pommel:2 } })); }); });
+    Object.keys(G.OPTS).forEach(slot=>{ Tr(G.SLOT_NAME[slot]); G.OPTS[slot].forEach(([,n])=>Tr(n)); });
+    const miss=[...I18N_MISSES].slice(miss0); if(miss.length) out.add('missing translations: '+miss.slice(0,6).join(' | '));
+    return [...out].slice(0,12);
+  }));
   await browser.close();
-  finish('items (every piece of gear looks the same in the inventory, on a figure, in the world in 2D and 3D, and in the first person\'s hand)',errs,fails.join('; '));
+  finish('items (every piece of gear looks the same in the inventory, on a figure, in the world in 2D and 3D, and in the first person\'s hand; a weapon\'s forms and make)',errs,fails.join('; '));
 })();

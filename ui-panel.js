@@ -118,7 +118,7 @@ uiHintWire(); uiTab('info');
 const ITEM_TIER_COLOR={ crude:'#7a6a58', plain:'#cfc3a8', fine:'#4a8ad8', epic:'#b060e0' };
 const ITEM_ICON_CACHE=new Map(), ITEM_PIC_CACHE=new Map();
 const itemArtReady=()=>typeof Rig3D!=='undefined'&&!!Rig3D.item&&typeof gearLookOf==='function';       // (the figures' code loads after this file)
-const itemIconKey=(inst,px)=>inst.id+'|'+instSeed(inst)+'|'+(inst.pp?JSON.stringify(inst.pp):'')+'|'+px;
+const itemIconKey=(inst,px)=>inst.id+'|'+instSeed(inst)+'|'+(inst.pp?JSON.stringify(inst.pp):'')+'|'+(inst.mk||'')+'|'+(inst.pf?JSON.stringify(inst.pf):'')+'|'+px;       // (the maker and forms chosen by hand change the look too)
 // the bare picture of one item as a canvas of `px` pixels a side; null if there is no art. view: 'up' a weapon with its head straight up, 'back' a shield
 // from behind (both as the first person holds them), otherwise as the inventory shows it
 function itemIconCanvas(v,px,view){ const inst=asInstance(v); return itemArtReady()&&instDef(inst)?Rig3D.item(gearLookOf(inst),px,view==='up'?{ upright:true }:(view==='back'?{ back:true }:undefined)):null; }

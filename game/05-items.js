@@ -136,10 +136,11 @@ function seededRng(seed){ return ()=>{ seed|=0; seed=seed+0x6D2B79F5|0; let t=Ma
 // Never drawn while it is looked at: equipLook and partsOf drew a missing seed from rand() while the picture was drawn, so the drawing changed the
 // simulation's stream (found by tools/golden.js, December 2026)
 function instSeed(inst){ return inst.s!==undefined ? inst.s : hashSeed(String(inst.id)); }
-function looseInst(it){ return { id:it.itemId, q:it.q||1, s:it.s, pp:it.pp }; }
+// (mk: who made it, its maker's race; pf: forms chosen by hand: they shape only its look, docs/design.md, "Formen und Machart")
+function looseInst(it){ return { id:it.itemId, q:it.q||1, s:it.s, pp:it.pp, mk:it.mk, pf:it.pf }; }
 function looseOf(inst, x, y){
   if(inst.s===undefined) inst.s=Math.floor(rand()*1e9);
-  return { kind:'equipment', itemId:inst.id, q:inst.q, s:inst.s, pp:inst.pp, x, y, reservedBy:null };
+  return { kind:'equipment', itemId:inst.id, q:inst.q, s:inst.s, pp:inst.pp, mk:inst.mk, pf:inst.pf, x, y, reservedBy:null };
 }
 const PARTS_CACHE=new Map();
 // parts = { head, len, shaft, pommel, mat } and the stat factors they give; null for items without parts (bows, shields, armour)
@@ -213,6 +214,7 @@ function forgeItem(itemId, smith){
   q += rand()*0.04;
   const inst={ id:itemId, q:+Math.min(1.15, q).toFixed(3), s:Math.floor(rand()*1e9) };
   const pp=smith&&smithParts(smith,itemId); if(pp) inst.pp=pp;
+  const mk=smith&&raceOf(smith); if(mk) inst.mk=mk;       // the smith's make: an ork forges as orks forge (gear-forms.js)
   return inst;
 }
 

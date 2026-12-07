@@ -38,7 +38,7 @@ const ItemWorkshop=(()=>{
     const root=document.createElement('div'); root.className='orkv itemw'; host.appendChild(root);
     // what is shown: one of each kind of object; the figure wears whichever of them are switched on
     const st={ type:'weapon',
-      weapon:{ fam:'sword', tier:'plain', q:1, s:1009, pp:null, on:true, two:false },
+      weapon:{ fam:'sword', tier:'plain', q:1, s:1009, pp:null, mk:'human', pf:null, on:true, two:false },
       shield:{ fam:'kite', tier:'plain', q:1, s:2003, on:false },
       armor:{ fam:'mediumArmor', tier:'plain', q:1, s:3001, on:true },
       potion:{ kind:'heal', fill:0.8, px:16, glow:1, on:false },
@@ -57,12 +57,15 @@ const ItemWorkshop=(()=>{
 <div class="orkv-row" id="iwCtl"></div>
 <div class="orkv-row" id="iwWear"></div>
 <div class="orkv-sprites itemw-icons" id="iwIcons" aria-label="Die Bilder im Spiel"></div>
-<p class="orkv-note">Jeder Gegenstand so, wie das Spiel ihn baut: dieselbe Tabelle, dieselben Teile, dasselbe Bild im Inventar und am Träger. Die Regler wählen, was das Spiel sonst aus dem Seed des Stücks würfelt (Kopf, Länge, Schaft und Knauf einer Waffe, die Helmform einer Rüstung); „Wie gewürfelt“ nimmt wieder die Teile des Seeds. Tränke gibt es im Spiel noch nicht: Hier sieht man, wie sie aussehen werden und wie ihr Licht flackert, wenn ihr Träger sich bewegt.</p>`;
+<p class="orkv-note">Jeder Gegenstand so, wie das Spiel ihn baut: dieselbe Tabelle, dieselben Teile, dasselbe Bild im Inventar und am Träger. Die Regler wählen, was das Spiel sonst aus dem Seed des Stücks würfelt (Kopf, Länge, Schaft und Knauf einer Waffe und ihre Formen, die Helmform einer Rüstung); die Machart ist das Volk des Schmieds, sie gewichtet die Formen. „Wie gewürfelt“ nimmt wieder die Teile und Formen des Seeds. Tränke gibt es im Spiel noch nicht: Hier sieht man, wie sie aussehen werden und wie ihr Licht flackert, wenn ihr Träger sich bewegt.</p>`;
     const $=id=>root.querySelector('#'+id), ctl=$('iwCtl'), wear=$('iwWear'), big=$('iwBig'), fig=$('iwFig'), icons=$('iwIcons');
     if(!hasGame()){ ctl.textContent='Die Gegenstände brauchen das Spiel (index.html).'; return lastShop={ close(){ root.remove(); }, state:st }; }
 
     // ---- the game's items from the controls ----
-    const instOf=k=>{ const o=st[k], inst={ id:o.fam+'_'+o.tier, q:o.q, s:o.s }; if(k==='weapon'&&o.pp) inst.pp=Object.assign({},o.pp); return inst; };
+    const instOf=k=>{ const o=st[k], inst={ id:o.fam+'_'+o.tier, q:o.q, s:o.s }; if(k==='weapon'&&o.pp) inst.pp=Object.assign({},o.pp);
+      if(k==='weapon'){ inst.mk=o.mk; if(o.pf&&Object.keys(o.pf).length) inst.pf=Object.assign({},o.pf); }       // (the make and the forms chosen by hand: gear-forms.js)
+      return inst; };
+    const hasForms=()=>typeof GearForms!=='undefined'&&!!GearForms.SLOTS[wName()];
     const wName=()=>WEAPON_SPRITE[st.weapon.fam], wInfo=()=>TOOLGEN.parts(wName());
     const lenName=(info,len)=>len>=info.lens?'extremlang':['kurz','mittel','lang'][Math.min(2,Math.round(len*2/Math.max(1,info.lens-1)))];
     const helmOf=inst=>(typeof gearLookOf==='function'&&gearLookOf(inst)||{}).hstyle||0;
@@ -86,7 +89,10 @@ const ItemWorkshop=(()=>{
           h+=sel('weapon.shaft','Schaft',Object.keys(TOOLGEN.shafts).map(s=>[s,SHAFT_NAME[s]||s]),p.shaft);
           h+=range('weapon.pommel','Knauf',0,2,p.pommel,POMMEL_NAME[p.pommel]);
           h+=sel('weapon.mat','Metall',Object.keys(MAT_NAME).map(m=>[m,MAT_NAME[m]]),o.pp&&o.pp.mat||'');
-          h+=`<button data-act="rolled" ${o.pp?'':'disabled'}>Wie gewürfelt</button>`;
+          if(hasForms()){ const look=gearLookOf(Object.assign(instOf('weapon'),{ pf:undefined })), rolled=look&&look.forms||{};       // the forms: each as the seed rolls it, or one chosen by hand
+            h+=sel('weapon.mk','Machart',GearForms.STYLE_ORDER.map(k=>[k,GearForms.STYLES[k].n]),GearForms.styleOf(o.mk));
+            GearForms.SLOTS[wName()].forEach(slot=>{ h+=sel('weapon.f_'+slot,GearForms.SLOT_NAME[slot],[['',`gewürfelt: ${GearForms.nameOf(slot,rolled[slot])}`]].concat(GearForms.OPTS[slot].map(([id,n])=>[id,n])),o.pf&&o.pf[slot]||''); }); }
+          h+=`<button data-act="rolled" ${o.pp||o.pf?'':'disabled'}>Wie gewürfelt</button>`;
         } else h+='<span class="orkv-group">Bogen und Armbrust haben noch keine Teile</span>';
         h+=seedBox('weapon');
       } else if(t==='shield'){ h+=sel('shield.fam','Form',Object.keys(SHIELD_FAMILIES).map(f=>[f,SHIELD_FAMILIES[f].label]),st.shield.fam)+tierRange('shield')+qRange('shield')+seedBox('shield'); }
@@ -113,9 +119,11 @@ const ItemWorkshop=(()=>{
       const [a,b]=k.split('.');
       if(k==='wearer'){ st.wearer=v; } else if(k==='motion'){ st.motion=v; } else if(k==='yaw'){ st.yaw=+v; }
       else if(b==='tier'){ st[a].tier=TIERS()[+v]; } else if(b==='q'){ st[a].q=+v/100; }
-      else if(b==='s'){ st[a].s=Math.max(0,Math.floor(+v||0)); if(a==='weapon') st.weapon.pp=null; }
-      else if(b==='fam'){ st[a].fam=v; if(a==='weapon') st.weapon.pp=null; }
+      else if(b==='s'){ st[a].s=Math.max(0,Math.floor(+v||0)); if(a==='weapon'){ st.weapon.pp=null; st.weapon.pf=null; } }
+      else if(b==='fam'){ st[a].fam=v; if(a==='weapon'){ st.weapon.pp=null; st.weapon.pf=null; } }
       else if(a==='weapon'&&['head','len','shaft','pommel','mat'].includes(b)) choosePart(b,v);
+      else if(k==='weapon.mk') st.weapon.mk=v;
+      else if(a==='weapon'&&b.startsWith('f_')){ const pf=Object.assign({},st.weapon.pf||{}); if(v) pf[b.slice(2)]=v; else delete pf[b.slice(2)]; st.weapon.pf=Object.keys(pf).length?pf:null; }
       else if(k==='armor.helm'){ let s=st.armor.s; for(let i=0;i<500&&helmOf(Object.assign(instOf('armor'),{ s }))!==+v;i++) s++; st.armor.s=s; }       // the helm comes from the piece's seed: the next seed with that helm
       else if(a==='potion'){ if(b==='kind') st.potion.kind=v; else if(b==='fill') st.potion.fill=+v/100; else if(b==='px') st.potion.px=+v; else if(b==='glow') st.potion.glow=+v/100; }
       else if(k==='prop.key') st.prop.key=v;
@@ -126,7 +134,7 @@ const ItemWorkshop=(()=>{
       if(b==='tier') return tierName(st[a].tier); if(b==='q') return Math.round(st[a].q*100)+' %';
       if(k==='weapon.len'){ const p=partsOf(instOf('weapon')); return p?lenName(wInfo(),p.len):''; } if(k==='weapon.pommel'){ const p=partsOf(instOf('weapon')); return p?POMMEL_NAME[p.pommel]:''; }
       if(k==='potion.fill') return Math.round(st.potion.fill*100)+' %'; if(k==='potion.glow') return Math.round(st.potion.glow*100)+' %'; if(k==='yaw') return st.yaw*45+'°'; return ''; };
-    const rollOf=k=>{ st[k].s=Math.floor(Math.random()*1e9); if(k==='weapon') st.weapon.pp=null; };
+    const rollOf=k=>{ st[k].s=Math.floor(Math.random()*1e9); if(k==='weapon'){ st.weapon.pp=null; st.weapon.pf=null; } };
     root.addEventListener('input',e=>{ const t=e.target, k=t.dataset&&t.dataset.k; if(!k||t.tagName==='SELECT') return; if(t.type==='range') set(k,t.value,true); });
     root.addEventListener('change',e=>{ const t=e.target, k=t.dataset&&t.dataset.k; if(!k||t.type==='range') return; set(k,t.value,false); });
     root.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||!root.contains(b)) return;
@@ -135,9 +143,9 @@ const ItemWorkshop=(()=>{
       if(b.id==='iwRollAll'){ const pick=a=>a[Math.floor(Math.random()*a.length)];
         st.weapon.fam=pick(Object.keys(WEAPON_FAMILIES)); st.shield.fam=pick(Object.keys(SHIELD_FAMILIES)); st.armor.fam=pick(Object.keys(ARMOR_FAMILIES));
         ['weapon','shield','armor'].forEach(k=>{ st[k].tier=pick(TIERS()); st[k].q=Math.round(90+Math.random()*20)/100; rollOf(k); });
-        st.potion.kind=pick(PotionLook.ORDER); st.wearer=pick(wearers); st.look=1+Math.floor(Math.random()*999); }
+        st.potion.kind=pick(PotionLook.ORDER); st.wearer=pick(wearers); st.look=1+Math.floor(Math.random()*999); if(typeof GearForms!=='undefined') st.weapon.mk=pick(GearForms.STYLE_ORDER); }
       else if(act==='roll') rollOf(of);
-      else if(act==='rolled') st.weapon.pp=null;
+      else if(act==='rolled'){ st.weapon.pp=null; st.weapon.pf=null; }
       else if(act==='on') st[of].on=!st[of].on;
       else if(act==='two') st.weapon.two=!st.weapon.two;
       else if(act==='swing') st.swing=!st.swing;
@@ -151,6 +159,7 @@ const ItemWorkshop=(()=>{
       const t=st.type;
       if(t==='weapon'||t==='shield'||t==='armor'){ const inst=instOf(t), d=instDef(inst); let s=typeof itemDescription==='function'?itemDescription(inst):instLabel(inst);
         if(t==='weapon'&&!st.weapon.pp) s+='\nTeile: gewürfelt aus dem Seed'; else if(t==='weapon') s+='\nTeile: gewählt, wie ein Schmied sie wählt';
+        if(t==='weapon'&&hasForms()) s+=st.weapon.pf?'\nFormen: zum Teil von Hand gewählt':'\nFormen: gewürfelt aus dem Seed, gewichtet nach der Machart';
         if(t==='armor') s+=`\nHelmform: ${HELM_NAME[helmOf(inst)]} (aus dem Seed)`;
         if(t==='weapon'&&d&&d.hands===2&&st.shield.on) s+='\nZweihändig: Der Schild bleibt im Gepäck.';
         return s; }
